@@ -13,8 +13,8 @@ pre-commit install
 
 # quality gates (same as CI)
 ruff check . && ruff format --check .
-mypy --strict src
-pytest -q --cov=src --cov-fail-under=85
+mypy                                                    # strict, src + tests (pyproject)
+pytest --cov=src                                        # fail_under = 85 (pyproject)
 node --test gui/tests                                   # (C10)
 
 # run
