@@ -54,7 +54,7 @@ jobs:
       - name: Install
         run: python -m pip install -e ".[dev]" cmake ninja gcovr clang-format==19.1.7
       - name: clang-format
-        run: clang-format --dry-run --Werror core/include/elevcore/*.hpp core/src/*.cpp core/capi/*.cpp core/capi/*.h core/host/*.cpp core/tests/*.cpp core/tests/*.hpp firmware/src/*.cpp
+        run: clang-format --dry-run --Werror core/include/elevcore/*.hpp core/src/*.cpp core/capi/*.cpp core/capi/*.h core/host/*.cpp core/tests/*.cpp core/tests/*.hpp firmware/src/*.cpp firmware/include/*.hpp
       - name: Build + doctest with gcov
         run: |
           cmake --preset coverage
@@ -81,7 +81,7 @@ jobs:
           key: pio-${{ runner.os }}-${{ hashFiles('firmware/platformio.ini') }}
       - name: Install PlatformIO
         run: python -m pip install platformio
-      - name: Build firmware from the shared core
-        run: pio run -d firmware
+      - name: Build firmware from the shared core (board and Wokwi images)
+        run: pio run -d firmware -e esp32dev -e wokwi
       - name: Size report
         run: pio run -d firmware -t size | tail -5

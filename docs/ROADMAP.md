@@ -168,7 +168,13 @@ Each **card** is sized for one Claude Code session and follows the same loop:
 - **DoD.** Card DoD; parity shows 0 mismatches across reference, local (ctypes), `elevcore_host`, loopback and mock.
 - **Next.** C9.
 
-### C9 — Firmware (PlatformIO) and Wokwi
+### C9 — Firmware (PlatformIO) and Wokwi 🔶 (PR #12; Wokwi parity run pending)
+- **Delivered.**
+  - Firmware: `firmware/src/{main.cpp,net.cpp}` (WiFi TCP server on port 4242 with mDNS, serial loop always on), `firmware/include/{net.hpp,secrets.example.h}`.
+  - `elevcore::LineReader`, shared with `elevcore_host` and tested in doctest and through the host.
+  - A `wokwi` build env, `firmware/{wokwi.toml,diagram.json}`, `scripts/flash.{bat,sh}`, `docs/FLASHING.md`.
+  - CI builds both images.
+- **Left:** run the Wokwi parity report (FLASHING §4). It needs the Wokwi VS Code extension and licence, and commits `results/parity/wokwi/`. Then the real-board report (HW card).
 - **Goal.** The firmware joins WiFi and runs a TCP server on port 4242 (mDNS `elevcore`), with the serial loop as fallback. Also: `secrets.example.h`, a flash script (`pio run -t upload`), a flashing guide, and a Wokwi project running the PlatformIO `firmware.bin`. Run the parity report against Wokwi.
 - **Read.** ADR-0012, DESIGN §2 and §10.
 - **Create.** `firmware/src/{main.cpp,net.cpp}`, `firmware/include/secrets.example.h`, `scripts/flash.{bat,sh}`, `firmware/{diagram.json,wokwi.toml}`, `docs/FLASHING.md`.

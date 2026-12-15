@@ -74,7 +74,7 @@ flowchart LR
 
 **Network.**
 - The board joins **2.4 GHz** WiFi only. Campus WiFi is not suitable, so a phone hotspot connects both the PC and the board.
-- Credentials live in the git-ignored `firmware/secrets.py`; `firmware/secrets.example.py` is committed.
+- Credentials live in the git-ignored `firmware/include/secrets.h`; `firmware/include/secrets.example.h` is committed. Flashing and Wokwi: [FLASHING.md](FLASHING.md).
 
 **Paths.** Repository and build paths are ASCII only. The repo lives at `C:\dev\I2SE-Ex3-SmartElevator`, outside OneDrive.
 
@@ -436,8 +436,11 @@ Example decision record in `trace.jsonl`:
 - Flashing: `scripts/flash` runs `pio run -t upload`, which writes one `firmware.bin`. Secrets come from the git-ignored `firmware/include/secrets.h`.
 
 **Boot modes.**
-- WiFi + TCP server on port 4242, with mDNS name `elevcore`, if the network comes up within 10 s.
-- Otherwise a serial NDJSON loop on USB at 115200 baud. Non-JSON lines are ignored (boot log noise).
+- WiFi + TCP server on port 4242, with mDNS name `elevcore`, if `secrets.h` exists and the network comes up within 10 s.
+  - A new TCP client replaces the old one, because the board may never notice that the PC dropped a socket.
+  - The `wokwi` build env compiles in the simulator's `Wokwi-GUEST` network instead.
+- The serial NDJSON loop on USB at 115200 baud always runs, as the bench path and the fallback. Non-JSON lines are ignored (boot log noise, status lines).
+- Both loops and `elevcore_host` split bytes into lines with the same `elevcore::LineReader`. It caps a line at 32 KiB + 1 byte, so an oversized line still gets an answer, `too_large`.
 
 **Hardware checklist** (repeated in the flashing guide):
 - 2.4 GHz phone hotspot.

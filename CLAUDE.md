@@ -8,8 +8,9 @@ Destination-dispatch elevator allocation. The project has three parts:
 Plan and decisions: `docs/PLAN.md`, `docs/ROADMAP.md`, `docs/adr/` (core: ADR-0003).
 
 ## Resume here (status 2026-12-15)
-- **Done:** Step 0 and Step 1 docs (PR #1), C1–C8 (PRs #2–#11). Option B: the core is in C++ (ADR-0003).
-- **Next:** C9 (firmware WiFi/TCP server, flash script, Wokwi), C10, C11, then tag `v0.1.0` (target Dec 24).
+- **Done:** Step 0 and Step 1 docs (PR #1), C1–C8 (PRs #2–#11). C9's code (firmware WiFi/TCP, flash scripts, Wokwi project) is in PR #12. Option B: the core is in C++ (ADR-0003).
+- **Open in C9:** the Wokwi parity run (docs/FLASHING.md §4) needs Gilad's Wokwi VS Code extension and licence. Gilad fills `firmware/include/secrets.h` himself: never ask for WiFi credentials in chat.
+- **Next:** C10, C11, then tag `v0.1.0` (target Dec 24). The real-board test waits for the hardware.
 - **Local toolchain (Windows, user scope):**
   - llvm-mingw clang 23 at `%LOCALAPPDATA%\Microsoft\WinGet\Packages\MartinStorsjo.LLVM-MinGW.UCRT_Microsoft.Winget.Source_8wekyb3d8bbwe\llvm-mingw-20261202-ucrt-x86_64\bin`. It is on the user PATH for new shells; in Git Bash prepend it and `.venv/Scripts`, and set `CXX=clang++`.
   - CMake, Ninja, PlatformIO, clang-format 19.1.7 and gcovr are in `.venv`.
@@ -34,7 +35,7 @@ pre-commit install
 # C++ core (C2): needs a C++17 compiler (MSVC Build Tools or llvm-mingw on Windows, GCC/Clang on Linux)
 cmake --preset default && cmake --build --preset default    # -> build/core/elevcore.{dll,so} + elevcore_host
 ctest --preset default                                      # doctest suite
-pio run -d firmware -e esp32dev                             # board firmware from the same core
+pio run -d firmware -e esp32dev -e wokwi                    # board + Wokwi images from the same core
 
 # quality gates (same as CI)
 ruff check . && ruff format --check .

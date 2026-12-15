@@ -16,4 +16,17 @@ using MicrosFn = int64_t (*)();
 // Allocation replies carry the handling time in compute_us, measured with `now_us`.
 bool serve_line(Session& session, const std::string& line, std::string& out, MicrosFn now_us);
 
+// Splits a byte stream (serial port, TCP socket, stdin) into lines. Keeps at most kMaxLine + 1
+// bytes of a line, so the board's memory stays bounded and an oversized line still reaches
+// serve_line, which answers too_large.
+class LineReader {
+  public:
+    // Feed one byte. On '\n' the finished line (without '\n') is moved into `out` and true is
+    // returned.
+    bool push(char c, std::string& out);
+
+  private:
+    std::string buf_;
+};
+
 }  // namespace elevcore

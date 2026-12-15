@@ -1,0 +1,11 @@
+# Wokwi for VS Code runs the PlatformIO `wokwi` build (docs/FLASHING.md, section 4).
+# Build it first: pio run -d firmware -e wokwi
+[wokwi]
+version = 1
+firmware = ".pio/build/wokwi/firmware.bin"
+elf = ".pio/build/wokwi/firmware.elf"
+
+# The simulated board's TCP server, reachable from the PC as tcp:localhost:4242.
+[[net.forward]]
+from = "localhost:4242"
+to = "target:4242"

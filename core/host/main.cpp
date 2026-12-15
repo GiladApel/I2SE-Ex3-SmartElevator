@@ -18,10 +18,12 @@ int main() {
     std::ios::sync_with_stdio(false);
     elevcore::Session session;
     session.core_hash = elevcore::core_hash();
+    elevcore::LineReader reader;
     std::string line;
     std::string out;
-    while (std::getline(std::cin, line)) {
-        if (elevcore::serve_line(session, line, out, now_us)) {
+    char c = 0;
+    while (std::cin.get(c)) {
+        if (reader.push(c, line) && elevcore::serve_line(session, line, out, now_us)) {
             std::cout << out << '\n' << std::flush;
         }
     }

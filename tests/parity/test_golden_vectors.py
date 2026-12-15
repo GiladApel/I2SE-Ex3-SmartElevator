@@ -69,5 +69,8 @@ def test_host_reports_core_hash_and_survives_noise() -> None:
         t._proc.stdin.write("boot noise, not JSON\n")
         assert t.call({"v": 2, "type": "hello", "seq": 2}, TIMEOUT_MS)["code"] == "bad_message"
         assert t.call({"v": 1, "type": "hello", "seq": 3}, TIMEOUT_MS)["type"] == "hello_ok"
+        big = {"v": 1, "type": "hello", "seq": 0, "pad": "x" * 40_000}  # the board's line cap
+        assert t.call(big, TIMEOUT_MS)["code"] == "too_large"
+        assert t.call({"v": 1, "type": "hello", "seq": 4}, TIMEOUT_MS)["type"] == "hello_ok"
     finally:
         t.close()
