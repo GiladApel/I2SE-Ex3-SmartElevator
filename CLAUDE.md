@@ -1,0 +1,75 @@
+# CLAUDE.md — I2SE Ex3 Smart Elevator Allocation
+
+Destination-dispatch elevator allocation: an event-driven PC simulator (`elevsim`), a pure shared allocation core (`elevcore`) that also runs on an ESP32 under MicroPython, and a static web replay GUI. Plan and decisions: `docs/PLAN.md`, `docs/ROADMAP.md`, `docs/adr/`.
+
+## Commands
+Commands that don't exist yet are added by the card noted in brackets.
+
+```bash
+# setup (C1/C11)
+python -m venv .venv && . .venv/Scripts/activate      # Windows Git Bash; Linux: .venv/bin/activate
+pip install -e ".[dev,report]"                          # add ",hw" for board tools
+pre-commit install
+
+# quality gates (same as CI)
+ruff check . && ruff format --check .
+mypy --strict src
+pytest -q --cov=src --cov-fail-under=85
+node --test gui/tests                                   # (C10)
+
+# run
+elevsim generate --config configs/buildings/example.config.json --traffic configs/traffic/up_peak.json --out data/requests/x.csv
+elevsim simulate --run configs/runs/demo.json           # always ends with the invariant checker
+elevsim check --config C --requests R --output O
+elevsim parity --requests R --targets local,loopback,mock,micropython   # (C8)
+elevsim report                                          # regenerates README/docs generated sections (C11)
+
+# MicroPython (C2): build the Unix port in WSL / CI
+bash scripts/build_micropython.sh
+
+# board (C9/HW)
+scripts/flash.bat COM5      # or scripts/flash.sh /dev/ttyUSB0
+```
+
+## Architecture rules (enforced by `tests/arch`)
+- **Dependency direction:** `gui`, `firmware` → `elevsim` → `elevcore` → nothing. Never import `elevsim` from `elevcore`.
+- **`elevcore` is a pure, MicroPython-compatible subset** (ADR-0003):
+  - No imports except other `elevcore` modules.
+  - No floats: no float literals, no `/` (use `//`), no `float()`, `round()` or `math`.
+  - No `dataclasses`, `enum`, runtime `typing` or `abc`. Use plain classes and int constants.
+  - No iteration over `dict` or `set`, because order is not guaranteed on MicroPython. Iterate lists and sort explicitly.
+  - No f-strings, no recursion.
+  - All time is integer ms. Motion comes from the `travel_ms` and `brake_ms` tables built on the PC (`elevsim.motion`).
+- **The class contract is frozen.** Never edit `docs/CONTRACT.md` or `schemas/elevator-contract.schema.json`. Anything the contract does not cover goes into our own formats (`schemas/run-config|trace|summary|protocol.schema.json`), never into contract files. Extra keys are forbidden everywhere.
+- **One source of truth.** The simulator executes `elevcore.route.plan`, the same function the allocator uses to predict. Do not duplicate routing logic anywhere.
+- **The board's protocol is internal and versioned** (`v`). Contract `Request` and `Response` are embedded verbatim.
+
+## Determinism rules (ADR-0009)
+- Same contract JSON, requests and strategy must produce identical `output.csv` bytes on Linux and Windows.
+- Use the integer-ms clock. CSV times are written from ints (`s.mmm`) with `\n` line endings.
+- Randomness only through the defined streams:
+  - boarding: `Random(seed)`, one `gauss` per original request in file order;
+  - generator: `Random(f"gen:{seed}:{profile}:{k}")`.
+- No wall clock in core or sim. Wall time goes only to `summary.json` → `env`.
+- Tie-breaks follow ADR-0005 and ADR-0009. Never rely on hash or set order.
+- A remote call pauses the simulated clock. Link latency must never change results.
+
+## Coding conventions
+- Python 3.12+, fully typed, `mypy --strict` clean, ruff-formatted.
+- Prefer small functions and plain data. No speculative abstractions or config for cases that don't exist yet.
+- Comments only for a non-obvious *why*.
+- Prefer editing existing files to creating new ones.
+
+## Tests
+- **Every change comes with tests, written first.** No module merges without tests.
+- Levels and invariants: `docs/TESTING.md`. Goldens are byte-exact. If behaviour changes on purpose, update the golden *and* the doc that explains it (for example `docs/ALGORITHM.md` §6) in the same PR.
+- Hardware tests are marked `@pytest.mark.hardware` and skipped by default.
+
+## Git workflow
+- One branch per session card: `feat/cNN-slug` (docs: `docs/...`, fixes: `fix/...`).
+- Conventional Commits (`feat:`, `fix:`, `test:`, `docs:`, `chore:`, `ci:`).
+- One PR per card, squash-merged when CI is green.
+- **Working agreement:** Claude merges its own PR once CI is green. Claude then posts a 3-line summary of what changed and continues with the next card in `docs/ROADMAP.md`.
+- Tags: `v0.1.0` (Phase 1), `v0.2.0` (Phase 2), `v0.3.0` (Phase 3).
+- **Never commit secrets.** WiFi credentials live in `firmware/secrets.py`, which is git-ignored; commit only `secrets.example.py`.
+- Keep paths ASCII-only. The repo lives at `C:\dev\I2SE-Ex3-SmartElevator`.

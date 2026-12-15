@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "protocol.schema.json",
+  "title": "PC <-> ESP32 board protocol v1 (internal; NDJSON, one message per line). Draft, finalized in card C8.",
+  "oneOf": [
+    { "$ref": "#/$defs/Hello" },
+    { "$ref": "#/$defs/HelloOk" },
+    { "$ref": "#/$defs/Configure" },
+    { "$ref": "#/$defs/ConfigureOk" },
+    { "$ref": "#/$defs/Allocate" },
+    { "$ref": "#/$defs/Allocation" },
+    { "$ref": "#/$defs/Error" }
+  ],
+  "$defs": {
+    "v": { "const": 1 },
+    "seq": { "type": "integer", "minimum": 0 },
+    "Hello": {
+      "type": "object",
+      "properties": { "v": { "$ref": "#/$defs/v" }, "type": { "const": "hello" }, "seq": { "$ref": "#/$defs/seq" } },
+      "required": ["v", "type", "seq"],
+      "additionalProperties": false
+    },
+    "HelloOk": {
+      "type": "object",
+      "properties": {
+        "v": { "$ref": "#/$defs/v" }, "type": { "const": "hello_ok" }, "seq": { "$ref": "#/$defs/seq" },
+        "proto": { "type": "integer", "minimum": 1 },
+        "core_hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      },
+      "required": ["v", "type", "seq", "proto", "core_hash"],
+      "additionalProperties": false
+    },
+    "CarConfig": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "floors": { "type": "array", "items": { "type": "integer" }, "minItems": 1 },
+        "capacity": { "type": "integer", "minimum": 1 },
+        "door_open_ms": { "type": "integer", "minimum": 0 },
+        "door_close_ms": { "type": "integer", "minimum": 0 },
+        "board_mean_ms": { "type": "integer", "minimum": 0 },
+        "travel_ms": { "type": "array", "items": { "type": "integer", "minimum": 0 }, "minItems": 1 },
+        "brake_ms": { "type": "array", "items": { "type": "integer", "minimum": 0 }, "minItems": 1 }
+      },
+      "required": ["id", "floors", "capacity", "door_open_ms", "door_close_ms", "board_mean_ms", "travel_ms", "brake_ms"],
+      "additionalProperties": false
+    },
+    "Configure": {
+      "type": "object",
+      "properties": {
+        "v": { "$ref": "#/$defs/v" }, "type": { "const": "configure" }, "seq": { "$ref": "#/$defs/seq" },
+        "config_id": { "type": "string", "minLength": 1 },
+        "cars": { "type": "array", "items": { "$ref": "#/$defs/CarConfig" }, "minItems": 1 }
+      },
+      "required": ["v", "type", "seq", "config_id", "cars"],
+      "additionalProperties": false
+    },
+    "ConfigureOk": {
+      "type": "object",
+      "properties": {
+        "v": { "$ref": "#/$defs/v" }, "type": { "const": "configure_ok" }, "seq": { "$ref": "#/$defs/seq" },
+        "config_id": { "type": "string", "minLength": 1 }
+      },
+      "required": ["v", "type", "seq", "config_id"],
+      "additionalProperties": false
+    },
+    "CarSnapshot": {
+      "description": "[mode, floor, dir, t_ms, target, aux_ms, waiting[[src,dst]...], onboard[dst...]] - see DESIGN.md section 3",
+      "type": "array",
+      "prefixItems": [
+        { "enum": [0, 1, 2, 3, 4] },
+        { "type": "integer" },
+        { "enum": [-1, 0, 1] },
+        { "type": "integer", "minimum": 0 },
+        { "type": "integer" },
+        { "type": "integer", "minimum": 0 },
+        { "type": "array", "items": { "type": "array", "prefixItems": [{ "type": "integer" }, { "type": "integer" }], "items": false, "minItems": 2 } },
+        { "type": "array", "items": { "type": "integer" } }
+      ],
+      "items": false,
+      "minItems": 8
+    },
+    "Allocate": {
+      "type": "object",
+      "properties": {
+        "v": { "$ref": "#/$defs/v" }, "type": { "const": "allocate" }, "seq": { "$ref": "#/$defs/seq" },
+        "config_id": { "type": "string", "minLength": 1 },
+        "now_ms": { "type": "integer", "minimum": 0 },
+        "strategy": { "enum": ["marginal_cost", "selfish", "no_capacity_filter", "look_eta", "nearest_car"] },
+        "request": { "$ref": "elevator-contract.schema.json#/$defs/Request" },
+        "cars": { "type": "array", "items": { "$ref": "#/$defs/CarSnapshot" }, "minItems": 1 }
+      },
+      "required": ["v", "type", "seq", "config_id", "now_ms", "strategy", "request", "cars"],
+      "additionalProperties": false
+    },
+    "Allocation": {
+      "type": "object",
+      "properties": {
+        "v": { "$ref": "#/$defs/v" }, "type": { "const": "allocation" }, "seq": { "$ref": "#/$defs/seq" },
+        "response": { "$ref": "elevator-contract.schema.json#/$defs/Response" },
+        "costs_ms": { "type": "array", "items": { "type": ["integer", "null"] } },
+        "compute_us": { "type": "integer", "minimum": 0 }
+      },
+      "required": ["v", "type", "seq", "response", "costs_ms", "compute_us"],
+      "additionalProperties": false
+    },
+    "Error": {
+      "type": "object",
+      "properties": {
+        "v": { "$ref": "#/$defs/v" }, "type": { "const": "error" }, "seq": { "$ref": "#/$defs/seq" },
+        "code": { "enum": ["bad_message", "unknown_config", "too_large", "internal"] },
+        "detail": { "type": "string" }
+      },
+      "required": ["v", "type", "seq", "code"],
+      "additionalProperties": false
+    }
+  }
+}

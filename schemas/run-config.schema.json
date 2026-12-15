@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "run-config.schema.json",
+  "title": "Run configuration (internal; not part of the class contract)",
+  "type": "object",
+  "properties": {
+    "run_config_version": { "const": 1 },
+    "name": { "type": "string", "minLength": 1 },
+    "contract_config": { "type": "string", "minLength": 1 },
+    "requests": { "type": "string", "minLength": 1 },
+    "strategy": {
+      "enum": ["marginal_cost", "selfish", "no_capacity_filter", "look_eta", "nearest_car", "round_robin"]
+    },
+    "passenger_kg": { "type": "number", "exclusiveMinimum": 0, "default": 75 },
+    "outages": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/Outage" }
+    },
+    "remote": { "$ref": "#/$defs/Remote" },
+    "limits": { "$ref": "#/$defs/Limits" },
+    "output_dir": { "type": "string", "minLength": 1 }
+  },
+  "required": ["run_config_version", "name", "contract_config", "requests", "strategy"],
+  "additionalProperties": false,
+  "$defs": {
+    "Outage": {
+      "type": "object",
+      "properties": {
+        "elevator_id": { "type": "string", "minLength": 1 },
+        "start_s": { "type": "number", "minimum": 0 },
+        "end_s": { "type": "number", "minimum": 0 }
+      },
+      "required": ["elevator_id", "start_s", "end_s"],
+      "additionalProperties": false
+    },
+    "Remote": {
+      "type": "object",
+      "properties": {
+        "uri": {
+          "type": "string",
+          "pattern": "^(loopback|mock(:\\d+)?|tcp:[^:]+(:\\d+)?|serial:.+|micropython:.+)$"
+        },
+        "connect_timeout_ms": { "type": "integer", "minimum": 1, "default": 2000 },
+        "timeout_ms": { "type": "integer", "minimum": 1, "default": 500 },
+        "retries": { "type": "integer", "minimum": 0, "default": 1 },
+        "breaker_failures": { "type": "integer", "minimum": 1, "default": 3 },
+        "breaker_cooldown_requests": { "type": "integer", "minimum": 1, "default": 50 }
+      },
+      "required": ["uri"],
+      "additionalProperties": false
+    },
+    "Limits": {
+      "type": "object",
+      "properties": {
+        "max_retries_per_passenger": { "type": "integer", "minimum": 0, "default": 20 },
+        "drain_horizon_s": { "type": "number", "exclusiveMinimum": 0, "default": 7200 },
+        "max_events_same_time": { "type": "integer", "minimum": 1, "default": 100000 }
+      },
+      "additionalProperties": false
+    },
+    "TrafficProfile": {
+      "type": "object",
+      "properties": {
+        "profile": { "enum": ["up_peak", "down_peak", "lunch", "inter_floor"] },
+        "duration_s": { "type": "number", "exclusiveMinimum": 0 },
+        "shares": {
+          "type": "object",
+          "properties": {
+            "incoming": { "type": "number", "minimum": 0, "maximum": 1 },
+            "outgoing": { "type": "number", "minimum": 0, "maximum": 1 },
+            "inter_floor": { "type": "number", "minimum": 0, "maximum": 1 }
+          },
+          "required": ["incoming", "outgoing", "inter_floor"],
+          "additionalProperties": false
+        },
+        "rate_pct_occupants_per_5min": { "type": "number", "exclusiveMinimum": 0 },
+        "rate_per_min": { "type": "number", "exclusiveMinimum": 0 },
+        "load_factor": { "type": "number", "exclusiveMinimum": 0, "default": 1.0 },
+        "lobby_floor": { "type": "integer" }
+      },
+      "required": ["profile", "duration_s", "shares"],
+      "oneOf": [
+        { "required": ["rate_pct_occupants_per_5min"] },
+        { "required": ["rate_per_min"] }
+      ],
+      "additionalProperties": false
+    }
+  }
+}
