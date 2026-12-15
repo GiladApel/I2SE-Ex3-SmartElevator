@@ -7,6 +7,21 @@ Destination-dispatch elevator allocation. The project has three parts:
 
 Plan and decisions: `docs/PLAN.md`, `docs/ROADMAP.md`, `docs/adr/` (core: ADR-0003).
 
+## Resume here (status 2026-12-15)
+- **Done and merged to `main`:** Step 0 and Step 1 docs (PR #1), C1–C6 (PRs #2–#8). Option B: the core is in C++ (ADR-0003).
+- **Current card:** C7, on branch `feat/c07-profiles-experiments` (WIP commit `8082525`, not merged). Check out that branch and continue from `docs/ROADMAP.md` → C7 "Left".
+- **Next:** C8 (transports, mock board, remote allocator, parity report), C9, C10, C11, then tag `v0.1.0` (target Dec 24).
+- **Local toolchain (Windows, user scope):**
+  - llvm-mingw clang 23 at `%LOCALAPPDATA%\Microsoft\WinGet\Packages\MartinStorsjo.LLVM-MinGW.UCRT_Microsoft.Winget.Source_8wekyb3d8bbwe\llvm-mingw-20261202-ucrt-x86_64\bin`. It is on the user PATH for new shells; in Git Bash prepend it and `.venv/Scripts`, and set `CXX=clang++`.
+  - CMake, Ninja, PlatformIO, clang-format 19.1.7 and gcovr are in `.venv`.
+- **Build before testing:** `cmake --preset default && cmake --build --preset default && ctest --preset default`.
+  - `corelib` refuses a stale library (core hash) or a mismatched ABI (currently v4).
+  - After engine changes, regenerate the golden vectors: `python -m tests.parity.golden`.
+- **Leftovers:**
+  - The unmerged local branch `feat/c02-micropython-parity` (Option A spike) and the ignored `.micropython/` binary. Ask before deleting.
+  - The OneDrive `CONTRACT.md` must never be deleted.
+- **Open observation:** on a single 150-call file, `marginal_cost` had the best p95 but not the best mean (vs `look_eta`/`selfish`). C7/C13 paired runs must settle this. Report the result honestly.
+
 ## Commands
 Commands that don't exist yet are added by the card noted in brackets.
 

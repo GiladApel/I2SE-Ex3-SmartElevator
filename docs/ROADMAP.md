@@ -15,7 +15,7 @@ Each **card** is sized for one Claude Code session and follows the same loop:
 | Sprint | Dates | Goal | Cards | Release |
 |---|---|---|---|---|
 | 1 | Dec 15–18 | Repository, plan, walking skeleton, C++ core spike, routing in the core | Step 0, Step 1, C1 ✅, C2 ✅, C3 ✅ | — |
-| 2 | Dec 19–24 | Engine, allocation, checker, failures, experiments, hardware path, GUI, results | C4–C11 | **`v0.1.0` (Phase 1)** |
+| 2 | Dec 19–24 | Engine, allocation, checker, failures, experiments, hardware path, GUI, results | C4 ✅, C5 ✅, C6 ✅, C7 🔶, C8–C11 | **`v0.1.0` (Phase 1)** |
 | HW | when the board arrives | Real board over USB and WiFi | HW | patch tag |
 | 3 | Dec 25–31 [ASSUMPTION] | Quality and explanation | C12–C14 | `v0.2.0` (Phase 2) |
 | 4 | Jan 1–7 [ASSUMPTION] | Capacity and what-if, optional items | C15–C17 | `v0.3.0` (Phase 3) |
@@ -127,7 +127,16 @@ Each **card** is sized for one Claude Code session and follows the same loop:
 - **DoD.** Card DoD; the failure-scenario table in TESTING §5 is all green.
 - **Next.** C7.
 
-### C7 — Traffic profiles and the experiment runner
+### C7 — Traffic profiles and the experiment runner 🔶 in progress (branch `feat/c07-profiles-experiments`)
+- **Done (WIP commit, untested):** `src/elevsim/traffic.py` (`TrafficProfile`, `load_profile`, Poisson `generate`); `configs/traffic/*.json`; benchmark building `configs/buildings/office_21f_6c.json`; `configs/experiments/{phase1,smoke}.json`.
+- **Left:**
+  - tests for the generator (shares, rate, determinism, servability);
+  - `elevsim generate --traffic`;
+  - `src/elevsim/experiments/{paired,stats}.py` with a process pool, win counts and a sign test;
+  - `elevsim compare --experiment`;
+  - `schemas/run-config.schema.json` final, with an experiment schema;
+  - NFR-03 timing;
+  - ruff, mypy, PR.
 - **Goal.**
   - The generator supports the four profiles with Poisson arrivals and rates from `occupants`.
   - The run-config schema is final.
