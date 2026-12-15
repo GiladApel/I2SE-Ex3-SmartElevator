@@ -181,3 +181,12 @@ TEST_CASE("can_stop follows the brake table") {
     CHECK_FALSE(can_stop(car, 0, 0, 3, 3, 3001));
     CHECK_FALSE(can_stop(car, 0, 0, 3, 0, 0));
 }
+
+TEST_CASE("a full car does not reopen on its own floor for waiting passengers") {
+    CarStatic car = hand_car(0, "A");
+    car.capacity = 1;
+    // Doors just closed at floor 0 with one rider to 3; a passenger waits at 0 going up.
+    const Plan p =
+        must_plan(car, snap(kModeIdle, 0, kDirUp, 0, 0, 0, {{0, 3}}, {3}), 3000, nullptr);
+    CHECK(floors_of(p) == std::vector<int32_t>{3, 0, 3});
+}

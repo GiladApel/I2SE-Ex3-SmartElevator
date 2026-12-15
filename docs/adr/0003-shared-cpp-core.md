@@ -35,7 +35,7 @@
 ### PC binding: a C ABI loaded with `ctypes`
 - `elevcore_handle(const char* msg, char* reply, int32_t cap) -> int32_t` is the protocol handler. It is the same code path the board runs.
 - `elevcore_core_hash() -> const char*` returns the sha256 of the core sources, baked in at build time.
-- If profiling in C4/C7 shows that JSON per call is too slow, a typed fast path `elevcore_plan(...)` over flat `int64_t` arrays is added.
+- **Typed fast path for planning (C4).** The simulator plans through `elevcore_car_new` / `elevcore_car_plan`: a car is decoded once, then each plan passes flat `int32_t`/`int64_t` arrays, with no JSON on the hot path. Measured effect: a JSON-per-call `plan` cost about 104 µs and the 10k-request benchmark took 7.8 s; with the typed path the benchmark takes 2.6–2.9 s (NFR-02 target < 5 s).
 - The Python side is `elevsim.corelib`. It loads `build/core/elevcore.dll` / `libelevcore.so` (override with `ELEVCORE_LIB`).
 - **Why not pybind11:** one compiled extension per Python version and OS; a compiler needed at `pip install`; a heavier build on Windows.
 - **Why not a subprocess:** it is too slow inside the event loop. A native stdio host, `elevcore_host`, is still built, to test the board's NDJSON loop on the PC.

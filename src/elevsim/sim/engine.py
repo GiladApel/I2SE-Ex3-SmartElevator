@@ -1,8 +1,8 @@
-"""Discrete-event simulator on an integer-ms clock (ADR-0002).
+"""Discrete-event simulator on an integer-ms clock (ADR-0002, DESIGN.md section 4).
 
-v0 (walking skeleton): each car serves one passenger at a time in FIFO order, using the C++
-core's `next_stop_fifo` through `elevsim.corelib`. Card C4 replaces this with the full car state
-machine of DESIGN.md section 4.
+Every routing decision comes from the C++ core's route plan (ADR-0004): where a car goes next,
+whether a moving car retargets, and who boards at a stop. The engine only executes those plans
+with the actual (drawn) boarding times, so predicted order equals actual order.
 """
 
 from __future__ import annotations
@@ -11,10 +11,18 @@ import heapq
 import random
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from typing import Any
 
 from elevsim import corelib
 from elevsim.alloc import Allocator
-from elevsim.carmodel import MODE_IDLE, MODE_MOVING, MODE_OPEN, CarSnapshot, CarStatic
+from elevsim.carmodel import (
+    MODE_CLOSING,
+    MODE_IDLE,
+    MODE_MOVING,
+    MODE_OPEN,
+    CarSnapshot,
+    CarStatic,
+)
 from elevsim.contract import ElevatorSpec, OutputRow, Request, SimulationConfig
 from elevsim.motion import car_static, round_half_up_ms
 
@@ -29,22 +37,40 @@ EV_DWELL_DONE = 3
 EV_DOORS_CLOSED = 4
 
 
+@dataclass(frozen=True)
+class Limits:
+    """Guards that end a run instead of letting it spin (ADR-0008)."""
+
+    max_retries_per_passenger: int = 20
+    drain_horizon_ms: int = 7_200_000
+    max_events_same_time: int = 100_000
+
+
 @dataclass
 class Passenger:
-    request: Request
-    order: int
-    z: float
+    request: Request  # the current request; replaced by a retry after a bounce
+    order: int  # original file order
+    z: float  # boarding draw, inherited by retries (ADR-0009)
+    retries: int = 0
 
 
 @dataclass
 class Car:
     static: CarStatic
     spec: ElevatorSpec
-    floor: int
+    config: dict[str, Any]
+    floor: int  # current floor; while moving, the floor it departed from
     mode: int = MODE_IDLE
     direction: int = 0
-    t_ms: int = 0
+    t_ms: int = 0  # departure time while moving
     target: int = 0
+    aux_ms: int = 0  # doors-open time while at a stop
+    dwell_end_ms: int = 0  # actual end of boarding/alighting at the current stop
+    closed_at_ms: int = 0
+    stop_count: int = 0  # passengers handled at the current stop (for the honest estimate)
+    gen: int = 0  # invalidates scheduled events after a retarget or a longer dwell
+    planner: corelib.CarPlanner | None = None
+    queue: list[int] = field(default_factory=list)
     waiting: list[Passenger] = field(default_factory=list)
     onboard: list[Passenger] = field(default_factory=list)
 
@@ -53,14 +79,24 @@ class Car:
         s = self.spec
         return max(s.board_min_ms, round_half_up_ms(s.board_mean_s + s.board_std_s * p.z))
 
-    def snapshot(self) -> CarSnapshot:
+    def snapshot(self, mode: int | None = None) -> CarSnapshot:
+        """What an allocator may know: positions, plans and mean-based estimates only."""
+        mode = self.mode if mode is None else mode
+        t_ms, target, aux = 0, self.floor, 0
+        if mode == MODE_MOVING:
+            t_ms, target = self.t_ms, self.target
+        elif mode == MODE_OPEN:
+            aux = self.aux_ms
+            t_ms = self.aux_ms + self.stop_count * self.static.board_mean_ms
+        elif mode == MODE_CLOSING:
+            t_ms = self.closed_at_ms
         return CarSnapshot(
-            self.mode,
+            mode,
             self.floor,
             self.direction,
-            self.t_ms,
-            self.target,
-            0,
+            t_ms,
+            target,
+            aux,
             [[p.request.src, p.request.dst] for p in self.waiting],
             [p.request.dst for p in self.onboard],
         )
@@ -69,12 +105,16 @@ class Car:
 @dataclass(frozen=True)
 class RunResult:
     rows: list[OutputRow]
+    trace: list[dict[str, Any]]
     drained: bool
     end_reason: str
     sim_end_ms: int
     events: int
     stops: int
     delivered: int
+    bounces: int
+    retries: int
+    passengers: int
 
 
 def build_cars(config: SimulationConfig, passenger_kg: float = 75.0) -> list[CarStatic]:
@@ -87,107 +127,275 @@ def boarding_draws(seed: int, n: int) -> list[float]:
     return [rng.gauss(0.0, 1.0) for _ in range(n)]
 
 
+def retry_id(original: str, k: int) -> str:
+    return f"{original}-retry{k}"
+
+
+class GuardError(Exception):
+    """A guard of ADR-0008 fired; the run ends with drained = false."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(reason)
+        self.reason = reason
+
+
 class Simulator:
     def __init__(
-        self, config: SimulationConfig, cars: Sequence[CarStatic], allocator: Allocator
+        self,
+        config: SimulationConfig,
+        cars: Sequence[CarStatic],
+        allocator: Allocator,
+        passenger_kg: float = 75.0,
+        limits: Limits | None = None,
     ) -> None:
         self.config = config
         self.allocator = allocator
+        self.passenger_kg = passenger_kg
+        self.limits = limits or Limits()
         self._core = corelib.load()
         specs = config.building.elevators
         self.cars = [
-            Car(static=c, spec=specs[c.idx], floor=specs[c.idx].initial_floor) for c in cars
+            Car(static=c, spec=specs[c.idx], config=c.to_config(), floor=specs[c.idx].initial_floor)
+            for c in cars
         ]
-        self._heap: list[tuple[int, int, int, int, int]] = []
+        for car in self.cars:
+            car.planner = self._core.car_planner(car.config)
+        self._heap: list[tuple[int, int, int, int, int, int]] = []
         self._seq = 0
         self._rows: list[OutputRow] = []
+        self._trace: list[dict[str, Any]] = []
+        self._calls: list[Passenger] = []
         self._stops = 0
         self._delivered = 0
+        self._bounces = 0
 
-    def _push(self, t: int, phase: int, order: int, kind: int) -> None:
-        heapq.heappush(self._heap, (t, phase, order, self._seq, kind))
+    # --- events -----------------------------------------------------------------------------
+
+    def _push(self, t: int, phase: int, order: int, kind: int, gen: int = 0) -> None:
+        heapq.heappush(self._heap, (t, phase, order, self._seq, kind, gen))
         self._seq += 1
 
-    def _row(self, p: Passenger, t: int, car: Car, event: str, floor: int) -> None:
-        r = p.request
-        self._rows.append(OutputRow(r.request_id, t, r.src, r.dst, car.spec.id, event, floor))
+    def _schedule(self, car: Car, t: int, kind: int) -> None:
+        car.gen += 1
+        self._push(t, PHASE_CAR, car.static.idx, kind, car.gen)
+
+    def _call(self, p: Passenger, t: int) -> None:
+        self._calls.append(p)
+        self._push(t, PHASE_CALL, len(self._calls) - 1, EV_CALL)
 
     def run(self, requests: Sequence[Request]) -> RunResult:
         draws = boarding_draws(self.config.seed, len(requests))
-        passengers = [Passenger(r, i, draws[i]) for i, r in enumerate(requests)]
-        for p in passengers:
-            self._push(p.request.time_ms, PHASE_CALL, p.order, EV_CALL)
-        events = 0
-        t = 0
-        while self._heap:
-            t, _phase, order, _seq, kind = heapq.heappop(self._heap)
-            events += 1
-            if kind == EV_CALL:
-                self._on_call(passengers[order], t)
-                continue
-            car = self.cars[order]
-            if kind == EV_ARRIVE:
-                car.floor = car.target
-                car.mode = MODE_OPEN
-                self._push(t + car.spec.door_open_ms, PHASE_CAR, order, EV_DOORS_OPENED)
-            elif kind == EV_DOORS_OPENED:
-                self._on_doors_opened(car, t)
-            elif kind == EV_DWELL_DONE:
-                self._push(t + car.spec.door_close_ms, PHASE_CAR, order, EV_DOORS_CLOSED)
-            else:  # EV_DOORS_CLOSED
-                car.mode = MODE_IDLE
-                self._start_next(car, t)
+        for i, r in enumerate(requests):
+            self._call(Passenger(r, i, draws[i]), r.time_ms)
+        last_call = max((r.time_ms for r in requests), default=0)
+        events, t, same_t, reason = 0, 0, 0, "all_delivered"
+        try:
+            while self._heap:
+                t_next, _phase, order, _seq, kind, gen = heapq.heappop(self._heap)
+                same_t = same_t + 1 if t_next == t else 1
+                t = t_next
+                if same_t > self.limits.max_events_same_time:
+                    raise GuardError("event_cap")
+                if t > last_call + self.limits.drain_horizon_ms:
+                    raise GuardError("drain_horizon")
+                if kind == EV_CALL:
+                    events += 1
+                    self._on_call(self._calls[order], t)
+                    continue
+                car = self.cars[order]
+                if gen != car.gen:
+                    continue  # cancelled by a retarget or a longer dwell
+                events += 1
+                if kind == EV_ARRIVE:
+                    self._on_arrive(car, t)
+                elif kind == EV_DOORS_OPENED:
+                    self._on_doors_opened(car, t)
+                elif kind == EV_DWELL_DONE:
+                    car.mode = MODE_CLOSING
+                    car.closed_at_ms = t + car.spec.door_close_ms
+                    self._car_event(car, t, "dwell_done")
+                    self._schedule(car, car.closed_at_ms, EV_DOORS_CLOSED)
+                else:
+                    self._car_event(car, t, "doors_closed")
+                    self._go(car, t)
+        except GuardError as g:
+            reason = g.reason
+        drained = reason == "all_delivered" and self._delivered == len(requests)
+        self._trace.append({"type": "run_end", "t_ms": t, "drained": drained, "reason": reason})
         return RunResult(
             rows=self._rows,
-            drained=self._delivered == len(passengers),
-            end_reason="all_delivered",
+            trace=self._trace,
+            drained=drained,
+            end_reason=reason,
             sim_end_ms=t,
             events=events,
             stops=self._stops,
             delivered=self._delivered,
+            bounces=self._bounces,
+            retries=len(self._calls) - len(requests),
+            passengers=len(requests),
         )
+
+    # --- planning ---------------------------------------------------------------------------
+
+    def _plan(self, car: Car, snap: CarSnapshot, now: int) -> dict[str, Any]:
+        assert car.planner is not None
+        plan = car.planner.plan(snap.to_list(), now)
+        if plan["status"] != "ok":
+            raise RuntimeError(f"core could not plan car {car.spec.id}: {plan['status']}")
+        car.queue = [s[0] for s in plan["stops"]]
+        return plan
+
+    def _go(self, car: Car, t: int) -> None:
+        """Doors closed at car.floor: reopen here, depart, or go idle, as the plan says."""
+        plan = self._plan(car, car.snapshot(MODE_IDLE), t)
+        if not plan["stops"]:
+            car.mode, car.direction = MODE_IDLE, 0
+            self._car_event(car, t, "idle")
+            return
+        first = plan["stops"][0][0]
+        if first == car.floor:
+            self._open(car, t + car.spec.door_open_ms)
+            return
+        car.mode, car.t_ms, car.target = MODE_MOVING, t, first
+        car.direction = 1 if first > car.floor else -1
+        self._car_event(car, t, "depart", to_floor=first)
+        self._schedule(car, t + car.static.travel_ms[abs(first - car.floor)], EV_ARRIVE)
+
+    def _open(self, car: Car, opened_at: int) -> None:
+        car.mode, car.aux_ms, car.stop_count = MODE_OPEN, opened_at, 0
+        self._schedule(car, opened_at, EV_DOORS_OPENED)
+
+    # --- handlers ---------------------------------------------------------------------------
 
     def _on_call(self, p: Passenger, t: int) -> None:
-        snaps = [c.snapshot() for c in self.cars]
-        decision = self.allocator.allocate(p.request, snaps, t)
+        req = p.request
+        decision = self.allocator.allocate(req, [c.snapshot() for c in self.cars], t)
         car = self.cars[decision.car_idx]
-        if not car.static.serves_both(p.request.src, p.request.dst):
-            raise RuntimeError(f"{self.allocator.name} chose {car.spec.id} for {p.request}")
-        self._row(p, t, car, "ASSIGN", p.request.src)
+        if not car.static.serves_both(req.src, req.dst):
+            raise RuntimeError(f"{self.allocator.name} chose {car.spec.id} for {req}")
+        self._row(p, t, car, "ASSIGN", req.src)
+        self._trace.append(
+            {
+                "type": "decision",
+                "t_ms": t,
+                "request_id": req.request_id,
+                "strategy": self.allocator.name,
+                "source": decision.source,
+                "chosen": car.spec.id,
+                "capacity_relaxed": False,
+                "candidates": [],
+            }
+        )
         car.waiting.append(p)
         if car.mode == MODE_IDLE:
-            self._start_next(car, t)
+            self._go(car, t)
+        elif car.mode == MODE_MOVING:
+            plan = self._plan(car, car.snapshot(), t)
+            first = plan["stops"][0][0]
+            if first != car.target:
+                car.target = first
+                self._car_event(car, t, "retarget", to_floor=first)
+                arrive = car.t_ms + car.static.travel_ms[abs(first - car.floor)]
+                self._schedule(car, arrive, EV_ARRIVE)
+        elif car.mode == MODE_OPEN and t >= car.aux_ms:
+            self._board_late(car, p, t)
 
-    def _start_next(self, car: Car, t: int) -> None:
-        target = self._core.next_stop_fifo(
-            [p.request.dst for p in car.onboard], [p.request.src for p in car.waiting]
-        )
-        if target is None:
-            car.mode = MODE_IDLE
-            car.direction = 0
+    def _board_late(self, car: Car, p: Passenger, t: int) -> None:
+        """Doors already open on p's floor: board now if the plan says so and there is room."""
+        plan = self._plan(car, car.snapshot(), t)
+        idx = len(car.onboard) + car.waiting.index(p)
+        if plan["pickup_stop"][idx] != 0 or len(car.onboard) >= car.static.capacity:
             return
-        car.target = target
-        if target == car.floor:
-            car.mode = MODE_OPEN
-            self._push(t + car.spec.door_open_ms, PHASE_CAR, car.static.idx, EV_DOORS_OPENED)
-            return
-        car.mode = MODE_MOVING
-        car.direction = 1 if target > car.floor else -1
-        car.t_ms = t
-        travel = car.static.travel_ms[abs(target - car.floor)]
-        self._push(t + travel, PHASE_CAR, car.static.idx, EV_ARRIVE)
+        car.waiting.remove(p)
+        car.onboard.append(p)
+        self._row(p, t, car, "PICKUP", car.floor)
+        car.stop_count += 1
+        car.dwell_end_ms = max(car.dwell_end_ms, t) + car.board_ms(p)
+        self._schedule(car, car.dwell_end_ms, EV_DWELL_DONE)
+
+    def _on_arrive(self, car: Car, t: int) -> None:
+        car.floor = car.target
+        self._car_event(car, t, "arrive")
+        self._open(car, t + car.spec.door_open_ms)
 
     def _on_doors_opened(self, car: Car, t: int) -> None:
         self._stops += 1
         dwell = 0
         for p in [p for p in car.onboard if p.request.dst == car.floor]:
-            self._row(p, t, car, "DROPOFF", car.floor)
             car.onboard.remove(p)
+            self._row(p, t, car, "DROPOFF", car.floor)
             self._delivered += 1
+            car.stop_count += 1
             dwell += car.board_ms(p)
-        if not car.onboard and car.waiting and car.waiting[0].request.src == car.floor:
-            p = car.waiting.pop(0)
-            self._row(p, t, car, "PICKUP", car.floor)
-            car.onboard.append(p)
-            dwell += car.board_ms(p)
-        self._push(t + dwell, PHASE_CAR, car.static.idx, EV_DWELL_DONE)
+        plan = self._plan(car, car.snapshot(), t)
+        first = plan["stops"][0] if plan["stops"] else None
+        n_on = len(car.onboard)
+        boarders = [p for i, p in enumerate(car.waiting) if plan["pickup_stop"][n_on + i] == 0]
+        for p in boarders:
+            car.waiting.remove(p)
+            if len(car.onboard) < car.static.capacity:
+                car.onboard.append(p)
+                self._row(p, t, car, "PICKUP", car.floor)
+                car.stop_count += 1
+                dwell += car.board_ms(p)
+            else:
+                self._bounce(car, p, t)
+        if first is not None and first[0] == car.floor and first[7] != 0:
+            car.direction = first[7]
+        elif not car.onboard and not car.waiting:
+            car.direction = 0
+        car.dwell_end_ms = t + dwell
+        self._car_event(car, t, "doors_opened")
+        self._schedule(car, car.dwell_end_ms, EV_DWELL_DONE)
+
+    def _bounce(self, car: Car, p: Passenger, t: int) -> None:
+        """The car arrived full: the passenger calls again with a new id (ADR-0008)."""
+        p.retries += 1
+        if p.retries > self.limits.max_retries_per_passenger:
+            raise GuardError("retry_limit")
+        original = p.request.request_id.split("-retry")[0]
+        new = Request(retry_id(original, p.retries), t, car.floor, p.request.dst)
+        self._bounces += 1
+        self._trace.append(
+            {
+                "type": "bounce",
+                "t_ms": t,
+                "request_id": p.request.request_id,
+                "elevator_id": car.spec.id,
+                "floor": car.floor,
+                "reason": "full",
+                "retry_request_id": new.request_id,
+            }
+        )
+        p.request = new
+        self._call(p, t)
+
+    # --- records ----------------------------------------------------------------------------
+
+    def _row(self, p: Passenger, t: int, car: Car, event: str, floor: int) -> None:
+        r = p.request
+        self._rows.append(OutputRow(r.request_id, t, r.src, r.dst, car.spec.id, event, floor))
+
+    def _car_event(self, car: Car, t: int, event: str, to_floor: int | None = None) -> None:
+        persons = len(car.onboard)
+        record: dict[str, Any] = {
+            "type": "car_event",
+            "t_ms": t,
+            "elevator_id": car.spec.id,
+            "event": event,
+            "state": {
+                "elevator_id": car.spec.id,
+                "time_s": t / 1000,
+                "floor": car.floor,  # last floor passed (contract ElevatorState)
+                "queue": list(car.queue),
+                "persons": persons,
+                "load_kg": persons * self.passenger_kg,
+            },
+        }
+        if car.mode == MODE_MOVING or event in ("depart", "retarget"):
+            record["from_floor"] = car.floor
+            record["depart_ms"] = car.t_ms
+        if to_floor is not None:
+            record["to_floor"] = to_floor
+        self._trace.append(record)

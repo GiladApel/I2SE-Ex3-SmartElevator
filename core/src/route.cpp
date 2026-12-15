@@ -59,8 +59,13 @@ class Planner {
     }
 
     // Nearest stop ahead in dir: drop-offs, pickups going dir, and the far end of the sweep if a
-    // passenger going -dir waits there (the turnaround). Returns kNoStop if none.
+    // passenger going -dir waits there (the turnaround). Returns kNoStop if none. A full car does
+    // not reopen on its own floor just for waiting passengers (no zero-distance bounce loop).
     int32_t next_stop(int32_t pos, int32_t dir, bool inclusive) const {
+        const bool full_here = inclusive && load_ >= car_.capacity;
+        auto skip = [&](const Pax& p) {
+            return p.done || (full_here && !p.onboard && p.src == pos);
+        };
         int32_t far = kNoStop;
         int32_t best = kNoStop;
         auto consider = [&](int32_t f) {
@@ -74,7 +79,7 @@ class Planner {
             }
         };
         for (const Pax& p : pax_) {
-            if (p.done) {
+            if (skip(p)) {
                 continue;
             }
             const int32_t f = p.onboard ? p.dst : p.src;
@@ -88,7 +93,7 @@ class Planner {
         }
         if (far != kNoStop) {
             for (const Pax& p : pax_) {
-                if (!p.done && !p.onboard && p.src == far && pax_dir(p) == -dir) {
+                if (!skip(p) && !p.onboard && p.src == far && pax_dir(p) == -dir) {
                     consider(far);
                     break;
                 }
@@ -159,16 +164,6 @@ int32_t initial_dir(int32_t floor, const std::vector<Pax>& pax) {
 }
 
 }  // namespace
-
-int32_t next_stop_fifo(const std::vector<int32_t>& onboard, const std::vector<Pair>& waiting) {
-    if (!onboard.empty()) {
-        return onboard.front();
-    }
-    if (!waiting.empty()) {
-        return waiting.front()[0];
-    }
-    return kNoStop;
-}
 
 bool can_stop(const CarStatic& car, int32_t a, int64_t t0, int32_t target, int32_t f,
               int64_t now_ms) {

@@ -8,8 +8,6 @@
 #include "elevcore/protocol.hpp"
 #include "elevcore/route.hpp"
 
-static_assert(ELEVCORE_NO_STOP == elevcore::kNoStop, "C ABI sentinel must match the core");
-
 extern "C" {
 
 int32_t elevcore_abi_version(void) {
@@ -42,67 +40,76 @@ int32_t elevcore_handle(void* session, const char* msg, int32_t msg_len, char* r
     return n;
 }
 
-int32_t elevcore_next_stop_fifo(const int32_t* onboard, int32_t n_onboard,
-                                const int32_t* waiting_src, int32_t n_waiting) {
-    std::vector<int32_t> on(onboard, onboard + (n_onboard > 0 ? n_onboard : 0));
-    std::vector<elevcore::Pair> waiting;
-    for (int32_t i = 0; i < n_waiting; ++i) {
-        waiting.push_back({waiting_src[i], 0});
+void* elevcore_car_new(const char* car_json, int32_t len) {
+    JsonDocument doc;
+    if (deserializeJson(doc, car_json, static_cast<size_t>(len < 0 ? 0 : len))) {
+        return nullptr;
     }
-    return elevcore::next_stop_fifo(on, waiting);
+    auto* car = new elevcore::CarStatic();
+    if (!elevcore::decode_car(doc.as<JsonVariantConst>(), 0, *car)) {
+        delete car;
+        return nullptr;
+    }
+    return car;
 }
 
-int32_t elevcore_plan_json(const char* msg, int32_t msg_len, char* reply, int32_t cap) {
-    JsonDocument in;
-    JsonDocument doc;
-    JsonObject r = doc.to<JsonObject>();
-    elevcore::CarStatic car;
+void elevcore_car_free(void* car) {
+    delete static_cast<elevcore::CarStatic*>(car);
+}
+
+int32_t elevcore_car_plan(void* car, const int64_t* head, const int32_t* waiting, int32_t n_waiting,
+                          const int32_t* onboard, int32_t n_onboard, int64_t now_ms,
+                          const int32_t* extra, int64_t* stops, int32_t cap_stops, int64_t* pax,
+                          int32_t cap_pax) {
+    if (car == nullptr || head == nullptr || n_waiting < 0 || n_onboard < 0) {
+        return -1;
+    }
     elevcore::CarSnapshot snap;
-    int64_t now_ms = 0;
-    elevcore::Pair extra{};
-    const bool parsed = !deserializeJson(in, msg, static_cast<size_t>(msg_len < 0 ? 0 : msg_len));
-    const bool has_extra = parsed && in["extra"].is<JsonArrayConst>();
-    if (!parsed || !elevcore::decode_car(in["car"], 0, car) ||
-        !elevcore::decode_snapshot(in["snap"], snap) || !elevcore::get_i64(in["now_ms"], now_ms) ||
-        (has_extra && (in["extra"].size() != 2 || !elevcore::get_i32(in["extra"][0], extra[0]) ||
-                       !elevcore::get_i32(in["extra"][1], extra[1])))) {
-        r["status"] = "bad_message";
-    } else {
-        elevcore::Plan plan;
-        const elevcore::Status st =
-            elevcore::plan(car, snap, now_ms, has_extra ? &extra : nullptr, plan);
-        r["status"] = st == elevcore::Status::kOk ? "ok" : elevcore::status_text(st);
-        JsonArray stops = r["stops"].to<JsonArray>();
-        for (const elevcore::Stop& s : plan.stops) {
-            JsonArray a = stops.add<JsonArray>();
-            a.add(s.floor);
-            a.add(s.arrive_ms);
-            a.add(s.open_ms);
-            a.add(s.depart_ms);
-            a.add(s.alight);
-            a.add(s.board);
-            a.add(s.load_after);
-            a.add(s.dir_after);
-        }
-        JsonArray pickup_ms = r["pickup_ms"].to<JsonArray>();
-        JsonArray drop_ms = r["drop_ms"].to<JsonArray>();
-        JsonArray pickup_stop = r["pickup_stop"].to<JsonArray>();
-        JsonArray drop_stop = r["drop_stop"].to<JsonArray>();
-        for (size_t i = 0; i < plan.pickup_ms.size(); ++i) {
-            pickup_ms.add(plan.pickup_ms[i]);
-            drop_ms.add(plan.drop_ms[i]);
-            pickup_stop.add(plan.pickup_stop[i]);
-            drop_stop.add(plan.drop_stop[i]);
-        }
+    snap.mode = static_cast<int32_t>(head[0]);
+    snap.floor = static_cast<int32_t>(head[1]);
+    snap.dir = static_cast<int32_t>(head[2]);
+    snap.t_ms = head[3];
+    snap.target = static_cast<int32_t>(head[4]);
+    snap.aux_ms = head[5];
+    for (int32_t i = 0; i < n_waiting; ++i) {
+        snap.waiting.push_back({waiting[2 * i], waiting[2 * i + 1]});
     }
-    std::string out;
-    serializeJson(doc, out);
-    const auto n = static_cast<int32_t>(out.size());
-    if (n > cap) {
-        return -n;
+    snap.onboard.assign(onboard, onboard + n_onboard);
+    elevcore::Pair x{};
+    if (extra != nullptr) {
+        x = {extra[0], extra[1]};
     }
-    std::memcpy(reply, out.data(), out.size());
-    return n;
+    elevcore::Plan plan;
+    if (elevcore::plan(*static_cast<elevcore::CarStatic*>(car), snap, now_ms,
+                       extra != nullptr ? &x : nullptr, plan) != elevcore::Status::kOk) {
+        return -1;
+    }
+    const auto n_stops = static_cast<int32_t>(plan.stops.size());
+    const auto n_pax = static_cast<int32_t>(plan.pickup_ms.size());
+    if (n_stops > cap_stops || n_pax > cap_pax) {
+        return -2;
+    }
+    for (int32_t k = 0; k < n_stops; ++k) {
+        const elevcore::Stop& s = plan.stops[static_cast<size_t>(k)];
+        int64_t* o = stops + 8 * k;
+        o[0] = s.floor;
+        o[1] = s.arrive_ms;
+        o[2] = s.open_ms;
+        o[3] = s.depart_ms;
+        o[4] = s.alight;
+        o[5] = s.board;
+        o[6] = s.load_after;
+        o[7] = s.dir_after;
+    }
+    for (int32_t i = 0; i < n_pax; ++i) {
+        const auto u = static_cast<size_t>(i);
+        int64_t* o = pax + 4 * i;
+        o[0] = plan.pickup_ms[u];
+        o[1] = plan.drop_ms[u];
+        o[2] = plan.pickup_stop[u];
+        o[3] = plan.drop_stop[u];
+    }
+    return n_stops;
 }
 
 }  // extern "C"

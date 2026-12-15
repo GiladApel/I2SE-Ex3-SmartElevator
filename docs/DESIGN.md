@@ -299,7 +299,7 @@ classDiagram
 | `elevcore` route (`route.hpp`) | `plan(car, snap, now_ms, extra) -> Plan`, `departure_direction(...)`, `can_retarget(...)` | `extra` adds a hypothetical passenger |
 | `elevcore` strategies (`strategies.hpp`) | `allocate(name, cars, snaps, src, dst, now_ms) -> Decision` | `marginal_cost`, `selfish`, `no_capacity_filter`, `look_eta`, `nearest_car` |
 | `elevcore` protocol (`protocol.hpp`) + C ABI (`elevcore_c.h`) | `handle(msg, session, reply)`; `elevcore_handle(const char*, char*, int32_t)`, `elevcore_core_hash()` | Same code on board, host, mock and loopback |
-| `elevsim.corelib` | `CoreLib.load(path=None)`, `.handle(msg: dict) -> dict`, `.core_hash() -> str` | ctypes wrapper; the only door from Python to the core |
+| `elevsim.corelib` | `load() -> CoreLib`; `CoreLib.session() -> Session` (`.handle_text`, protocol); `CoreLib.car_planner(car) -> CarPlanner` (`.plan(snap, now_ms, extra) -> dict`, typed C ABI); `.core_hash() -> str` | ctypes wrapper; the only door from Python to the core; refuses a stale library |
 | `elevsim.contract` | `load_config(path) -> BuildingConfig`, `validate_config(obj) -> list[str]`, `read_requests(path, config) -> list[Request]`, `write_requests(path, reqs)`, `write_output(path, rows)`, `parse_ms(text) -> int`, `format_ms(ms) -> str` | Schema + contract §13 rules; strict CSV |
 | `elevsim.motion` | `build_tables(spec) -> (travel_ms, brake_ms)`, `effective_capacity(spec, passenger_kg) -> int` | Only place with motion floats |
 | `elevsim.gen` | `generate(config, profile, k) -> list[Request]` | Poisson; servable pairs only |

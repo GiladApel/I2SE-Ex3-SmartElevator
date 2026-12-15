@@ -12,9 +12,6 @@ namespace elevcore {
 
 constexpr int32_t kNoStop = -1000000;
 
-// v0 routing of the walking skeleton (still used by the engine until card C4).
-int32_t next_stop_fifo(const std::vector<int32_t>& onboard, const std::vector<Pair>& waiting);
-
 struct Stop {
     int32_t floor = 0;
     int64_t arrive_ms = 0;

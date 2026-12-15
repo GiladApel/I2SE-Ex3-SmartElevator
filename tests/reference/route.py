@@ -18,15 +18,6 @@ NO_STOP = -1000000
 UP = 1
 
 
-def next_stop_fifo(onboard: list[int], waiting: list[list[int]]) -> int:
-    """v0: the rider's destination, else the first waiting passenger's source."""
-    if onboard:
-        return onboard[0]
-    if waiting:
-        return waiting[0][0]
-    return NO_STOP
-
-
 def sign(x: int) -> int:
     return (x > 0) - (x < 0)
 
@@ -94,7 +85,8 @@ def plan(car: CarStatic, snap: CarSnapshot, now: int, extra: list[int] | None) -
         return d if keep else (-d if live else 0)
 
     def next_stop(pos: int, d: int, inclusive: bool) -> int:
-        live = [p for p in pax if not p.done]
+        full_here = inclusive and load >= car.capacity
+        live = [p for p in pax if not p.done and not (full_here and not p.onboard and p.src == pos)]
         ahead_f = [
             (f, p) for p in live if ahead(f := (p.dst if p.onboard else p.src), pos, d, inclusive)
         ]

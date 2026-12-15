@@ -82,7 +82,7 @@ Each **card** is sized for one Claude Code session and follows the same loop:
 - **DoD.** Card DoD; `route.cpp` coverage ≥ 95%; golden vectors extended; the firmware still builds.
 - **Next.** C4.
 
-### C4 — Full simulation engine (Python, calls the C++ route)
+### C4 — Full simulation engine (Python, calls the C++ route) ✅ (PR #6)
 - **Goal.** The engine runs the real car state machine (DESIGN §4):
   - several passengers per stop, alight first then board;
   - the boarding window;
