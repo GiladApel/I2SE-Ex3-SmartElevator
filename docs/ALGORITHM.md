@@ -26,23 +26,34 @@ M is the number of cars, N the planned stops per car, P the passengers assigned 
 `route.plan(car, snap, now, extra=None)` returns ordered stops with predicted times. Time is integer ms. Tables come from the PC: `travel_ms[d]` and `brake_ms[d]`.
 
 ```text
-plan(car, snap, now, extra):
-    tasks  = onboard drop-offs + waiting pickups (+ extra pickup/drop-off)
-    d      = snap.dir, or for an idle car the direction toward the first task
-    reach  = first floor in direction d where the car can still stop:
-               stopped car  -> its own floor
-               moving car   -> the nearest floor f with now <= depart + brake_ms[min(|target-a|, |f-a|)]
-    A = floors ahead of reach in d with: onboard drop-offs,
-        pickups going d (src ahead), and their drop-offs
-    turn = farthest src ahead (beyond A) of a waiting passenger going -d
-    B = sweep in -d from max(A, turn): pickups and drop-offs of passengers going -d
-    C = then sweep in d: pickups going d whose src was behind reach, and their drop-offs
-    merge stops on the same floor; walk the stop list:
-        arrive = depart_prev + travel_ms[|f - prev|]   (first stop of a moving car: t0 + travel_ms[|f - a|])
-        open   = arrive + door_open_ms   -> PICKUP/DROPOFF time of passengers served here
-        depart = open + (alighting + boarding) * board_mean_ms + door_close_ms
-        load  -= alighting; load += boarding  (record max load per segment)
-    return stops, pickup_ms[], drop_ms[], loads[]
+plan(car, snap, now, extra):                       # core/src/route.cpp == tests/reference/route.py
+    pax = onboard (drop-offs) + waiting (pickups) + extra
+    d   = snap.dir, or toward the first rider's dst / first waiter's src (its own dir if on this floor)
+
+    next_stop(pos, d, inclusive):                   # candidates strictly ahead (or incl. pos)
+        far  = farthest floor ahead among onboard dsts and waiting srcs (any direction)
+        S    = onboard dsts ahead + srcs ahead of waiters going d
+             + far, if a waiter going -d stands at far      # the turnaround
+        return nearest floor of S in direction d
+
+    serve(stop s, arriving in d):
+        alight riders with dst = s                  # DROPOFF time = doors open
+        dep = d    if anything lies ahead in d (rider dst, waiter src, or a waiter here going d)
+            = -d   if anything is left at all, else 0 (idle)
+        board waiters at s going dep                # PICKUP time = doors open
+        depart = open + (alight + board) * board_mean_ms + door_close_ms
+
+    start by snapshot mode:
+        IDLE / CLOSING / OUT : ready = max(now, t_ms); the current floor may be the next stop (reopen)
+        OPEN                 : current floor is stop 0; matching waiters board at max(now, aux_ms);
+                               depart = max(now, t_ms) + boarders * board_mean_ms + door_close_ms
+        MOVING (left a at t0 for target T):
+            if now > t0 + brake_ms[|T-a|]  : first stop = T            (committed, possibly empty)
+            else first stop = first candidate c of S with now <= t0 + brake_ms[min(|T-a|, |c-a|)],
+                 or the nearest floor it can still brake for;  arrive = t0 + travel_ms[|c-a|]
+    loop: s = next_stop(pos, d); if none, reverse d; if still none, reopen at pos
+          arrive = previous depart + travel_ms[|s - pos|]; serve(s)
+    return stops, pickup_ms[], drop_ms[], pickup_stop[], drop_stop[], load after each stop
 ```
 
 **Moving-car retarget.** Two trips from rest have identical speed profiles until the shorter one starts braking, so the arrival time of a new nearer or farther stop is still a table lookup. The planning spike checked this numerically to within 4·10⁻¹¹ floors.

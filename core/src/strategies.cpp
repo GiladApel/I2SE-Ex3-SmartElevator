@@ -30,20 +30,6 @@ Status nearest_car(const std::vector<CarStatic>& cars, const std::vector<CarSnap
 
 }  // namespace
 
-const char* status_text(Status s) {
-    switch (s) {
-        case Status::kOk:
-            return "ok";
-        case Status::kUnknownStrategy:
-            return "unknown strategy";
-        case Status::kNoEligibleCar:
-            return "no eligible car";
-        case Status::kBadInput:
-            return "snapshot outside the car's tables";
-    }
-    return "?";
-}
-
 bool eligible(const CarStatic& car, const CarSnapshot& snap, int32_t src, int32_t dst) {
     return car.serves_both(src, dst) && snap.mode != kModeOut;
 }

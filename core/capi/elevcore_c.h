@@ -16,7 +16,7 @@ extern "C" {
 #endif
 
 /* Bump when a signature below changes; corelib refuses a mismatching library. */
-#define ELEVCORE_ABI_VERSION 1
+#define ELEVCORE_ABI_VERSION 2
 
 ELEVCORE_API int32_t elevcore_abi_version(void);
 
@@ -36,6 +36,13 @@ ELEVCORE_API int32_t elevcore_handle(void* session, const char* msg, int32_t msg
 #define ELEVCORE_NO_STOP (-1000000)
 ELEVCORE_API int32_t elevcore_next_stop_fifo(const int32_t* onboard, int32_t n_onboard,
                                              const int32_t* waiting_src, int32_t n_waiting);
+
+/* PC-only (not part of the board protocol): plan one car's remaining stops (card C3).
+ * In:  {"car": CarConfig, "snap": [8 fields], "now_ms": int, "extra": [src, dst] | null}
+ * Out: {"status": "ok" | <error>, "stops": [[floor, arrive, open, depart, alight, board,
+ *       load_after, dir_after]...], "pickup_ms": [...], "drop_ms": [...], "pickup_stop": [...],
+ *       "drop_stop": [...]}. Returns the length, or -(needed length) if cap is too small. */
+ELEVCORE_API int32_t elevcore_plan_json(const char* msg, int32_t msg_len, char* reply, int32_t cap);
 
 #ifdef __cplusplus
 }

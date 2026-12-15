@@ -8,12 +8,9 @@
 #include <vector>
 
 #include "elevcore/model.hpp"
+#include "elevcore/status.hpp"
 
 namespace elevcore {
-
-enum class Status { kOk, kUnknownStrategy, kNoEligibleCar, kBadInput };
-
-const char* status_text(Status s);
 
 struct Decision {
     int32_t car_idx = -1;
