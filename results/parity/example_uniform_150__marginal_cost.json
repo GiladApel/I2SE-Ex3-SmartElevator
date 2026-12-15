@@ -1,0 +1,61 @@
+{
+  "parity_version": 1,
+  "requests": "example_uniform_150.csv",
+  "strategy": "marginal_cost",
+  "compared": 150,
+  "baseline": "local",
+  "targets": [
+    {
+      "target": "local",
+      "answered": 150,
+      "failures": [],
+      "mismatches": 0,
+      "rtt_ms": {
+        "median": 0.039,
+        "max": 0.293
+      },
+      "compute_us": null
+    },
+    {
+      "target": "loopback",
+      "answered": 150,
+      "failures": [],
+      "mismatches": 0,
+      "rtt_ms": {
+        "median": 0.034,
+        "max": 0.12
+      },
+      "compute_us": null
+    },
+    {
+      "target": "host",
+      "answered": 150,
+      "failures": [],
+      "mismatches": 0,
+      "rtt_ms": {
+        "median": 0.105,
+        "max": 1.425
+      },
+      "compute_us": {
+        "median": 24.0,
+        "max": 646
+      }
+    },
+    {
+      "target": "mock",
+      "answered": 150,
+      "failures": [],
+      "mismatches": 0,
+      "rtt_ms": {
+        "median": 0.182,
+        "max": 0.947
+      },
+      "compute_us": {
+        "median": 59.0,
+        "max": 776
+      }
+    }
+  ],
+  "first_mismatches": [],
+  "passed": true
+}

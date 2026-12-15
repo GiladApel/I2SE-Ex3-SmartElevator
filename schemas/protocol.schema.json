@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "protocol.schema.json",
-  "title": "PC <-> ESP32 board protocol v1 (internal; NDJSON, one message per line). Draft, finalized in card C8.",
+  "title": "PC <-> ESP32 board protocol v1 (internal; NDJSON, one message per line, at most 32 KiB). Final since card C8; changes need a new `v`.",
   "oneOf": [
     {
       "$ref": "#/$defs/Hello"

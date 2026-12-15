@@ -19,9 +19,11 @@ dev = [
     "ruff>=0.6",
     "pre-commit>=3",
     "types-jsonschema",
+    "pyserial>=3.5",
+    "types-pyserial",
 ]
 report = ["matplotlib>=3.8"]
-hw = ["pyserial>=3.5", "platformio>=6.1"]
+hw = ["platformio>=6.1"]
 
 [project.scripts]
 elevsim = "elevsim.cli:main"

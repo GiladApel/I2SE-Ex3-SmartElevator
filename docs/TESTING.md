@@ -58,7 +58,8 @@ The checker uses only the contract files plus the retry id scheme, so it can als
 
 ## 4. Equivalence (parity) test
 - **Inputs.** A fixed request file per benchmark scenario: small, medium, and an overload slice.
-- **Command.** `elevsim parity --requests F --targets reference,local,host,mock[,serial:COMx][,tcp:HOST]`.
+- **Command.** `elevsim parity --config C --requests F --targets local,loopback,host,mock[,serial:COMx][,tcp:HOST]`.
+- **Reference.** `src/` may not import `tests/reference/`. Instead, `tests/integration/test_remote_parity.py` adds the reference as one more target, in the same comparison as local, loopback, host and mock.
 - **Method.** Every request in the file is sent through each target with the **same snapshot**, taken from the local run.
 - **Report** (Markdown + JSON in `results/parity/`):
   - number of requests compared;
@@ -69,14 +70,21 @@ The checker uses only the contract files plus the retry id scheme, so it can als
 - **Coverage by environment.** CI covers reference, local (ctypes), host and mock, plus a firmware build. Wokwi and the real board are run manually and their reports committed.
 
 ## 5. Failure scenarios
-The engine-level scenarios live in `tests/integration/test_failures.py`, and the committed run configs in `configs/runs/{overload,outage}.json`. Link failures (timeout, drop, invalid answer) arrive with card C8.
+The engine-level scenarios live in `tests/integration/test_failures.py`, and the committed run configs in `configs/runs/{overload,outage}.json`.
+
+The link scenarios live in `tests/integration/test_remote_link.py`. They use the mock board's `tamper` hook, and each one also checks that `output.csv` equals the PC-only run. Further link scenarios there:
+- an error reply;
+- a board reboot (`unknown_config`, then a reconfigure);
+- a parity mismatch;
+- a stale `seq`;
+- a breaker that closes again after a probe.
 
 | Scenario | Setup | Expected |
 |---|---|---|
 | Overload | 200% of nominal rate for 30 min | Run ends within the guards; retries and bounces > 0 for capacity-blind baselines; `marginal_cost` relaxations counted; checker passes |
 | Car out of service | One car out for 10 min mid-peak | Riders evacuated and retried; waiting passengers retried; no lost passenger; car eligible again after the window |
 | All eligible cars out | Restricted car out, request only it can serve | Request assigned to the car whose outage ends first; served after the window |
-| Link timeout | Mock board delays > 500 ms on every 10th call | Fallbacks counted with reason `timeout`; results identical to the PC-only run |
+| Link timeout | Mock board delays the calls with seq 10, 20, … past both tries, and seq 5, 15, … past the first try only | Fallbacks counted with reason `timeout`; a reply that only misses the first try is taken by the retry; results identical to the PC-only run |
 | Link drop | Mock board killed mid-run | Breaker opens; run completes; summary shows fallbacks |
 | Invalid board answer | Mock answers a car that does not serve `src` | Rejected; fallback with reason `invalid_answer`; mismatch counted |
 | Guard breach | Pathological config (capacity 1, huge load), small horizon | Run ends with `drained: false` and reason; exit code documented; no hang |

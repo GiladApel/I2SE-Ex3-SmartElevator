@@ -6,29 +6,15 @@ import json
 from typing import Any
 
 import pytest
-from jsonschema import Draft202012Validator
-from referencing import Registry, Resource
 
 from elevsim import corelib
 from elevsim.contract import SimulationConfig
 from elevsim.provenance import core_hash
 from elevsim.transport import LoopbackTransport
-from tests.helpers import REPO
+from tests.helpers import protocol_validator
 from tests.parity.capture import allocate_msgs, configure_msg
 
-
-def _validator() -> Draft202012Validator:
-    schemas = {
-        name: json.loads((REPO / "schemas" / name).read_text("utf-8"))
-        for name in ("protocol.schema.json", "elevator-contract.schema.json", "trace.schema.json")
-    }
-    registry: Registry[Any] = Registry().with_resources(
-        (n, Resource.from_contents(s)) for n, s in schemas.items()
-    )
-    return Draft202012Validator(schemas["protocol.schema.json"], registry=registry)
-
-
-VALIDATOR = _validator()
+VALIDATOR = protocol_validator()
 
 
 def call(t: LoopbackTransport, msg: dict[str, Any]) -> dict[str, Any]:

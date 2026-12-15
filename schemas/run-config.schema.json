@@ -39,7 +39,7 @@
       "properties": {
         "uri": {
           "type": "string",
-          "pattern": "^(loopback|mock(:\\d+)?|tcp:[^:]+(:\\d+)?|serial:.+|micropython:.+)$"
+          "pattern": "^(loopback|host(:.+)?|mock(:\\d+)?|tcp:[^:]+(:\\d+)?|serial:.+)$"
         },
         "connect_timeout_ms": { "type": "integer", "minimum": 1, "default": 2000 },
         "timeout_ms": { "type": "integer", "minimum": 1, "default": 500 },

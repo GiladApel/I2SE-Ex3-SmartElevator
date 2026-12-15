@@ -15,7 +15,7 @@ Each **card** is sized for one Claude Code session and follows the same loop:
 | Sprint | Dates | Goal | Cards | Release |
 |---|---|---|---|---|
 | 1 | Dec 15–18 | Repository, plan, walking skeleton, C++ core spike, routing in the core | Step 0, Step 1, C1 ✅, C2 ✅, C3 ✅ | — |
-| 2 | Dec 19–24 | Engine, allocation, checker, failures, experiments, hardware path, GUI, results | C4 ✅, C5 ✅, C6 ✅, C7 ✅, C8–C11 | **`v0.1.0` (Phase 1)** |
+| 2 | Dec 19–24 | Engine, allocation, checker, failures, experiments, hardware path, GUI, results | C4 ✅, C5 ✅, C6 ✅, C7 ✅, C8 ✅, C9–C11 | **`v0.1.0` (Phase 1)** |
 | HW | when the board arrives | Real board over USB and WiFi | HW | patch tag |
 | 3 | Dec 25–31 [ASSUMPTION] | Quality and explanation | C12–C14 | `v0.2.0` (Phase 2) |
 | 4 | Jan 1–7 [ASSUMPTION] | Capacity and what-if, optional items | C15–C17 | `v0.3.0` (Phase 3) |
@@ -149,7 +149,14 @@ Each **card** is sized for one Claude Code session and follows the same loop:
 - **DoD.** Card DoD; benchmark numbers recorded.
 - **Next.** C8.
 
-### C8 — Remote path: transports, mock board, remote allocator, parity report
+### C8 — Remote path: transports, mock board, remote allocator, parity report ✅ (PR #11)
+- **Delivered.**
+  - Transports: `src/elevsim/transport/{tcp,serial,mockboard}.py` and `open_transport(uri)`.
+  - `RemoteAllocator` in `src/elevsim/alloc.py`, plus `elevsim simulate --remote URI` and the run-config `remote` section.
+  - `src/elevsim/parity.py`, plus `elevsim parity` and `elevsim board serve-mock|ping`.
+  - Schemas: `schemas/protocol.schema.json` is final, and `summary.schema.json` gains `$defs/Parity`.
+  - Tests: `tests/integration/test_remote_{link,parity}.py`.
+- **Parity:** the reference, local, loopback, host and mock targets all agree; the reference is included through a test-side target, because `src/` may not import it. `results/parity/` holds the reports for the small, medium and overload request files: 0 mismatches on 150, 1,862 and 5,343 allocate calls.
 - **Goal.**
   - `TcpTransport` and `SerialTransport`.
   - A mock board: a Python TCP server over `corelib`, the same C++ handler.
