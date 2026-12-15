@@ -37,6 +37,7 @@ One-click scripts arrive in card C11.
 
 `gui/index.html` replays a run from its `output.csv` and `trace.jsonl`. It draws the shafts, cars, doors, load and waiting callers, with play, pause, speed and a time slider.
 - **Open it locally:** double-click `gui/index.html`, then drop in the two files from `results/runs/<name>/`.
+- **Live demo:** [giladapel.github.io/I2SE-Ex3-SmartElevator](https://giladapel.github.io/I2SE-Ex3-SmartElevator/?run=runs/lunch-office&t=300), published from `main` by `.github/workflows/pages.yml`.
 - **Open it from a static server:** add `?run=<dir>&t=<seconds>`, for example `index.html?run=runs/lunch-office&t=300` for the shipped demo.
 - It has no dependencies and no build step (ADR-0014). Car motion is display-only interpolation of the trace.
 

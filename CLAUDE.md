@@ -9,7 +9,7 @@ Plan and decisions: `docs/PLAN.md`, `docs/ROADMAP.md`, `docs/adr/` (core: ADR-00
 
 ## Resume here (status 2026-12-15)
 - **Done:** Step 0 and Step 1 docs (PR #1), C1–C10 (PRs #2–#13). Option B: the core is in C++ (ADR-0003).
-- **GUI hosting:** the viewer is static files. Gilad has his own server and domain; deploy only after he confirms the hostname.
+- **GUI hosting:** GitHub Pages, published from `main` by `.github/workflows/pages.yml`: https://giladapel.github.io/I2SE-Ex3-SmartElevator/?run=runs/lunch-office
 - **Wokwi:** 126 of 150 calls matched with 0 mismatches, then the VS Code port forward stopped connecting (docs/FLASHING.md §6). Treat Wokwi as a demo aid, not a parity target.
 - Gilad fills `firmware/include/secrets.h` himself: never ask for WiFi credentials in chat.
 - **Next:** C11, then tag `v0.1.0` (target Dec 24). The real-board test waits for the hardware.

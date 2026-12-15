@@ -188,7 +188,7 @@ Each **card** is sized for one Claude Code session and follows the same loop:
   - The shipped demo run is `gui/runs/lunch-office/`: 10 minutes of lunch traffic on `office_21f_6c`, with `marginal_cost`.
   - `gui/tests/lib.test.js` has 9 Node tests, including the motion tables to the millisecond and a replay of the demo trace. They run in a CI `gui` job.
   - The README has a screenshot.
-- **Hosting (not done; needs Gilad's OK):** it is static files only, so it can go next to the other sites on `do-server`. See the PR for the plan.
+- **Hosting:** GitHub Pages, published from `main` by `.github/workflows/pages.yml` (Gilad's choice, 2026-12-15).
 - **Goal.** A minimal viewer (`gui/index.html`, classic scripts). It loads `output.csv` and `trace.jsonl` through a file picker or drag-and-drop and shows shafts, cars, doors and load, with play, pause, speed and a time slider.
 - **Read.** ADR-0014, the trace schema.
 - **Create.** `gui/{index.html,lib.js,viewer.js,style.css}`, `gui/tests/lib.test.js`.
