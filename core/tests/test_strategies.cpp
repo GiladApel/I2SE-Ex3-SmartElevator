@@ -77,6 +77,26 @@ TEST_CASE("capacity filter relaxes when every car is too full") {
     CHECK(d.capacity_relaxed);
 }
 
+TEST_CASE("capacity filter is bounded by one wasted stop (door open + close + boarding)") {
+    // A (capacity 1) would overflow for R2 and costs 8000 under selfish; one stop of A = 3000.
+    std::vector<CarStatic> cars = kCars;
+    cars[0].capacity = 1;
+    Decision d;
+    cars[1].travel_ms = {0, 3000, 4000, 5000};  // B: 4000 + 3000 + 4000 = 11000 = 8000 + 3000
+    REQUIRE(allocate("selfish", cars, {a_moving(), idle(3)}, 1, 2, 3000, d) == Status::kOk);
+    CHECK(d.candidates[1].own_ms == 11000);
+    CHECK(d.car_idx == 1);
+    CHECK_FALSE(d.capacity_relaxed);
+
+    cars[1].travel_ms = {0, 3000, 4001, 5000};  // one ms more: the overflow is the cheaper risk
+    REQUIRE(allocate("selfish", cars, {a_moving(), idle(3)}, 1, 2, 3000, d) == Status::kOk);
+    CHECK(d.candidates[1].own_ms == 11001);
+    CHECK(d.car_idx == 0);
+    CHECK(d.capacity_relaxed);
+    CHECK(d.candidates[0].reason == kReasonCapacity);
+    CHECK(d.candidates[1].eligible);
+}
+
 TEST_CASE("ties: cost, then earlier pickup, then config order") {
     Decision d;
     REQUIRE(allocate("marginal_cost", kCars, {idle(1), idle(1)}, 1, 2, 0, d) == Status::kOk);

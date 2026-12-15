@@ -20,10 +20,7 @@ Plan and decisions: `docs/PLAN.md`, `docs/ROADMAP.md`, `docs/adr/` (core: ADR-00
   - The unmerged local branch `feat/c02-micropython-parity` (Option A spike) and the ignored `.micropython/` binary. Ask before deleting.
   - The OneDrive `CONTRACT.md` must never be deleted.
 - **Settled (C7):** `phase1` paired runs show that `marginal_cost` wins on the mean as well (79 of 80 against `look_eta`/`selfish`). The earlier single-file result was noise.
-- **Open issue (core capacity filter):**
-  - At 200% load, `marginal_cost` loses 10 of 10 down-peak and up-peak cells to the `no_capacity_filter` ablation.
-  - In down-peak this comes with about 2× as many bounces.
-  - Investigate before C13, and report it honestly (ADR-0016 → Results).
+- **Fixed (capacity filter):** the filter now gives up at most one wasted stop to avoid a predicted overflow (ALGORITHM §5, ADR-0005). The unbounded version collapsed at 200% load; the regression test is in `tests/integration/test_failures.py`.
 
 ## Commands
 Commands that don't exist yet are added by the card noted in brackets.

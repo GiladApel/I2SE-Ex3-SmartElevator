@@ -109,6 +109,16 @@ Status choose(const std::vector<CarStatic>& cars, const std::vector<CarSnapshot>
             best = i;
         }
     }
+    // A predicted overflow costs about one wasted stop, so avoiding it is worth no more
+    // (ALGORITHM 5); unbounded, the filter sent callers to far cars under overload.
+    if (best >= 0 && best_relaxed >= 0) {
+        const CarStatic& over = cars[static_cast<size_t>(best_relaxed)];
+        const int64_t stop_ms = over.door_open_ms + over.door_close_ms + over.board_mean_ms;
+        if (out.candidates[static_cast<size_t>(best)].cost_ms >
+            out.candidates[static_cast<size_t>(best_relaxed)].cost_ms + stop_ms) {
+            best = -1;
+        }
+    }
     if (best < 0 && best_relaxed >= 0) {
         best = best_relaxed;
         out.capacity_relaxed = true;

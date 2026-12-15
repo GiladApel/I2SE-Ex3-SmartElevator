@@ -1690,7 +1690,7 @@
     ]
    },
    "expect": {
-    "elevator_id": "B",
+    "elevator_id": "A",
     "costs_ms": [
      27618,
      33017
@@ -2114,7 +2114,7 @@
     ]
    },
    "expect": {
-    "elevator_id": "B",
+    "elevator_id": "A",
     "costs_ms": [
      32958,
      38357
@@ -2326,7 +2326,7 @@
     ]
    },
    "expect": {
-    "elevator_id": "B",
+    "elevator_id": "A",
     "costs_ms": [
      34875,
      44274
@@ -3016,7 +3016,7 @@
     ]
    },
    "expect": {
-    "elevator_id": "B",
+    "elevator_id": "A",
     "costs_ms": [
      37593,
      42992
@@ -3387,7 +3387,7 @@
     ]
    },
    "expect": {
-    "elevator_id": "B",
+    "elevator_id": "A",
     "costs_ms": [
      41857,
      47256
@@ -3512,7 +3512,7 @@
     ]
    },
    "expect": {
-    "elevator_id": "B",
+    "elevator_id": "A",
     "costs_ms": [
      42351,
      45750
@@ -3641,7 +3641,7 @@
     ]
    },
    "expect": {
-    "elevator_id": "B",
+    "elevator_id": "A",
     "costs_ms": [
      34791,
      42190
@@ -3911,7 +3911,7 @@
     ]
    },
    "expect": {
-    "elevator_id": "B",
+    "elevator_id": "A",
     "costs_ms": [
      42787,
      52186
@@ -4052,7 +4052,7 @@
     ]
    },
    "expect": {
-    "elevator_id": "B",
+    "elevator_id": "A",
     "costs_ms": [
      42301,
      50700
@@ -4173,7 +4173,7 @@
     ]
    },
    "expect": {
-    "elevator_id": "B",
+    "elevator_id": "A",
     "costs_ms": [
      32000,
      43399
@@ -4298,7 +4298,7 @@
     ]
    },
    "expect": {
-    "elevator_id": "B",
+    "elevator_id": "A",
     "costs_ms": [
      41000,
      49399
@@ -4812,7 +4812,7 @@
     ]
    },
    "expect": {
-    "elevator_id": "A",
+    "elevator_id": "B",
     "costs_ms": [
      51774,
      41173
@@ -4944,7 +4944,7 @@
     ]
    },
    "expect": {
-    "elevator_id": "B",
+    "elevator_id": "A",
     "costs_ms": [
      33732,
      46131
@@ -5080,7 +5080,7 @@
     ]
    },
    "expect": {
-    "elevator_id": "B",
+    "elevator_id": "A",
     "costs_ms": [
      45011,
      54410
@@ -5220,7 +5220,7 @@
     ]
    },
    "expect": {
-    "elevator_id": "A",
+    "elevator_id": "B",
     "costs_ms": [
      47613,
      39012
@@ -6355,7 +6355,7 @@
     ]
    },
    "expect": {
-    "elevator_id": "B",
+    "elevator_id": "A",
     "costs_ms": [
      50437,
      55836
@@ -6649,7 +6649,7 @@
     ]
    },
    "expect": {
-    "elevator_id": "B",
+    "elevator_id": "A",
     "costs_ms": [
      50955,
      60354
@@ -6954,7 +6954,7 @@
     ]
    },
    "expect": {
-    "elevator_id": "B",
+    "elevator_id": "A",
     "costs_ms": [
      42838,
      61237
@@ -7270,7 +7270,7 @@
     ]
    },
    "expect": {
-    "elevator_id": "B",
+    "elevator_id": "A",
     "costs_ms": [
      43696,
      56095
@@ -7434,7 +7434,7 @@
     ]
    },
    "expect": {
-    "elevator_id": "B",
+    "elevator_id": "A",
     "costs_ms": [
      44888,
      55287
