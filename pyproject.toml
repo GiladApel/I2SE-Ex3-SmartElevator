@@ -21,7 +21,7 @@ dev = [
     "types-jsonschema",
 ]
 report = ["matplotlib>=3.8"]
-hw = ["pyserial>=3.5", "mpremote>=1.22", "esptool>=4.7"]
+hw = ["pyserial>=3.5", "platformio>=6.1"]
 
 [project.scripts]
 elevsim = "elevsim.cli:main"

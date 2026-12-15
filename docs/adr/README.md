@@ -6,7 +6,7 @@ Each file records one real decision: its context, the options, the decision and 
 |---|---|
 | [0001](0001-layered-architecture-pure-core.md) | Ports and adapters around a pure shared core |
 | [0002](0002-discrete-event-simulation-integer-ms.md) | Discrete-event simulation on an integer-millisecond clock |
-| [0003](0003-shared-micropython-core.md) | One core for CPython and MicroPython (Option A); Option B trigger |
+| [0003](0003-shared-cpp-core.md) | One C++ core for the PC and the ESP32 (Option B); C ABI + ctypes; PlatformIO |
 | [0004](0004-stop-ordering-directional-sweep.md) | Stop ordering by a directional sweep owned by the core; brake-point retargeting |
 | [0005](0005-allocation-marginal-cost.md) | Marginal-cost allocation, baselines, ablations, tie-breaking |
 | [0006](0006-stop-sequence-doors-boarding.md) | Stop sequence: doors, alight then board, boarding window, full car |
