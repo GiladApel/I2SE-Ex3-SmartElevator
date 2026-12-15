@@ -105,7 +105,7 @@ Each **card** is sized for one Claude Code session and follows the same loop:
 - **DoD.** Card DoD; the contract example golden still exact.
 - **Next.** C5.
 
-### C5 — Allocators and the hand-solved golden (C++, about 1.5 sessions)
+### C5 — Allocators and the hand-solved golden (C++) ✅ (PR #7)
 - **Goal.** `strategies::allocate` in C++ with `marginal_cost`, `selfish`, `no_capacity_filter`, `look_eta` and `nearest_car`, transcribed into the reference. `LocalAllocator` calls the core through `corelib`. Decision records go into the trace.
 - **Read.** ADR-0005, ALGORITHM §4–6.
 - **Create.** `core/{include/elevcore/strategies.hpp,src/strategies.cpp,tests/test_strategies.cpp}`, `tests/reference/strategies.py`, `src/elevsim/alloc.py` (`LocalAllocator`), `tests/golden/hand_4x2/*` (one golden per strategy).

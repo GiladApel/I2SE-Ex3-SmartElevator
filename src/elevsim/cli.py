@@ -189,7 +189,7 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("simulate", help="simulate, write output.csv + summary.json, check")
     s.add_argument("--config", type=Path, required=True)
     s.add_argument("--requests", type=Path, required=True)
-    s.add_argument("--strategy", choices=STRATEGIES, default="round_robin")
+    s.add_argument("--strategy", choices=STRATEGIES, default="marginal_cost")
     s.add_argument("--passenger-kg", type=float, default=75.0)
     s.add_argument("--name")
     s.add_argument("--out", type=Path, required=True)

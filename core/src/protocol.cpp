@@ -102,7 +102,30 @@ void on_allocate(Session& session, JsonVariantConst msg, int64_t seq, JsonDocume
             costs.add<JsonVariant>();
         }
     }
-    r["compute_us"] = compute_us;
+    if (msg["explain"].is<bool>() && msg["explain"].as<bool>()) {
+        // PC-side decision trace (DESIGN.md section 8); the board leaves this off.
+        r["capacity_relaxed"] = d.capacity_relaxed;
+        JsonArray rows = r["candidates"].to<JsonArray>();
+        for (size_t k = 0; k < d.candidates.size(); ++k) {
+            const Candidate& c = d.candidates[k];
+            JsonObject o = rows.add<JsonObject>();
+            o["elevator_id"] = session.cars[k].eid;
+            o["eligible"] = c.eligible;
+            if (c.reason != kReasonNone) {
+                o["filtered_reason"] = reason_text(c.reason);
+            }
+            if (c.pickup_eta_ms >= 0) {
+                o["pickup_eta_ms"] = c.pickup_eta_ms;
+                o["dropoff_eta_ms"] = c.dropoff_eta_ms;
+                o["own_time_ms"] = c.own_ms;
+                o["delay_others_ms"] = c.delay_ms;
+            }
+            if (c.cost_ms >= 0) {
+                o["cost_ms"] = c.cost_ms;
+            }
+        }
+    }
+    r["compute_us"] = compute_us;  // last: the NDJSON host patches it in place
 }
 
 void dispatch(Session& session, JsonVariantConst msg, JsonDocument& reply, int64_t compute_us) {

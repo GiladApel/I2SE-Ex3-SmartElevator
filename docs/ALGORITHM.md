@@ -155,7 +155,7 @@ R1,8.000,0,3,A,DROPOFF,3
 R2,12.000,1,2,B,DROPOFF,2
 ```
 
-Card C5 adds a capacity variant: A with capacity 1 must refuse R2 by the filter.
+**Executable proof.** `tests/golden/hand_4x2/expected_<strategy>.csv` holds the byte-exact `output.csv` of this scenario for every strategy, produced by the full engine and the C++ core. The doctest `core/tests/test_strategies.cpp` checks the candidate table above number by number, plus a capacity variant: with capacity 1, car A is filtered out for R2.
 
 ## 7. References
 Details are re-checked before the final submission (card C13).
