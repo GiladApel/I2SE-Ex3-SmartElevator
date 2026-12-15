@@ -1,0 +1,71 @@
+{
+ "compare_version": 1,
+ "proposed": "marginal_cost",
+ "requests_sha256": "50e0c40f87b5fe458da8e3bb4d135d018afa4be8c18cae88ec0d025b4efc81e4",
+ "runs": [
+  {
+   "strategy": "marginal_cost",
+   "delivered": 181,
+   "drained": true,
+   "total_s": {
+    "mean": 48.577,
+    "p95": 85.062,
+    "max": 155.896
+   },
+   "wait_s": {
+    "mean": 19.894,
+    "p95": 52.665,
+    "max": 104.875
+   },
+   "dir": ""
+  },
+  {
+   "strategy": "look_eta",
+   "delivered": 181,
+   "drained": true,
+   "total_s": {
+    "mean": 52.106,
+    "p95": 110.864,
+    "max": 125.312
+   },
+   "wait_s": {
+    "mean": 17.685,
+    "p95": 59.374,
+    "max": 101.92
+   },
+   "dir": "methods/look_eta"
+  },
+  {
+   "strategy": "round_robin",
+   "delivered": 181,
+   "drained": true,
+   "total_s": {
+    "mean": 80.179,
+    "p95": 143.406,
+    "max": 188.779
+   },
+   "wait_s": {
+    "mean": 48.621,
+    "p95": 104.962,
+    "max": 132.463
+   },
+   "dir": "methods/round_robin"
+  },
+  {
+   "strategy": "nearest_car",
+   "delivered": 181,
+   "drained": true,
+   "total_s": {
+    "mean": 86.337,
+    "p95": 175.29,
+    "max": 210.18
+   },
+   "wait_s": {
+    "mean": 52.129,
+    "p95": 127.645,
+    "max": 175.268
+   },
+   "dir": "methods/nearest_car"
+  }
+ ]
+}

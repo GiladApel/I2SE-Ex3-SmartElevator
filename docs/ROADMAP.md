@@ -15,7 +15,7 @@ Each **card** is sized for one Claude Code session and follows the same loop:
 | Sprint | Dates | Goal | Cards | Release |
 |---|---|---|---|---|
 | 1 | Dec 15–18 | Repository, plan, walking skeleton, C++ core spike, routing in the core | Step 0, Step 1, C1 ✅, C2 ✅, C3 ✅ | — |
-| 2 | Dec 19–24 | Engine, allocation, checker, failures, experiments, hardware path, GUI, results | C4 ✅, C5 ✅, C6 ✅, C7 ✅, C8 ✅, C9 ✅, C10 ✅, C11 | **`v0.1.0` (Phase 1)** |
+| 2 | Dec 19–24 | Engine, allocation, checker, failures, experiments, hardware path, GUI, results | C4 ✅, C5 ✅, C6 ✅, C7 ✅, C8 ✅, C9 ✅, C10 ✅, C10b, C11 | **`v0.1.0` (Phase 1)** |
 | HW | when the board arrives | Real board over USB and WiFi | HW | patch tag |
 | 3 | Dec 25–31 [ASSUMPTION] | Quality and explanation | C12–C14 | `v0.2.0` (Phase 2) |
 | 4 | Jan 1–7 [ASSUMPTION] | Capacity and what-if, optional items | C15–C17 | `v0.3.0` (Phase 3) |
@@ -194,10 +194,24 @@ Each **card** is sized for one Claude Code session and follows the same loop:
 - **Create.** `gui/{index.html,lib.js,viewer.js,style.css}`, `gui/tests/lib.test.js`.
 - **Tests first.** `node --test`: CSV parsing; trapezoid interpolation matches the table times at both endpoints.
 - **DoD.** Card DoD; a screenshot in the README; Node tests in CI.
+- **Next.** C10b.
+
+### C10b — Viewer redesign ("Glass Shaft")
+- **Goal.** Make the viewer a product page: one building scene as the centre, a glass card system, four large metrics, and a plain-language explanation next to every number.
+- **Delivered.**
+  - **Language:** Hebrew (RTL) by default, with an English toggle (`gui/i18n.js`).
+  - **Building scene:** floors, lit offices, glass shafts and capsule cars with doors, occupancy and light trails. Waiting people are coloured by how long they have waited, with call lamps.
+  - **Explanations:** clicking a passenger or a car explains the decision in one sentence, with bars and collapsed technical details. This moves the "select a passenger" part of C12 forward.
+  - **Method picker:** the same lunch hour replayed with every method (`gui/runs/lunch-office/methods/`), plus a comparison with the theoretical limit.
+  - **ESP32 tab:** parity results.
+  - **Bottom strip:** a timeline of calls per minute, waiting people and faults.
+  - **First visit:** a three-step tour.
+  - **Data:** `compare.json` and `evidence.json` are copied from our own result files (ADR-0014). C11's `elevsim report` regenerates them.
+- **Tests first.** `node --test`: passenger metrics equal `summary.json` to the millisecond for every shipped run; decision explanations, timeline series and outage spans.
 - **Next.** C11.
 
 ### C11 — Results pipeline, scripts, README, release
-- **Goal.** `elevsim report` regenerates the tables, charts, README generated sections and deliverables map. The one-click scripts build the C++ core as part of setup. Final README. Tag **`v0.1.0`**.
+- **Goal.** `elevsim report` regenerates the viewer's `compare.json` and `evidence.json`, the tables, charts, README generated sections and deliverables map. The one-click scripts build the C++ core as part of setup. Final README. Tag **`v0.1.0`**.
 - **Read.** README outline, ADR-0016.
 - **Create.** `src/elevsim/report/*.py`, `scripts/{setup,demo,test}.{bat,sh}`, `results/` summaries, the README.
 - **Tests first.** Generated sections replace only the text between markers; the deliverables map lists existing files only; the report is deterministic.

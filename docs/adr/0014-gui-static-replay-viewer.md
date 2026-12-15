@@ -24,9 +24,21 @@ Option 1.
 - **Motion:** car positions are interpolated from the trace's depart/arrive records with the same trapezoid formula. This is float math for display only; it never feeds back into results.
 - **Tests:** pure functions (CSV parsing, interpolation) live in `gui/lib.js` behind a small UMD wrapper. CI runs `node --test` on them.
 - **Phases:**
-  - Phase 1: shafts, cars, doors, load, play/pause/speed/slider.
-  - Phase 2: a per-car timeline, and selecting a passenger shows their decision trace.
+  - Phase 1: shafts, cars, doors, load, play/pause/speed/slider. Since C10b this also covers selecting a passenger to see their decision.
+  - Phase 2: a per-car timeline.
   - Optional: comparing two runs side by side.
+
+## Revision 2026-12-16: product viewer (C10b)
+- **Layout:** one building scene takes 7/12 of the width, and a side panel has three tabs: why this elevator, method comparison, ESP32. Four metrics sit above and a timeline below.
+  - Every number carries a one-line plain-language definition. Statistical terms stay inside "Technical details".
+- **Language:** Hebrew (RTL) by default, with an English toggle. Interface text lives in `gui/i18n.js`, so `viewer.js` holds no strings.
+- **Demo data:**
+  - The same `requests.csv` is replayed with every method, each written by `elevsim simulate --config configs/buildings/office_21f_6c.json --requests gui/runs/lunch-office/requests.csv --strategy S --name S`.
+  - `compare.json` copies the metrics from those runs' `summary.json`.
+  - `gui/evidence.json` copies the win counts from `results/experiments/phase1/comparison.json` and the parity totals from `results/parity/`. Every entry names its source file.
+  - A Node test recomputes each run's mean times from its `output.csv` and requires them to equal `compare.json`, so the page cannot drift from the runs.
+- **Dependency:** web fonts (Rubik, JetBrains Mono) load from Google Fonts. Without a network the page falls back to system fonts. There is still no build step and no script dependency.
+- **Motion:** car positions are still display-only interpolation. Animations respect `prefers-reduced-motion`.
 
 ## Consequences
 - The viewer opens with a double-click and can be hosted on Pages unchanged.

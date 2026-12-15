@@ -12,6 +12,7 @@ Plan and decisions: `docs/PLAN.md`, `docs/ROADMAP.md`, `docs/adr/` (core: ADR-00
 - **GUI hosting:** GitHub Pages, published from `main` by `.github/workflows/pages.yml`: https://giladapel.github.io/I2SE-Ex3-SmartElevator/?run=runs/lunch-office
 - **Wokwi:** 126 of 150 calls matched with 0 mismatches, then the VS Code port forward stopped connecting (docs/FLASHING.md §6). Treat Wokwi as a demo aid, not a parity target.
 - Gilad fills `firmware/include/secrets.h` himself: never ask for WiFi credentials in chat.
+- **C10b (viewer redesign, "Glass Shaft"):** Hebrew RTL default + English toggle, building scene, why/compare/ESP32 tabs (ROADMAP C10b, ADR-0014 revision). Live in-browser simulation is deferred to v0.2.0.
 - **Next:** C11, then tag `v0.1.0` (target Dec 24). The real-board test waits for the hardware.
 - **Local toolchain (Windows, user scope):**
   - llvm-mingw clang 23 at `%LOCALAPPDATA%\Microsoft\WinGet\Packages\MartinStorsjo.LLVM-MinGW.UCRT_Microsoft.Winget.Source_8wekyb3d8bbwe\llvm-mingw-20261202-ucrt-x86_64\bin`. It is on the user PATH for new shells; in Git Bash prepend it and `.venv/Scripts`, and set `CXX=clang++`.

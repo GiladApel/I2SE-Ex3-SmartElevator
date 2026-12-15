@@ -171,9 +171,128 @@
       const m = /^(.*?)(?:-retry(\d+))?$/.exec(id);
       const retry = byId.get(`${m[1]}-retry${Number(m[2] || 0) + 1}`);
       const end = ev.PICKUP ? ev.PICKUP.time_ms : retry && retry.ASSIGN ? retry.ASSIGN.time_ms : Infinity;
-      out.push({ floor: ev.ASSIGN.floor, from: ev.ASSIGN.time_ms, to: end });
+      out.push({
+        id, base: m[1], floor: ev.ASSIGN.floor, dst: ev.ASSIGN.dst, car: ev.ASSIGN.elevator_id,
+        call: ((byId.get(m[1]) || ev).ASSIGN || ev.ASSIGN).time_ms, from: ev.ASSIGN.time_ms, to: end,
+      });
     }
     return out;
+  }
+
+  function baseId(id) {
+    return id.replace(/-retry\d+$/, "");
+  }
+
+  // Per delivered passenger, as elevsim.metrics: total = final DROPOFF - original ASSIGN (the call
+  // time), ride = final DROPOFF - last PICKUP, wait = total - ride.
+  function passengerTimes(rows) {
+    const chains = new Map();
+    for (const r of rows) {
+      const b = baseId(r.request_id);
+      if (!chains.has(b)) chains.set(b, { id: b, src: r.src, dst: r.dst, call_ms: null, pickup_ms: -1, dropoff_ms: null, car: null });
+      const c = chains.get(b);
+      if (r.event === "ASSIGN" && r.request_id === b) c.call_ms = r.time_ms;
+      if (r.event === "PICKUP") c.pickup_ms = Math.max(c.pickup_ms, r.time_ms);
+      if (r.event === "DROPOFF") {
+        c.dropoff_ms = r.time_ms;
+        c.car = r.elevator_id;
+      }
+    }
+    const out = [];
+    for (const c of chains.values()) {
+      if (c.call_ms === null || c.dropoff_ms === null || c.pickup_ms < 0) continue;
+      const total = c.dropoff_ms - c.call_ms;
+      const ride = c.dropoff_ms - c.pickup_ms;
+      out.push({ ...c, total_ms: total, wait_ms: total - ride, ride_ms: ride });
+    }
+    return out;
+  }
+
+  function mean(values) {
+    return values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0;
+  }
+
+  // Mean time of the trip alone: every passenger finds a car waiting and rides non-stop.
+  function nonStopMs(times, cars) {
+    const byId = new Map(cars.map((c) => [c.id, c]));
+    return mean(times.map((p) => {
+      const car = byId.get(p.car) || cars[0];
+      return travelMs(Math.abs(p.dst - p.src), car.v, car.a);
+    }));
+  }
+
+  function decisionIndex(records) {
+    const out = new Map();
+    for (const r of records) if (r.type === "decision") out.set(r.request_id, r);
+    return out;
+  }
+
+  // A decision in plain terms: candidates by cost, the car that would have arrived first, and
+  // how much the chosen car saves over the next best.
+  function explainDecision(d) {
+    const rows = d.candidates.map((c) => ({
+      id: c.elevator_id,
+      eligible: c.eligible,
+      chosen: c.elevator_id === d.chosen,
+      pickup_ms: c.pickup_eta_ms,
+      own_ms: c.own_time_ms,
+      delay_ms: c.delay_others_ms,
+      cost_ms: c.cost_ms,
+    }));
+    const ok = rows.filter((r) => r.eligible);
+    let first = null;
+    for (const r of ok) if (!first || r.pickup_ms < first.pickup_ms) first = r;
+    const chosen = rows.find((r) => r.chosen) || null;
+    const others = ok.filter((r) => !r.chosen).map((r) => r.cost_ms);
+    const next = others.length ? Math.min(...others) : null;
+    rows.sort((x, y) => (x.eligible === y.eligible ? x.cost_ms - y.cost_ms : x.eligible ? -1 : 1));
+    return {
+      request_id: d.request_id,
+      t_ms: d.t_ms,
+      chosen,
+      first,
+      rows,
+      saved_ms: chosen && next !== null ? next - chosen.cost_ms : 0,
+      tie: chosen !== null && next !== null && next === chosen.cost_ms,
+      relaxed: d.capacity_relaxed === true,
+    };
+  }
+
+  function callsPerBin(times, endMs, binMs) {
+    const bins = new Array(Math.max(1, Math.ceil(endMs / binMs))).fill(0);
+    for (const p of times) bins[Math.min(bins.length - 1, Math.floor(p.call_ms / binMs))] += 1;
+    return bins;
+  }
+
+  function waitingSeries(intervals, endMs, stepMs) {
+    const out = [];
+    for (let t = 0; t <= endMs; t += stepMs) {
+      out.push(intervals.reduce((n, w) => n + (w.from <= t && t < w.to ? 1 : 0), 0));
+    }
+    return out;
+  }
+
+  function outages(cars) {
+    const out = [];
+    for (const car of cars) {
+      let start = null;
+      for (const e of car.events) {
+        if (e.event === "out_of_service" && start === null) start = e.t_ms;
+        if (e.event === "in_service" && start !== null) {
+          out.push({ car: car.id, from: start, to: e.t_ms });
+          start = null;
+        }
+      }
+      if (start !== null) out.push({ car: car.id, from: start, to: Infinity });
+    }
+    return out;
+  }
+
+  // How long a caller has been waiting, in three steps for the scene's colours.
+  function waitTone(ms) {
+    if (ms < 30000) return "fresh";
+    if (ms < 60000) return "long";
+    return "late";
   }
 
   function waitingAt(intervals, t) {
@@ -193,6 +312,7 @@
 
   return {
     parseCsv, parseTrace, travelS, travelMs, positionAt, buildCars, carStateAt,
-    passengerIntervals, waitingAt, runEndMs,
+    passengerIntervals, waitingAt, runEndMs, passengerTimes, mean, nonStopMs, decisionIndex,
+    explainDecision, callsPerBin, waitingSeries, outages, waitTone,
   };
 });

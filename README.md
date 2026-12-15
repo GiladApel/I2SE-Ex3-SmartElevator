@@ -33,13 +33,21 @@ One-click scripts arrive in card C11.
 | `scripts\flash.bat COMx` | `scripts/flash.sh PORT` | build and flash the PlatformIO firmware (same C++ core) to the ESP32 |
 
 ## Replay viewer
-![Replay of a 10-minute lunch period: 21 floors, 6 cars, marginal_cost](docs/img/gui-replay.png)
+![Replay of a 10-minute lunch period: 21 floors, 6 cars, one passenger's decision explained](docs/img/gui-replay.png)
 
-`gui/index.html` replays a run from its `output.csv` and `trace.jsonl`. It draws the shafts, cars, doors, load and waiting callers, with play, pause, speed and a time slider.
-- **Open it locally:** double-click `gui/index.html`, then drop in the two files from `results/runs/<name>/`.
+`gui/index.html` replays a run from its `output.csv` and `trace.jsonl`. The page is in Hebrew by default, with an English toggle.
+- **The building:** cars, doors, occupancy, and waiting people coloured by how long they have waited.
+- **Explanations:** click a passenger or a car to see, in one sentence, why that elevator was chosen. Bars and the full cost table are one click further.
+- **Comparison:** the same lunch hour replays under each method, compared with each other and with the theoretical limit. An ESP32 tab shows the board parity.
 - **Live demo:** [giladapel.github.io/I2SE-Ex3-SmartElevator](https://giladapel.github.io/I2SE-Ex3-SmartElevator/?run=runs/lunch-office&t=300), published from `main` by `.github/workflows/pages.yml`.
-- **Open it from a static server:** add `?run=<dir>&t=<seconds>`, for example `index.html?run=runs/lunch-office&t=300` for the shipped demo.
-- It has no dependencies and no build step (ADR-0014). Car motion is display-only interpolation of the trace.
+- **Open it locally:** double-click `gui/index.html`, then drop in the two files from `results/runs/<name>/`.
+- **Link options:**
+  - `?run=<dir>&t=<seconds>` loads a run;
+  - `&m=<strategy>` picks the method;
+  - `&req=<id>` selects a passenger;
+  - `&tab=compare|board` opens a tab;
+  - `&lang=en` switches to English.
+- **No build step** (ADR-0014). Car motion is display-only interpolation of the trace.
 
 ## How it works
 - **Contract-exact I/O.** We read the class `SimulationConfig` and `requests.csv` and write `output.csv` exactly as the class contract defines them. Our own data (run config, trace, summary, board protocol) lives in separate files.

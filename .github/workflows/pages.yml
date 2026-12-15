@@ -28,15 +28,15 @@ jobs:
           node-version: "24"
       - name: Viewer tests
         run: node --test "gui/tests/*.test.js"
-      - name: Stage the site (viewer + demo run, no tests)
+      - name: Stage the site (viewer + demo runs, no tests)
         run: |
-          mkdir -p _site/runs/lunch-office
-          cp gui/index.html gui/lib.js gui/viewer.js gui/style.css _site/
-          cp gui/runs/lunch-office/output.csv gui/runs/lunch-office/trace.jsonl _site/runs/lunch-office/
+          mkdir -p _site
+          cp gui/index.html gui/*.js gui/*.css gui/*.json _site/
+          cp -r gui/runs _site/
           # cache tag per commit, so browsers never mix old and new scripts
           v="${GITHUB_SHA::10}"
-          sed -i -E "s#(href|src)=\"(style\.css|lib\.js|viewer\.js)\"#\1=\"\2?v=$v\"#g" _site/index.html
-          grep -c "?v=$v" _site/index.html
+          sed -i -E "s#(href|src)=\"(style\.css|i18n\.js|lib\.js|viewer\.js)\"#\1=\"\2?v=$v\"#g" _site/index.html
+          test "$(grep -o "?v=$v" _site/index.html | wc -l)" -eq 4
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
