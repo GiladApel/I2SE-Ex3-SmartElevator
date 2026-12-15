@@ -42,3 +42,42 @@ TEST_CASE("serve_line fills compute_us only on allocation replies") {
     CHECK(out.find("\"compute_us\":250") != std::string::npos);
     CHECK(out.find("\"costs_ms\":[5]") != std::string::npos);
 }
+
+TEST_CASE("LineReader splits a byte stream into lines, wherever the chunks end") {
+    LineReader r;
+    std::string got;
+    const std::string stream = "noise\r\n{\"a\":1}\n{\"b\"";
+    int lines = 0;
+    for (const char c : stream) {
+        if (r.push(c, got)) {
+            ++lines;
+            CHECK(got == (lines == 1 ? "noise\r" : "{\"a\":1}"));
+        }
+    }
+    CHECK(lines == 2);
+    CHECK_FALSE(r.push(':', got));
+    REQUIRE(r.push('\n', got));
+    CHECK(got == "{\"b\":");
+}
+
+TEST_CASE("LineReader caps an oversized line, which serve_line answers too_large") {
+    LineReader r;
+    std::string got;
+    const std::string big =
+        "{\"v\":1,\"type\":\"hello\",\"seq\":1,\"pad\":\"" + std::string(kMaxLine, 'x') + "\"}";
+    for (const char c : big) {
+        CHECK_FALSE(r.push(c, got));
+    }
+    REQUIRE(r.push('\n', got));
+    CHECK(got.size() == kMaxLine + 1);
+    Session s;
+    std::string out;
+    REQUIRE(serve_line(s, got, out, fake_us));
+    CHECK(out.find("\"too_large\"") != std::string::npos);
+    for (const char c : std::string("{\"v\":1,\"type\":\"hello\",\"seq\":2}\n")) {
+        if (r.push(c, got)) {
+            REQUIRE(serve_line(s, got, out, fake_us));
+        }
+    }
+    CHECK(out.find("\"hello_ok\"") != std::string::npos);
+}

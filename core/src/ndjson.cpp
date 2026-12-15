@@ -20,4 +20,16 @@ bool serve_line(Session& session, const std::string& line, std::string& out, Mic
     return true;
 }
 
+bool LineReader::push(char c, std::string& out) {
+    if (c == '\n') {
+        out.swap(buf_);
+        buf_.clear();
+        return true;
+    }
+    if (buf_.size() <= kMaxLine) {
+        buf_.push_back(c);
+    }
+    return false;
+}
+
 }  // namespace elevcore

@@ -30,6 +30,8 @@ class ReferenceTarget:
         self._configure: Msg = {}
 
     def call(self, msg: Msg, timeout_ms: int) -> Msg:
+        if msg["type"] == "hello":
+            return {"v": 1, "type": "hello_ok", "seq": 0}
         if msg["type"] == "configure":
             self._configure = msg
             return {"v": 1, "type": "configure_ok", "seq": msg["seq"]}

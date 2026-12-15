@@ -83,8 +83,10 @@ def query(
     timeout_ms: int,
 ) -> TargetRun:
     run = TargetRun(name)
-    try:
-        ok = target.call(configure, timeout_ms).get("type") == "configure_ok"
+    try:  # the protocol's handshake: hello, then configure (as RemoteAllocator does)
+        hello = target.call({"v": 1, "type": "hello", "seq": 0}, timeout_ms)
+        ok = hello.get("type") == "hello_ok"
+        ok = ok and target.call(configure, timeout_ms).get("type") == "configure_ok"
     except TransportError:
         ok = False
     for msg in msgs:
