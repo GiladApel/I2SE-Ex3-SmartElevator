@@ -13,6 +13,7 @@ from typing import Any
 from jsonschema import Draft202012Validator
 
 from elevsim import SCHEMAS_DIR
+from elevsim.alloc import LinkConfig
 from elevsim.contract import ContractError, SimulationConfig, seconds_to_ms
 from elevsim.sim.engine import Limits, Outage
 
@@ -27,6 +28,7 @@ class RunConfig:
     outages: list[dict[str, Any]] = field(default_factory=list)
     limits: Limits = field(default_factory=Limits)
     output_dir: Path | None = None
+    remote: LinkConfig | None = None
 
 
 @cache
@@ -59,6 +61,7 @@ def load_run_config(path: Path) -> RunConfig:
         outages=obj.get("outages", []),
         limits=parse_limits(obj.get("limits", {})),
         output_dir=Path(out) if out else None,
+        remote=LinkConfig(**obj["remote"]) if "remote" in obj else None,
     )
 
 

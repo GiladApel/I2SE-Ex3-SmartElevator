@@ -13,7 +13,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from elevsim.alloc import STRATEGIES, make_allocator
+from elevsim.alloc import CORE_STRATEGIES, STRATEGIES, LinkConfig, RemoteAllocator, make_allocator
 from elevsim.carmodel import CarStatic
 from elevsim.check import check_run
 from elevsim.contract import (
@@ -35,10 +35,14 @@ from elevsim.experiments.paired import (
 )
 from elevsim.gen import generate_uniform
 from elevsim.metrics import passenger_times, summarize
+from elevsim.parity import capture, open_target, query, report, to_markdown
 from elevsim.provenance import core_hash, sha256_file
 from elevsim.runconfig import load_run_config, resolve_outages
 from elevsim.sim.engine import Limits, Simulator, build_cars
 from elevsim.traffic import generate, load_profile
+from elevsim.transport import TransportError, open_transport
+from elevsim.transport.mockboard import MockBoard
+from elevsim.transport.tcp import DEFAULT_PORT
 
 EXIT_OK = 0
 EXIT_CHECK_FAILED = 1
@@ -74,6 +78,7 @@ def _cmd_generate(args: argparse.Namespace) -> int:
 
 def _apply_run_config(args: argparse.Namespace) -> tuple[list[dict[str, Any]], Limits]:
     """--run fills the simulate arguments from a run config (flags given explicitly win)."""
+    args.link = LinkConfig(args.remote) if args.remote else None
     if args.run is None:
         if args.config is None or args.requests is None or args.out is None:
             raise ValueError("simulate needs --run, or --config, --requests and --out")
@@ -85,6 +90,7 @@ def _apply_run_config(args: argparse.Namespace) -> tuple[list[dict[str, Any]], L
     args.passenger_kg = args.passenger_kg or rc.passenger_kg
     args.name = args.name or rc.name
     args.out = args.out or rc.output_dir or Path("results") / "runs" / rc.name
+    args.link = args.link or rc.remote
     return rc.outages, rc.limits
 
 
@@ -96,10 +102,14 @@ def _cmd_simulate(args: argparse.Namespace) -> int:
     config = load_config(args.config)
     reqs = read_requests(args.requests, config)
     cars = build_cars(config, args.passenger_kg)
-    allocator = make_allocator(args.strategy, cars)
+    allocator = make_allocator(args.strategy, cars, args.link)
     outages = resolve_outages(raw_outages, config)
     sim = Simulator(config, cars, allocator, args.passenger_kg, limits, outages)
-    result = sim.run(reqs)
+    try:
+        result = sim.run(reqs)
+    finally:
+        if isinstance(allocator, RemoteAllocator):
+            allocator.close()
     out_dir: Path = args.out
     out_dir.mkdir(parents=True, exist_ok=True)
     write_output(out_dir / "output.csv", result.rows)
@@ -143,6 +153,8 @@ def _cmd_simulate(args: argparse.Namespace) -> int:
             "platform": platform.platform(),
         },
     }
+    if isinstance(allocator, RemoteAllocator):
+        _add_link(summary, args.link.uri, allocator)
     (out_dir / "summary.json").write_text(
         json.dumps(summary, indent=2) + "\n", encoding="utf-8", newline="\n"
     )
@@ -152,6 +164,75 @@ def _cmd_simulate(args: argparse.Namespace) -> int:
         f"total time mean {total['mean']:.3f} s, p95 {total['p95']:.3f} s -> {out_dir}"
     )
     return _report_check(violations)
+
+
+def _add_link(summary: dict[str, Any], uri: str, allocator: RemoteAllocator) -> None:
+    st = allocator.stats
+    summary["link"] = {
+        "uri": uri,
+        "remote_answers": st.remote_answers,
+        "fallbacks": [{"reason": k, "count": v} for k, v in sorted(st.fallbacks.items())],
+        "parity_compared": st.parity_compared,
+        "parity_mismatches": st.parity_mismatches,
+    }
+    if st.rtt_ms:
+        rtt = sorted(st.rtt_ms)
+        summary["env"]["link_rtt_ms"] = {
+            "median": round(rtt[len(rtt) // 2], 3),
+            "max": round(rtt[-1], 3),
+        }
+    fallbacks = sum(st.fallbacks.values())
+    print(
+        f"link {uri}: {st.remote_answers} answered by the board, {fallbacks} fallbacks, "
+        f"{st.parity_mismatches} parity mismatches"
+    )
+
+
+def _cmd_parity(args: argparse.Namespace) -> int:
+    config = load_config(args.config)
+    reqs = read_requests(args.requests, config)
+    configure, msgs = capture(config, reqs, args.strategy)
+    runs = []
+    for name in args.targets.split(","):
+        target = open_target(name)
+        try:
+            runs.append(query(name, target, configure, msgs, args.timeout_ms))
+        finally:
+            target.close()
+    rep = report(Path(args.requests).name, args.strategy, msgs, runs)
+    out_dir: Path = args.out
+    out_dir.mkdir(parents=True, exist_ok=True)
+    stem = f"{Path(args.requests).stem}__{args.strategy}"
+    (out_dir / f"{stem}.json").write_text(
+        json.dumps(rep, indent=2) + "\n", encoding="utf-8", newline="\n"
+    )
+    md = to_markdown(rep)
+    (out_dir / f"{stem}.md").write_text(md, encoding="utf-8", newline="\n")
+    print(md, end="")
+    return EXIT_OK if rep["passed"] else EXIT_CHECK_FAILED
+
+
+def _cmd_board(args: argparse.Namespace) -> int:
+    if args.action == "serve-mock":
+        board = MockBoard(args.port, host="0.0.0.0")
+        print(f"mock board on port {board.port} (Ctrl-C to stop)")
+        board.serve_until_interrupted()
+        return EXIT_OK
+    if args.uri is None:
+        raise ValueError("board ping needs a URI, e.g. tcp:elevcore.local or serial:COM5")
+    transport = open_transport(args.uri)
+    try:
+        started = time.perf_counter()
+        reply = transport.call({"v": 1, "type": "hello", "seq": 1}, 2000)
+        rtt = (time.perf_counter() - started) * 1000
+    finally:
+        transport.close()
+    if reply.get("type") != "hello_ok":
+        raise TransportError(f"unexpected reply {reply}")
+    same = "core_hash matches" if reply["core_hash"] == core_hash() else "core_hash DIFFERS"
+    print(f"{args.uri}: proto {reply['proto']}, core_hash {reply['core_hash']} ({same} core/)")
+    print(f"round trip {rtt:.1f} ms")
+    return EXIT_OK
 
 
 def _write_trace(
@@ -256,8 +337,26 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--strategy", choices=STRATEGIES)
     s.add_argument("--passenger-kg", type=float)
     s.add_argument("--name")
+    s.add_argument(
+        "--remote", help="board link: loopback, host, mock[:PORT], tcp:HOST[:PORT], serial:PORT"
+    )
     s.add_argument("--out", type=Path)
     s.set_defaults(func=_cmd_simulate)
+
+    q = sub.add_parser("parity", help="send one run's decisions to several targets, compare")
+    q.add_argument("--config", type=Path, required=True)
+    q.add_argument("--requests", type=Path, required=True)
+    q.add_argument("--strategy", choices=CORE_STRATEGIES, default="marginal_cost")
+    q.add_argument("--targets", default="local,loopback,host,mock", help="comma-separated")
+    q.add_argument("--timeout-ms", type=int, default=2000)
+    q.add_argument("--out", type=Path, default=Path("results") / "parity")
+    q.set_defaults(func=_cmd_parity)
+
+    b = sub.add_parser("board", help="mock board server, or check a board link")
+    b.add_argument("action", choices=["serve-mock", "ping"])
+    b.add_argument("uri", nargs="?", help="ping: the board's URI")
+    b.add_argument("--port", type=int, default=DEFAULT_PORT, help="serve-mock: TCP port")
+    b.set_defaults(func=_cmd_board)
 
     e = sub.add_parser("compare", help="paired runs of an experiment: win counts, sign test")
     e.add_argument("--experiment", type=Path, required=True)

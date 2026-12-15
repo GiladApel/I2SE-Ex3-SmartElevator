@@ -328,13 +328,21 @@ class Simulator:
         if not car.static.serves_both(req.src, req.dst):
             raise RuntimeError(f"{self.allocator.name} chose {car.spec.id} for {req}")
         self._row(p, t, car, "ASSIGN", req.src)
+        self._trace += decision.link
+        record: dict[str, Any] = {
+            "type": "decision",
+            "t_ms": t,
+            "request_id": req.request_id,
+            "strategy": self.allocator.name,
+            "source": decision.source,
+        }
+        if decision.fallback_reason is not None:
+            record["fallback_reason"] = decision.fallback_reason
+        if decision.remote_choice is not None:
+            record["remote_choice"] = decision.remote_choice
         self._trace.append(
-            {
-                "type": "decision",
-                "t_ms": t,
-                "request_id": req.request_id,
-                "strategy": self.allocator.name,
-                "source": decision.source,
+            record
+            | {
                 "chosen": car.spec.id,
                 "capacity_relaxed": decision.capacity_relaxed,
                 "candidates": decision.candidates,

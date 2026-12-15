@@ -90,7 +90,7 @@ flowchart LR
 |---|---|
 | Framing | UTF-8 NDJSON, one object per line, max 32 KiB per line |
 | Envelope | `{"v":1, "type":..., "seq":n, ...}`; replies echo `seq`; a stale `seq` is dropped |
-| Versioning | `v` is the protocol version. The board answers `error/bad_message` to an unknown `v`. `hello_ok` reports `proto` and `core_hash`, the sha256 of the `elevcore/*.py` files flashed. The PC warns if it differs from its local files. |
+| Versioning | `v` is the protocol version. The board answers `error/bad_message` to an unknown `v`. `hello_ok` reports `proto` and `core_hash`, the sha256 of the C++ core sources the firmware was built from. The PC records a warning in the trace (`link` → `connected`) if it differs from `core/`. |
 | Handshake | `hello` → `hello_ok`; `configure {config_id, cars:[...]}` → `configure_ok` |
 | Allocation | `allocate {config_id, now_ms, strategy, request, cars}` → `allocation {response, costs_ms, compute_us}`. `request` and `response` are the contract `Request` and `Response`, verbatim. |
 | Errors | `error {code: bad_message \| unknown_config \| too_large \| internal, detail}`. On `unknown_config` the PC reconfigures and retries once. |
@@ -120,7 +120,7 @@ flowchart LR
 | 6 | `waiting` | `[[src, dst], ...]` in assignment order |
 | 7 | `onboard` | `[dst, ...]` in boarding order |
 
-The schema is [`schemas/protocol.schema.json`](../schemas/protocol.schema.json), a v1 draft finalized in C8. The snapshot contains no drawn random values (ADR-0009). The local path encodes and decodes the same arrays, so both paths share one code path.
+The schema is [`schemas/protocol.schema.json`](../schemas/protocol.schema.json). It is final since C8; a change needs a new `v`. The snapshot contains no drawn random values (ADR-0009). The local path encodes and decodes the same arrays, so both paths share one code path.
 
 ## 4. Simulation model
 
@@ -374,8 +374,8 @@ sequenceDiagram
 | `elevsim metrics DIR` | Metrics from a run directory |
 | `elevsim explain DIR REQUEST_ID` | Decision trace for one passenger |
 | `elevsim compare --experiment E [--jobs J] [--out DIR]` | Paired runs, win counts, sign test, ablation; exits 1 on a checker violation |
-| `elevsim parity --requests F --targets reference,local,host,mock,serial:COM5,tcp:HOST` | Equivalence report |
-| `elevsim board serve-mock [--port 4242]` / `elevsim board ping URI` | Mock board / link check |
+| `elevsim parity --config C --requests F [--strategy S] --targets local,loopback,host,mock[,serial:COM5][,tcp:HOST]` | Equivalence report → `results/parity/` (Markdown + JSON, `summary.schema.json#/$defs/Parity`); exits 1 unless every target answers every call identically |
+| `elevsim board serve-mock [--port 4242]` / `elevsim board ping URI` | Mock board / link check (protocol version, core hash match, round trip) |
 | `elevsim capacity --experiment E` | Phase 3 capacity search |
 | `elevsim report` | Regenerate tables, charts, README sections, deliverables map |
 | `elevsim export-class --out DIR` | Optional class-repo export |
