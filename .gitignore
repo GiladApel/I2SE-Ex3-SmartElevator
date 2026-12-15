@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+*.egg
+.venv/
+venv/
+.python-version
+
+# Tooling caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.mutmut-cache
+mutants/
+
+# Run outputs (summaries committed elsewhere)
+results/runs/
+
+# MicroPython build artifacts
+.micropython/
+
+# Secrets (WiFi credentials)
+secrets.py
+*.secrets.json
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
