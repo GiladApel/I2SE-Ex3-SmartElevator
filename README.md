@@ -15,7 +15,7 @@ Destination-dispatch elevator allocation. An event-driven PC simulator runs a ma
 | 5 | Allocation method | [docs/ALGORITHM.md](docs/ALGORITHM.md), `core/` (C++, C2, C3, C5) | `elevsim explain RUN R2` (C12) |
 | 6 | Simulation JSON (class contract) | [docs/CONTRACT.md](docs/CONTRACT.md), [schema](schemas/elevator-contract.schema.json), `configs/buildings/` (C1) | `elevsim validate CONFIG` (C1) |
 | 7 | Request list + generator | `src/elevsim/gen.py`, `configs/traffic/`, `data/requests/` (C1, C7) | `elevsim generate …` (C1) |
-| 8 | Simulation + GUI | `src/elevsim/sim/` (C1, C4), `gui/` (C10) | `scripts/demo` (C11) |
+| 8 | Simulation + GUI | `src/elevsim/sim/` (C1, C4), `gui/` (C10, replay viewer) | `scripts/demo` (C11) |
 | 9 | Testing strategy | [docs/TESTING.md](docs/TESTING.md), `tests/` | `scripts/test` (C11) |
 | 10 | Simulator output | `results/runs/*/output.csv` (C1) | `elevsim simulate …` / `elevsim check …` (C1, C6) |
 | 11 | ESP32 + WiFi | `core/`, `firmware/` (PlatformIO), `src/elevsim/transport/` (C2, C8, C9) | `elevsim parity …` (C8) |
@@ -31,6 +31,14 @@ One-click scripts arrive in card C11.
 | `scripts\demo.bat` | `scripts/demo.sh` | generate → simulate (proposed + baseline) → check → report → open the GUI |
 | `scripts\test.bat` | `scripts/test.sh` | ruff, mypy, pytest (the same gates as CI) |
 | `scripts\flash.bat COMx` | `scripts/flash.sh PORT` | build and flash the PlatformIO firmware (same C++ core) to the ESP32 |
+
+## Replay viewer
+![Replay of a 10-minute lunch period: 21 floors, 6 cars, marginal_cost](docs/img/gui-replay.png)
+
+`gui/index.html` replays a run from its `output.csv` and `trace.jsonl`. It draws the shafts, cars, doors, load and waiting callers, with play, pause, speed and a time slider.
+- **Open it locally:** double-click `gui/index.html`, then drop in the two files from `results/runs/<name>/`.
+- **Open it from a static server:** add `?run=<dir>&t=<seconds>`, for example `index.html?run=runs/lunch-office&t=300` for the shipped demo.
+- It has no dependencies and no build step (ADR-0014). Car motion is display-only interpolation of the trace.
 
 ## How it works
 - **Contract-exact I/O.** We read the class `SimulationConfig` and `requests.csv` and write `output.csv` exactly as the class contract defines them. Our own data (run config, trace, summary, board protocol) lives in separate files.

@@ -1,0 +1,84 @@
+:root {
+  --bg: #f6f7f9;
+  --panel: #ffffff;
+  --ink: #1d2430;
+  --muted: #687385;
+  --line: #d9dee6;
+  --moving: #2f6fdf;
+  --open: #1f9d63;
+  --idle: #8a94a6;
+  --out: #c8463d;
+  --waiting: #d98a1c;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12161d;
+    --panel: #1a2029;
+    --ink: #e6e9ef;
+    --muted: #97a1b2;
+    --line: #2c3440;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--ink);
+  font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+body.dragging main { outline: 3px dashed var(--moving); outline-offset: -8px; }
+
+header, #controls, #stats, footer { padding: 8px 16px; }
+header h1 { margin: 0; font-size: 18px; }
+header p { margin: 4px 0 0; color: var(--muted); }
+code { font-size: 13px; }
+
+.pick { color: var(--moving); cursor: pointer; text-decoration: underline; }
+.pick input { display: none; }
+
+#controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--panel);
+  border-block: 1px solid var(--line);
+}
+#controls button { min-width: 72px; padding: 4px 12px; font: inherit; cursor: pointer; }
+#slider { flex: 1; }
+#clock { font-variant-numeric: tabular-nums; min-width: 96px; text-align: right; }
+
+#stats { display: flex; gap: 24px; color: var(--muted); font-variant-numeric: tabular-nums; }
+#stats b { color: var(--ink); }
+
+main { flex: 1; position: relative; min-height: 360px; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#message {
+  position: absolute;
+  inset: 40% 0 auto;
+  margin: 0;
+  text-align: center;
+  color: var(--muted);
+}
+
+footer { display: flex; flex-wrap: wrap; gap: 16px; color: var(--muted); font-size: 12px; }
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 2px;
+  vertical-align: -1px;
+}
+.swatch.moving { background: var(--moving); }
+.swatch.open { background: var(--open); }
+.swatch.idle { background: var(--idle); }
+.swatch.out { background: var(--out); }
+.swatch.waiting { background: var(--waiting); }
