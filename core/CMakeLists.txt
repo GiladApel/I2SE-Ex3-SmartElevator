@@ -44,7 +44,10 @@ function(elevcore_flags target)
     target_link_options(${target} PUBLIC -fsanitize=address,undefined)
     if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
       # One shared ASan runtime for the .so loaded by Python and the host executable.
-      target_link_options(${target} PUBLIC -shared-libasan)
+      execute_process(COMMAND ${CMAKE_CXX_COMPILER} -print-file-name=libclang_rt.asan-x86_64.so
+        OUTPUT_VARIABLE asan_rt OUTPUT_STRIP_TRAILING_WHITESPACE)
+      get_filename_component(asan_rt_dir "${asan_rt}" DIRECTORY)
+      target_link_options(${target} PUBLIC -shared-libasan "-Wl,-rpath,${asan_rt_dir}")
     endif()
   endif()
   if(ELEVCORE_COVERAGE AND NOT MSVC)
