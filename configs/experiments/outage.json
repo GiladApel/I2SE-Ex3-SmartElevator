@@ -1,0 +1,30 @@
+{
+  "experiment_version": 1,
+  "name": "outage",
+  "building": "configs/buildings/office_21f_6c.json",
+  "profiles": [
+    "configs/traffic/up_peak.json",
+    "configs/traffic/lunch.json"
+  ],
+  "loads": [
+    1.0
+  ],
+  "replicates": 5,
+  "strategies": [
+    "marginal_cost",
+    "look_eta",
+    "nearest_car",
+    "round_robin",
+    "selfish",
+    "no_capacity_filter"
+  ],
+  "proposed": "marginal_cost",
+  "duration_s": 1800,
+  "outages": [
+    {
+      "elevator_id": "E1",
+      "start_s": 600,
+      "end_s": 1200
+    }
+  ]
+}

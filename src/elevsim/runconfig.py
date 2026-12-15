@@ -30,22 +30,25 @@ class RunConfig:
 
 
 @cache
-def _validator() -> Draft202012Validator:
-    schema = json.loads((SCHEMAS_DIR / "run-config.schema.json").read_text("utf-8"))
-    return Draft202012Validator(schema)
+def _validator(definition: str | None) -> Draft202012Validator:
+    schema: dict[str, Any] = json.loads((SCHEMAS_DIR / "run-config.schema.json").read_text("utf-8"))
+    if definition is None:
+        return Draft202012Validator(schema)
+    return Draft202012Validator({"$defs": schema["$defs"], "$ref": f"#/$defs/{definition}"})
+
+
+def load_validated(path: Path, definition: str | None, label: str) -> dict[str, Any]:
+    """Parse a JSON file (decimals kept exact) and validate it against the run-config schema
+    or one of its `$defs`."""
+    obj: dict[str, Any] = json.loads(Path(path).read_text("utf-8"), parse_float=Decimal)
+    errors = [f"{label}: {e.message}" for e in _validator(definition).iter_errors(obj)]
+    if errors:
+        raise ContractError(errors)
+    return obj
 
 
 def load_run_config(path: Path) -> RunConfig:
-    obj = json.loads(Path(path).read_text("utf-8"), parse_float=Decimal)
-    errors = [f"run config: {e.message}" for e in _validator().iter_errors(obj)]
-    if errors:
-        raise ContractError(errors)
-    lim = obj.get("limits", {})
-    limits = Limits(
-        max_retries_per_passenger=lim.get("max_retries_per_passenger", 20),
-        drain_horizon_ms=seconds_to_ms(lim.get("drain_horizon_s", 7200), "drain_horizon_s"),
-        max_events_same_time=lim.get("max_events_same_time", 100_000),
-    )
+    obj = load_validated(path, None, "run config")
     out = obj.get("output_dir")
     return RunConfig(
         name=obj["name"],
@@ -54,8 +57,16 @@ def load_run_config(path: Path) -> RunConfig:
         strategy=obj["strategy"],
         passenger_kg=float(obj.get("passenger_kg", 75)),
         outages=obj.get("outages", []),
-        limits=limits,
+        limits=parse_limits(obj.get("limits", {})),
         output_dir=Path(out) if out else None,
+    )
+
+
+def parse_limits(lim: dict[str, Any]) -> Limits:
+    return Limits(
+        max_retries_per_passenger=lim.get("max_retries_per_passenger", 20),
+        drain_horizon_ms=seconds_to_ms(lim.get("drain_horizon_s", 7200), "drain_horizon_s"),
+        max_events_same_time=lim.get("max_events_same_time", 100_000),
     )
 
 

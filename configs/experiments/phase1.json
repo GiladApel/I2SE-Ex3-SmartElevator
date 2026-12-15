@@ -1,4 +1,5 @@
 {
+  "experiment_version": 1,
   "name": "phase1",
   "building": "configs/buildings/office_21f_6c.json",
   "profiles": [
@@ -13,7 +14,7 @@
     1.5,
     2.0
   ],
-  "seeds": 5,
+  "replicates": 5,
   "strategies": [
     "marginal_cost",
     "look_eta",

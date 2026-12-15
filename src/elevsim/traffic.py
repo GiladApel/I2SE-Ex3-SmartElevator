@@ -8,19 +8,13 @@ Al-Sharif (2016) and Siikonen (1997); exact defaults are our ASSUMPTION (configs
 
 from __future__ import annotations
 
-import json
 import math
 import random
 from dataclasses import dataclass, replace
-from decimal import Decimal
-from functools import cache
 from pathlib import Path
-from typing import Any
 
-from jsonschema import Draft202012Validator
-
-from elevsim import SCHEMAS_DIR
 from elevsim.contract import ContractError, Request, SimulationConfig
+from elevsim.runconfig import load_validated
 
 
 @dataclass(frozen=True)
@@ -39,17 +33,8 @@ class TrafficProfile:
         return replace(self, load_factor=load_factor)
 
 
-@cache
-def _validator() -> Draft202012Validator:
-    schema: dict[str, Any] = json.loads((SCHEMAS_DIR / "run-config.schema.json").read_text("utf-8"))
-    return Draft202012Validator({**schema, "$ref": "#/$defs/TrafficProfile"})
-
-
 def load_profile(path: Path) -> TrafficProfile:
-    obj = json.loads(Path(path).read_text("utf-8"), parse_float=Decimal)
-    errors = [f"traffic profile: {e.message}" for e in _validator().iter_errors(obj)]
-    if errors:
-        raise ContractError(errors)
+    obj = load_validated(path, "TrafficProfile", "traffic profile")
     shares = obj["shares"]
     total = sum(float(shares[k]) for k in ("incoming", "outgoing", "inter_floor"))
     if abs(total - 1.0) > 1e-9:

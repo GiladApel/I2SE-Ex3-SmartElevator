@@ -12,7 +12,7 @@ Boarding time is normally distributed, clipped at `min`, and drawn from `seed` [
   - Draw one `z = rng.gauss(0, 1)` per original request, in `requests.csv` order, before the run starts.
   - On car e: `board_ms = max(min_ms_e, round_half_up((mean_e + std_e·z)·1000))`. The same value is used when that passenger leaves.
   - Retries inherit `z`. The draws do not depend on the allocator.
-- **Generator:** `random.Random(f"gen:{seed}:{profile}:{k}")`. CPython seeds string seeds with SHA-512, which is stable across platforms.
+- **Generator:** `random.Random(f"gen:{seed}:{profile}:{load_factor}:{k}")`, so each experiment cell (profile × load × replicate k, ADR-0016) has its own stream. The uniform generator uses `gen:{seed}:uniform:{k}`. CPython seeds string seeds with SHA-512, which is stable across platforms. A unit test pins the first draws.
 - **Information honesty:** snapshots passed to allocators contain no drawn values. Dwell is estimated from the mean.
 - **Order at equal timestamps:**
   1. Outage end.

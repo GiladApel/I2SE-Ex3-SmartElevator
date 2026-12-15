@@ -287,10 +287,14 @@ def check_requests(reqs: list[Request], config: SimulationConfig | None) -> list
     return errors
 
 
-def write_requests(path: Path, reqs: list[Request]) -> None:
+def requests_csv(reqs: list[Request]) -> str:
     lines = [",".join(REQUESTS_HEADER)]
     lines += [f"{r.request_id},{format_ms(r.time_ms)},{r.src},{r.dst}" for r in reqs]
-    Path(path).write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+    return "\n".join(lines) + "\n"
+
+
+def write_requests(path: Path, reqs: list[Request]) -> None:
+    Path(path).write_text(requests_csv(reqs), encoding="utf-8", newline="\n")
 
 
 def format_output(rows: list[OutputRow]) -> str:

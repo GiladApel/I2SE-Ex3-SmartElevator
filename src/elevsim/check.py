@@ -58,8 +58,11 @@ def check_run(
     for row in rows:
         rows_by_req[row.request_id].append(row)
 
+    stopped_ms = rows[-1].time_ms if rows else 0
     for req in requests:
         chain = chain_ids(req.request_id, rows_by_req)
+        if allow_incomplete and req.request_id not in rows_by_req and req.time_ms >= stopped_ms:
+            continue  # the guard ended the run before this call arrived
         prev_assign = req.time_ms
         for n, rid in enumerate(chain):
             mine = rows_by_req.get(rid, [])

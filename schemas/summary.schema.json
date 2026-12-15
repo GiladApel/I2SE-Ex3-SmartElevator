@@ -105,6 +105,75 @@
   "required": ["summary_version", "run_name", "strategy", "inputs", "counts", "metrics_s", "check", "drained", "end_reason", "sim_end_s", "env"],
   "additionalProperties": false,
   "$defs": {
+    "Comparison": {
+      "title": "comparison.json of `elevsim compare` (ADR-0016). Everything except `env` is deterministic.",
+      "type": "object",
+      "properties": {
+        "comparison_version": { "const": 1 },
+        "experiment": { "type": "string" },
+        "inputs": {
+          "type": "object",
+          "properties": {
+            "building": { "type": "string" },
+            "building_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+            "core_hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+          },
+          "required": ["building", "building_sha256", "core_hash"],
+          "additionalProperties": false
+        },
+        "proposed": { "type": "string" },
+        "cells": { "type": "integer", "minimum": 1 },
+        "runs": { "type": "integer", "minimum": 1 },
+        "check_violations": { "type": "integer", "minimum": 0 },
+        "strategies": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "strategy": { "type": "string" },
+              "ablation": { "type": "boolean" },
+              "drained_cells": { "type": "integer", "minimum": 0 },
+              "paired_cells": { "type": "integer", "minimum": 0 },
+              "total_mean_s": { "type": ["number", "null"], "minimum": 0 },
+              "total_p95_s": { "type": ["number", "null"], "minimum": 0 }
+            },
+            "required": ["strategy", "ablation", "drained_cells", "paired_cells", "total_mean_s", "total_p95_s"],
+            "additionalProperties": false
+          }
+        },
+        "versus": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "strategy": { "type": "string" },
+              "ablation": { "type": "boolean" },
+              "metric": { "enum": ["total_mean", "total_p95"] },
+              "scope": { "type": "string", "pattern": "^(all|profile:.+|load:.+)$" },
+              "won": { "type": "integer", "minimum": 0 },
+              "lost": { "type": "integer", "minimum": 0 },
+              "tied": { "type": "integer", "minimum": 0 },
+              "p_value": { "type": "number", "minimum": 0, "maximum": 1 }
+            },
+            "required": ["strategy", "ablation", "metric", "scope", "won", "lost", "tied", "p_value"],
+            "additionalProperties": false
+          }
+        },
+        "env": {
+          "type": "object",
+          "properties": {
+            "wall_time_s": { "type": "number", "minimum": 0 },
+            "jobs": { "type": "integer", "minimum": 1 },
+            "python": { "type": "string" },
+            "platform": { "type": "string" }
+          },
+          "required": ["wall_time_s", "jobs", "python", "platform"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["comparison_version", "experiment", "inputs", "proposed", "cells", "runs", "check_violations", "strategies", "versus"],
+      "additionalProperties": false
+    },
     "Stats": {
       "type": "object",
       "properties": {
