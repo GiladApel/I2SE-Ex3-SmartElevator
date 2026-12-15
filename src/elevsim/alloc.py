@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from typing import Any, Protocol
 
 from elevsim import corelib
-from elevsim.carmodel import CarSnapshot, CarStatic
+from elevsim.carmodel import MODE_OUT, CarSnapshot, CarStatic
 from elevsim.contract import Request, format_ms
 
 
@@ -38,11 +38,16 @@ class RoundRobin:
 
     def allocate(self, request: Request, snapshots: Sequence[CarSnapshot], now_ms: int) -> Decision:
         m = len(self._cars)
+        serving = []
         for k in range(1, m + 1):
             i = (self._last + k) % m
             if self._cars[i].serves_both(request.src, request.dst):
-                self._last = i
-                return Decision(i)
+                if snapshots[i].mode != MODE_OUT:
+                    self._last = i
+                    return Decision(i)
+                serving.append(i)
+        if serving:  # every serving car is out of service: the one back first (ADR-0010)
+            return Decision(min(serving, key=lambda i: (snapshots[i].t_ms, i)))
         raise ValueError(f"no elevator serves both {request.src} and {request.dst}")
 
 

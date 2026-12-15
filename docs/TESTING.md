@@ -68,6 +68,7 @@ The checker uses only the contract files plus the retry id scheme, so it can als
 - **Coverage by environment.** CI covers reference, local (ctypes), host and mock, plus a firmware build. Wokwi and the real board are run manually and their reports committed.
 
 ## 5. Failure scenarios
+The engine-level scenarios live in `tests/integration/test_failures.py`, and the committed run configs in `configs/runs/{overload,outage}.json`. Link failures (timeout, drop, invalid answer) arrive with card C8.
 
 | Scenario | Setup | Expected |
 |---|---|---|

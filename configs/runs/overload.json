@@ -1,0 +1,10 @@
+{
+  "run_config_version": 1,
+  "name": "example-overload",
+  "contract_config": "configs/buildings/example.config.json",
+  "requests": "data/requests/example_overload_900.csv",
+  "strategy": "marginal_cost",
+  "passenger_kg": 75,
+  "limits": { "max_retries_per_passenger": 20, "drain_horizon_s": 7200 },
+  "output_dir": "results/runs/example-overload"
+}

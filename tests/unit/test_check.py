@@ -73,4 +73,45 @@ def test_rule8_car_must_serve_both(example_config: SimulationConfig) -> None:
         OutputRow("R1", 2000, 0, 7, "E2", "PICKUP", 0),
         OutputRow("R1", 20000, 0, 7, "E2", "DROPOFF", 7),
     ]
-    assert [v.rule for v in check_run(example_config, reqs, rows)] == ["rule 8"]
+    assert "rule 8" in [v.rule for v in check_run(example_config, reqs, rows)]
+
+
+def test_capacity_violation_is_caught() -> None:
+    import json
+
+    from elevsim.contract import parse_config
+    from tests.helpers import BUILDINGS
+
+    obj = json.loads((BUILDINGS / "hand_4x2.json").read_text("utf-8"))
+    obj["building"]["elevators"][0]["max_persons"] = 1
+    config = parse_config(json.dumps(obj))
+    reqs = [Request("R1", 0, 0, 3), Request("R2", 0, 0, 3)]
+    rows = [
+        OutputRow("R1", 0, 0, 3, "A", "ASSIGN", 0),
+        OutputRow("R2", 0, 0, 3, "A", "ASSIGN", 0),
+        OutputRow("R1", 1000, 0, 3, "A", "PICKUP", 0),
+        OutputRow("R2", 1000, 0, 3, "A", "PICKUP", 0),
+        OutputRow("R1", 9000, 0, 3, "A", "DROPOFF", 3),
+        OutputRow("R2", 9000, 0, 3, "A", "DROPOFF", 3),
+    ]
+    assert [v.rule for v in check_run(config, reqs, rows)] == ["capacity"]
+
+
+def test_impossible_travel_is_caught(hand_config: SimulationConfig) -> None:
+    rows = good_rows()
+    rows[4] = replace(rows[4], time_ms=5000)  # A from floor 0 at 1 s to floor 3 at 5 s: < 1+4+1 s
+    assert "physics" in [v.rule for v in check_run(hand_config, REQS, rows)]
+
+
+def test_evacuation_chain_is_accepted(hand_config: SimulationConfig) -> None:
+    reqs = [Request("R1", 0, 0, 3)]
+    rows = [
+        OutputRow("R1", 0, 0, 3, "A", "ASSIGN", 0),
+        OutputRow("R1", 1000, 0, 3, "A", "PICKUP", 0),
+        OutputRow("R1-retry1", 4000, 0, 3, "B", "ASSIGN", 0),
+        OutputRow("R1-retry1", 9000, 0, 3, "B", "PICKUP", 0),
+        OutputRow("R1-retry1", 16000, 0, 3, "B", "DROPOFF", 3),
+    ]
+    assert check_run(hand_config, reqs, rows) == []
+    broken = [*rows[:2], replace(rows[2], request_id="R1-retry2"), *rows[3:]]
+    assert check_run(hand_config, reqs, broken)  # a gap in the chain

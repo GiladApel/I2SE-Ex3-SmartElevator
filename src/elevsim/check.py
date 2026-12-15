@@ -1,8 +1,7 @@
 """End-of-run invariant checker (docs/TESTING.md section 2). Runs after every CLI simulation.
 
 Works on the contract files alone (config, requests.csv, output.csv) plus the retry id scheme of
-ADR-0008, so it can also check other simulators' outputs. Card C6 adds capacity and physical
-travel bounds.
+ADR-0008 and the capacity rule of ADR-0007, so it can also check other simulators' outputs.
 """
 
 from __future__ import annotations
@@ -12,6 +11,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 
 from elevsim.contract import ElevatorSpec, OutputRow, Request, SimulationConfig, format_ms
+from elevsim.motion import build_tables, effective_capacity
 
 RETRY = re.compile(r"^(?P<base>.+)-retry(?P<k>\d+)$")
 
@@ -37,6 +37,7 @@ def check_run(
     requests: list[Request],
     rows: list[OutputRow],
     allow_incomplete: bool = False,
+    passenger_kg: float = 75.0,
 ) -> list[Violation]:
     """`allow_incomplete` accepts unfinished chains when the run ended on a guard."""
     v: list[Violation] = []
@@ -65,7 +66,8 @@ def check_run(
             events = [r.event for r in mine]
             last = n == len(chain) - 1
             complete = events == ["ASSIGN", "PICKUP", "DROPOFF"]
-            if not last and events != ["ASSIGN"]:
+            # Superseded: bounced (ASSIGN) or evacuated by an outage (ASSIGN, PICKUP).
+            if not last and events not in (["ASSIGN"], ["ASSIGN", "PICKUP"]):
                 v.append(Violation("chain", f"{rid}: superseded by a retry but has {events}"))
                 continue
             if last and not complete and not (allow_incomplete and events[:1] == ["ASSIGN"]):
@@ -75,7 +77,76 @@ def check_run(
                 continue
             v += _check_legs(req, rid, n, mine, prev_assign, elevators)
             prev_assign = mine[0].time_ms
+    v += _check_capacity(config, rows, rows_by_req, passenger_kg)
+    v += _check_travel(config, rows)
     return v
+
+
+def _check_capacity(
+    config: SimulationConfig,
+    rows: list[OutputRow],
+    rows_by_req: dict[str, list[OutputRow]],
+    passenger_kg: float,
+) -> list[Violation]:
+    """Occupancy rebuilt from the rows never exceeds min(persons, kg / passenger_kg).
+
+    An evacuated rider (PICKUP, then a retry) leaves at the retry's ASSIGN time. At equal times,
+    exits are applied before boardings."""
+    cap = {e.id: effective_capacity(e, passenger_kg) for e in config.building.elevators}
+    changes: list[tuple[int, int, str, int]] = []  # (time, +1/-1 order key, car, delta)
+    for row in rows:
+        if row.event == "PICKUP":
+            changes.append((row.time_ms, 1, row.elevator_id, +1))
+        elif row.event == "DROPOFF":
+            changes.append((row.time_ms, 0, row.elevator_id, -1))
+    for rid, mine in rows_by_req.items():
+        if [r.event for r in mine] == ["ASSIGN", "PICKUP"]:
+            m = RETRY.match(rid)
+            k = int(m.group("k")) + 1 if m else 1
+            base = m.group("base") if m else rid
+            nxt = rows_by_req.get(f"{base}-retry{k}")
+            if nxt:
+                changes.append((nxt[0].time_ms, 0, mine[1].elevator_id, -1))
+    load: dict[str, int] = defaultdict(int)
+    for t, _, car, delta in sorted(changes):
+        load[car] += delta
+        if car in cap and load[car] > cap[car]:
+            return [
+                Violation("capacity", f"{car} carries {load[car]} > {cap[car]} at {format_ms(t)}")
+            ]
+    return []
+
+
+def _check_travel(config: SimulationConfig, rows: list[OutputRow]) -> list[Violation]:
+    """Visible stops of a car on different floors are at least door_close + travel + door_open
+    apart; the first one at least travel + door_open after t = 0."""
+    specs = {e.id: e for e in config.building.elevators}
+    tables = {e.id: build_tables(e)[0] for e in config.building.elevators}
+    last: dict[str, tuple[int, int]] = {}
+    for row in rows:
+        if row.event == "ASSIGN" or row.elevator_id not in specs:
+            continue
+        e = specs[row.elevator_id]
+        travel = tables[e.id]
+        prev = last.get(e.id)
+        if prev is None:
+            dist = abs(row.floor - e.initial_floor)
+            need = travel[dist] + e.door_open_ms if dist < len(travel) else 0
+            if dist and row.time_ms < need:
+                return [Violation("physics", f"{e.id} reached {row.floor} too early")]
+        elif prev[1] != row.floor:
+            dist = abs(row.floor - prev[1])
+            need = e.door_close_ms + travel[dist] + e.door_open_ms if dist < len(travel) else 0
+            if row.time_ms - prev[0] < need:
+                return [
+                    Violation(
+                        "physics",
+                        f"{e.id} went {prev[1]} -> {row.floor} in "
+                        f"{format_ms(row.time_ms - prev[0])} s, needs {format_ms(need)} s",
+                    )
+                ]
+        last[e.id] = (row.time_ms, row.floor)
+    return []
 
 
 def _check_legs(

@@ -119,7 +119,7 @@ Each **card** is sized for one Claude Code session and follows the same loop:
 - **DoD.** Card DoD; ALGORITHM §6 matches the goldens byte for byte.
 - **Next.** C6.
 
-### C6 — Complete checker and failure scenarios
+### C6 — Complete checker and failure scenarios ✅ (PR #8)
 - **Goal.** The checker implements all invariants (TESTING §2), runs at the end of every `simulate`, and the CLI exits non-zero on a violation. Overload and outage policies (ADR-0010) work.
 - **Read.** TESTING §2 and §5, ADR-0008/0010.
 - **Create.** `src/elevsim/check.py` (full), `src/elevsim/sim/outage.py`, `configs/runs/{overload,outage}.json`, `tests/integration/test_failures.py`.
