@@ -1,0 +1,34 @@
+# The class contract files are frozen: no hook may rewrite them.
+exclude: ^(docs/CONTRACT\.md|schemas/elevator-contract\.schema\.json)$
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-json
+      - id: check-yaml
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: ruff check --fix
+        language: system
+        types: [python]
+      - id: ruff-format
+        name: ruff format
+        entry: ruff format
+        language: system
+        types: [python]
+      - id: mypy
+        name: mypy --strict
+        entry: mypy
+        language: system
+        types: [python]
+        pass_filenames: false
+      - id: architecture
+        name: architecture + frozen contract
+        entry: pytest tests/arch -q
+        language: system
+        pass_filenames: false
+        files: ^(src/elevcore/|schemas/|docs/CONTRACT\.md)

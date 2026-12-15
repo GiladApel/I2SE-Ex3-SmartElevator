@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.os }} / py${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, python: "3.12" }
+          - { os: ubuntu-latest, python: "3.14" }
+          - { os: windows-latest, python: "3.14" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - name: Install
+        run: python -m pip install -e ".[dev]"
+      - name: Lint
+        run: |
+          ruff check .
+          ruff format --check .
+      - name: Types
+        run: mypy
+      - name: Tests (unit, golden, e2e, architecture) with coverage
+        run: pytest --cov=src --cov-report=term-missing
+      - name: Demo through the CLI (generate -> simulate -> check)
+        shell: bash
+        run: |
+          elevsim generate --config configs/buildings/example.config.json --n 200 --duration 600 --out ci-run/requests.csv
+          elevsim simulate --config configs/buildings/example.config.json --requests ci-run/requests.csv --out ci-run/run
+          elevsim check --config configs/buildings/example.config.json --requests ci-run/requests.csv --output ci-run/run/output.csv
+          sha256sum ci-run/requests.csv ci-run/run/output.csv

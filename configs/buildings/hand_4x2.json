@@ -1,0 +1,55 @@
+{
+  "seed": 1,
+  "building": {
+    "name": "Hand-solved 4 floors x 2 cars",
+    "floors": {
+      "min": 0,
+      "max": 3
+    },
+    "metadata": {
+      "building_type": "office",
+      "lobby_floor": 0,
+      "notes": "docs/ALGORITHM.md section 6"
+    },
+    "elevators": [
+      {
+        "id": "A",
+        "floors": {
+          "min": 0,
+          "max": 3
+        },
+        "initial_floor": 0,
+        "max_weight_kg": 400,
+        "max_persons": 4,
+        "door_open_s": 1.0,
+        "door_close_s": 1.0,
+        "max_speed_floors_per_s": 1.0,
+        "acceleration_floors_per_s2": 1.0,
+        "boarding_time_s": {
+          "mean": 1.0,
+          "std": 0,
+          "min": 1.0
+        }
+      },
+      {
+        "id": "B",
+        "floors": {
+          "min": 0,
+          "max": 3
+        },
+        "initial_floor": 3,
+        "max_weight_kg": 400,
+        "max_persons": 4,
+        "door_open_s": 1.0,
+        "door_close_s": 1.0,
+        "max_speed_floors_per_s": 1.0,
+        "acceleration_floors_per_s2": 1.0,
+        "boarding_time_s": {
+          "mean": 1.0,
+          "std": 0,
+          "min": 1.0
+        }
+      }
+    ]
+  }
+}
