@@ -26,7 +26,8 @@ from elevsim.contract import (
 from elevsim.gen import generate_uniform
 from elevsim.metrics import passenger_times, summarize
 from elevsim.provenance import core_hash, sha256_file
-from elevsim.sim.engine import Simulator, build_cars
+from elevsim.runconfig import load_run_config, resolve_outages
+from elevsim.sim.engine import Limits, Simulator, build_cars
 
 EXIT_OK = 0
 EXIT_CHECK_FAILED = 1
@@ -54,18 +55,42 @@ def _cmd_generate(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _apply_run_config(args: argparse.Namespace) -> tuple[list[dict[str, Any]], Limits]:
+    """--run fills the simulate arguments from a run config (flags given explicitly win)."""
+    if args.run is None:
+        if args.config is None or args.requests is None or args.out is None:
+            raise ValueError("simulate needs --run, or --config, --requests and --out")
+        return [], Limits()
+    rc = load_run_config(args.run)
+    args.config = args.config or rc.contract_config
+    args.requests = args.requests or rc.requests
+    args.strategy = args.strategy or rc.strategy
+    args.passenger_kg = args.passenger_kg or rc.passenger_kg
+    args.name = args.name or rc.name
+    args.out = args.out or rc.output_dir or Path("results") / "runs" / rc.name
+    return rc.outages, rc.limits
+
+
 def _cmd_simulate(args: argparse.Namespace) -> int:
     started = time.perf_counter()
+    raw_outages, limits = _apply_run_config(args)
+    args.strategy = args.strategy or "marginal_cost"
+    args.passenger_kg = args.passenger_kg or 75.0
     config = load_config(args.config)
     reqs = read_requests(args.requests, config)
     cars = build_cars(config, args.passenger_kg)
-    sim = Simulator(config, cars, make_allocator(args.strategy, cars), args.passenger_kg)
+    allocator = make_allocator(args.strategy, cars)
+    outages = resolve_outages(raw_outages, config)
+    sim = Simulator(config, cars, allocator, args.passenger_kg, limits, outages)
     result = sim.run(reqs)
     out_dir: Path = args.out
     out_dir.mkdir(parents=True, exist_ok=True)
     write_output(out_dir / "output.csv", result.rows)
     _write_trace(out_dir / "trace.jsonl", args, config, cars, result.trace)
-    violations = check_run(config, reqs, result.rows, allow_incomplete=not result.drained)
+    violations = check_run(
+        config, reqs, result.rows, allow_incomplete=not result.drained,
+        passenger_kg=args.passenger_kg,
+    )  # fmt: skip
     metrics = summarize(passenger_times(reqs, result.rows))
     summary: dict[str, object] = {
         "summary_version": 1,
@@ -85,7 +110,7 @@ def _cmd_simulate(args: argparse.Namespace) -> int:
             "stops": result.stops,
             "bounces": result.bounces,
             "retries": result.retries,
-            "outage_evacuations": 0,
+            "outage_evacuations": result.evacuations,
             "capacity_relaxed": 0,
             "events": result.events,
         },
@@ -187,12 +212,13 @@ def build_parser() -> argparse.ArgumentParser:
     g.set_defaults(func=_cmd_generate)
 
     s = sub.add_parser("simulate", help="simulate, write output.csv + summary.json, check")
-    s.add_argument("--config", type=Path, required=True)
-    s.add_argument("--requests", type=Path, required=True)
-    s.add_argument("--strategy", choices=STRATEGIES, default="marginal_cost")
-    s.add_argument("--passenger-kg", type=float, default=75.0)
+    s.add_argument("--run", type=Path, help="run config (schemas/run-config.schema.json)")
+    s.add_argument("--config", type=Path)
+    s.add_argument("--requests", type=Path)
+    s.add_argument("--strategy", choices=STRATEGIES)
+    s.add_argument("--passenger-kg", type=float)
     s.add_argument("--name")
-    s.add_argument("--out", type=Path, required=True)
+    s.add_argument("--out", type=Path)
     s.set_defaults(func=_cmd_simulate)
 
     for name, func, helptext in (

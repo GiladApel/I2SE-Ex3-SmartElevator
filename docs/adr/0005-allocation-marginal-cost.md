@@ -27,7 +27,7 @@ If filter 3 removes every car, it is relaxed: the cheapest car is chosen and the
 **Ties:** lowest `cost`, then earliest predicted pickup, then the car's position in the contract config.
 
 **Baselines** share the same interface and are executed by the same sweep:
-- `round_robin` (FCFS): the next eligible car after the previous choice. Runs on the PC only, because it keeps state.
+- `round_robin` (FCFS): the next eligible car (serving both floors, in service) after the previous choice; if every serving car is out, the one back first (ADR-0010). Runs on the PC only, because it keeps state.
 - `nearest_car`: the smallest `|last_passed_floor − src|`.
 - `look_eta`: the earliest predicted pickup under the sweep. This is classic collective control.
 

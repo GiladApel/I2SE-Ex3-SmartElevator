@@ -1,0 +1,8 @@
+{
+  "run_config_version": 1,
+  "name": "example-demo",
+  "contract_config": "configs/buildings/example.config.json",
+  "requests": "data/requests/example_uniform_150.csv",
+  "strategy": "marginal_cost",
+  "output_dir": "results/runs/example-demo"
+}

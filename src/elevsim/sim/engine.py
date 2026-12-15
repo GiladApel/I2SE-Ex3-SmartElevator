@@ -20,14 +20,17 @@ from elevsim.carmodel import (
     MODE_IDLE,
     MODE_MOVING,
     MODE_OPEN,
+    MODE_OUT,
     CarSnapshot,
     CarStatic,
 )
 from elevsim.contract import ElevatorSpec, OutputRow, Request, SimulationConfig
 from elevsim.motion import car_static, round_half_up_ms
 
-# Event phases at equal timestamps (ADR-0009): car events before calls.
+# Event phases at equal timestamps (ADR-0009): outage end, car events, outage start, calls.
+PHASE_OUTAGE_END = 0
 PHASE_CAR = 1
+PHASE_OUTAGE_START = 2
 PHASE_CALL = 3
 
 EV_CALL = 0
@@ -35,6 +38,8 @@ EV_ARRIVE = 1
 EV_DOORS_OPENED = 2
 EV_DWELL_DONE = 3
 EV_DOORS_CLOSED = 4
+EV_OUTAGE_START = 5
+EV_OUTAGE_END = 6
 
 
 @dataclass(frozen=True)
@@ -44,6 +49,15 @@ class Limits:
     max_retries_per_passenger: int = 20
     drain_horizon_ms: int = 7_200_000
     max_events_same_time: int = 100_000
+
+
+@dataclass(frozen=True)
+class Outage:
+    """A car out of service from start to end (run config only, never the contract)."""
+
+    car_idx: int
+    start_ms: int
+    end_ms: int
 
 
 @dataclass
@@ -69,6 +83,8 @@ class Car:
     closed_at_ms: int = 0
     stop_count: int = 0  # passengers handled at the current stop (for the honest estimate)
     gen: int = 0  # invalidates scheduled events after a retarget or a longer dwell
+    out_until_ms: int = -1  # end of the current outage, -1 when in service
+    evacuating: bool = False  # outage started; riders still to be let out (ADR-0010)
     planner: corelib.CarPlanner | None = None
     queue: list[int] = field(default_factory=list)
     waiting: list[Passenger] = field(default_factory=list)
@@ -79,8 +95,21 @@ class Car:
         s = self.spec
         return max(s.board_min_ms, round_half_up_ms(s.board_mean_s + s.board_std_s * p.z))
 
-    def snapshot(self, mode: int | None = None) -> CarSnapshot:
-        """What an allocator may know: positions, plans and mean-based estimates only."""
+    @property
+    def out_of_service(self) -> bool:
+        return self.out_until_ms >= 0
+
+    def snapshot(self, mode: int | None = None, public: bool = False) -> CarSnapshot:
+        """What an allocator may know: positions, plans and mean-based estimates only.
+
+        `public` snapshots show an out-of-service car as OUT (resuming at its outage end).
+        """
+        if public and self.out_of_service:
+            return CarSnapshot(
+                MODE_OUT, self.floor, 0, self.out_until_ms, self.floor, 0,
+                [[p.request.src, p.request.dst] for p in self.waiting],
+                [p.request.dst for p in self.onboard],
+            )  # fmt: skip
         mode = self.mode if mode is None else mode
         t_ms, target, aux = 0, self.floor, 0
         if mode == MODE_MOVING:
@@ -115,6 +144,7 @@ class RunResult:
     bounces: int
     retries: int
     passengers: int
+    evacuations: int = 0
 
 
 def build_cars(config: SimulationConfig, passenger_kg: float = 75.0) -> list[CarStatic]:
@@ -147,6 +177,7 @@ class Simulator:
         allocator: Allocator,
         passenger_kg: float = 75.0,
         limits: Limits | None = None,
+        outages: Sequence[Outage] = (),
     ) -> None:
         self.config = config
         self.allocator = allocator
@@ -168,6 +199,8 @@ class Simulator:
         self._stops = 0
         self._delivered = 0
         self._bounces = 0
+        self._evacuations = 0
+        self._outages = list(outages)
 
     # --- events -----------------------------------------------------------------------------
 
@@ -187,6 +220,9 @@ class Simulator:
         draws = boarding_draws(self.config.seed, len(requests))
         for i, r in enumerate(requests):
             self._call(Passenger(r, i, draws[i]), r.time_ms)
+        for k, o in enumerate(self._outages):
+            self._push(o.start_ms, PHASE_OUTAGE_START, o.car_idx, EV_OUTAGE_START, k)
+            self._push(o.end_ms, PHASE_OUTAGE_END, o.car_idx, EV_OUTAGE_END, k)
         last_call = max((r.time_ms for r in requests), default=0)
         events, t, same_t, reason = 0, 0, 0, "all_delivered"
         try:
@@ -203,6 +239,14 @@ class Simulator:
                     self._on_call(self._calls[order], t)
                     continue
                 car = self.cars[order]
+                if kind == EV_OUTAGE_START:
+                    events += 1
+                    self._on_outage_start(car, self._outages[gen], t)
+                    continue
+                if kind == EV_OUTAGE_END:
+                    events += 1
+                    self._on_outage_end(car, t)
+                    continue
                 if gen != car.gen:
                     continue  # cancelled by a retarget or a longer dwell
                 events += 1
@@ -234,6 +278,7 @@ class Simulator:
             bounces=self._bounces,
             retries=len(self._calls) - len(requests),
             passengers=len(requests),
+            evacuations=self._evacuations,
         )
 
     # --- planning ---------------------------------------------------------------------------
@@ -248,6 +293,14 @@ class Simulator:
 
     def _go(self, car: Car, t: int) -> None:
         """Doors closed at car.floor: reopen here, depart, or go idle, as the plan says."""
+        if car.evacuating:
+            if car.onboard:
+                self._open(car, t + car.spec.door_open_ms)  # reopen to let riders out
+            else:
+                self._enter_out(car, t)
+            return
+        if car.mode == MODE_OUT:
+            return
         plan = self._plan(car, car.snapshot(MODE_IDLE), t)
         if not plan["stops"]:
             car.mode, car.direction = MODE_IDLE, 0
@@ -270,7 +323,7 @@ class Simulator:
 
     def _on_call(self, p: Passenger, t: int) -> None:
         req = p.request
-        decision = self.allocator.allocate(req, [c.snapshot() for c in self.cars], t)
+        decision = self.allocator.allocate(req, [c.snapshot(public=True) for c in self.cars], t)
         car = self.cars[decision.car_idx]
         if not car.static.serves_both(req.src, req.dst):
             raise RuntimeError(f"{self.allocator.name} chose {car.spec.id} for {req}")
@@ -288,6 +341,8 @@ class Simulator:
             }
         )
         car.waiting.append(p)
+        if car.out_of_service:
+            return  # ADR-0010 fallback: served after the outage
         if car.mode == MODE_IDLE:
             self._go(car, t)
         elif car.mode == MODE_MOVING:
@@ -328,6 +383,12 @@ class Simulator:
             self._delivered += 1
             car.stop_count += 1
             dwell += car.board_ms(p)
+        if car.evacuating:
+            dwell += self._evacuate(car, t)
+            car.dwell_end_ms = t + dwell
+            self._car_event(car, t, "doors_opened")
+            self._schedule(car, car.dwell_end_ms, EV_DWELL_DONE)
+            return
         plan = self._plan(car, car.snapshot(), t)
         first = plan["stops"][0] if plan["stops"] else None
         n_on = len(car.onboard)
@@ -351,25 +412,71 @@ class Simulator:
 
     def _bounce(self, car: Car, p: Passenger, t: int) -> None:
         """The car arrived full: the passenger calls again with a new id (ADR-0008)."""
+        self._bounces += 1
+        self._retry(car, p, t, car.floor, "full")
+
+    def _retry(self, car: Car, p: Passenger, t: int, src: int, reason: str) -> None:
         p.retries += 1
         if p.retries > self.limits.max_retries_per_passenger:
             raise GuardError("retry_limit")
         original = p.request.request_id.split("-retry")[0]
-        new = Request(retry_id(original, p.retries), t, car.floor, p.request.dst)
-        self._bounces += 1
+        new = Request(retry_id(original, p.retries), t, src, p.request.dst)
         self._trace.append(
             {
                 "type": "bounce",
                 "t_ms": t,
                 "request_id": p.request.request_id,
                 "elevator_id": car.spec.id,
-                "floor": car.floor,
-                "reason": "full",
+                "floor": src,
+                "reason": reason,
                 "retry_request_id": new.request_id,
             }
         )
         p.request = new
         self._call(p, t)
+
+    # --- outages (ADR-0010) -----------------------------------------------------------------
+
+    def _on_outage_start(self, car: Car, outage: Outage, t: int) -> None:
+        car.out_until_ms = outage.end_ms
+        self._car_event(car, t, "out_of_service")
+        for p in list(car.waiting):
+            car.waiting.remove(p)
+            self._retry(car, p, t, p.request.src, "outage_waiting")
+        if car.mode == MODE_IDLE:
+            self._enter_out(car, t)
+            return
+        car.evacuating = True
+        if car.mode == MODE_OPEN and t >= car.aux_ms:
+            car.dwell_end_ms = max(car.dwell_end_ms, t) + self._evacuate(car, t)
+            self._schedule(car, car.dwell_end_ms, EV_DWELL_DONE)
+        # MOVING: finish the committed segment, then evacuate at the doors-open event.
+        # CLOSING: _go reopens to evacuate once the doors are closed.
+
+    def _evacuate(self, car: Car, t: int) -> int:
+        """Riders get out here and call again from this floor; returns the time it takes."""
+        dwell = 0
+        for p in list(car.onboard):
+            car.onboard.remove(p)
+            self._evacuations += 1
+            dwell += car.board_ms(p)
+            self._retry(car, p, t, car.floor, "outage_evacuated")
+        return dwell
+
+    def _enter_out(self, car: Car, t: int) -> None:
+        car.evacuating = False
+        if not car.out_of_service:  # the outage already ended during the evacuation
+            self._go(car, t)
+            return
+        car.mode, car.direction = MODE_OUT, 0
+        car.gen += 1
+
+    def _on_outage_end(self, car: Car, t: int) -> None:
+        car.out_until_ms = -1
+        self._car_event(car, t, "in_service")
+        if car.mode == MODE_OUT:
+            car.mode = MODE_IDLE
+            self._go(car, t)
 
     # --- records ----------------------------------------------------------------------------
 
