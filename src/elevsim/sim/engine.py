@@ -283,8 +283,8 @@ class Simulator:
                 "strategy": self.allocator.name,
                 "source": decision.source,
                 "chosen": car.spec.id,
-                "capacity_relaxed": False,
-                "candidates": [],
+                "capacity_relaxed": decision.capacity_relaxed,
+                "candidates": decision.candidates,
             }
         )
         car.waiting.append(p)

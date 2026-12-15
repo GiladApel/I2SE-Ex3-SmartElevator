@@ -15,7 +15,7 @@ from tests.reference.strategies import allocate
 
 VECTORS = REPO / "tests" / "parity" / "vectors"
 SETS = {"hand_4x2": ("hand_4x2.json", 60), "example": ("example.config.json", 200)}
-STRATEGIES = ["nearest_car"]
+STRATEGIES = ["nearest_car", "marginal_cost", "look_eta"]
 
 
 def reference_answer(configure: dict[str, Any], msg: dict[str, Any]) -> dict[str, Any]:
@@ -35,8 +35,8 @@ def reference_answer(configure: dict[str, Any], msg: dict[str, Any]) -> dict[str
     ]
     snaps = [snapshot_from_list(a) for a in msg["cars"]]
     req = msg["request"]
-    idx, costs = allocate(msg["strategy"], cars, snaps, req["src"], req["dst"], msg["now_ms"])
-    return {"elevator_id": cars[idx].eid, "costs_ms": costs}
+    d = allocate(msg["strategy"], cars, snaps, req["src"], req["dst"], msg["now_ms"])
+    return {"elevator_id": cars[d.car_idx].eid, "costs_ms": d.costs}
 
 
 def build(name: str, strategy: str) -> dict[str, Any]:

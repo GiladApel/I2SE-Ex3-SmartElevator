@@ -20,7 +20,7 @@ from tests.parity.capture import allocate_msgs, configure_msg
 def _validator() -> Draft202012Validator:
     schemas = {
         name: json.loads((REPO / "schemas" / name).read_text("utf-8"))
-        for name in ("protocol.schema.json", "elevator-contract.schema.json")
+        for name in ("protocol.schema.json", "elevator-contract.schema.json", "trace.schema.json")
     }
     registry: Registry[Any] = Registry().with_resources(
         (n, Resource.from_contents(s)) for n, s in schemas.items()
