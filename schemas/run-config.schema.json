@@ -8,9 +8,7 @@
     "name": { "type": "string", "minLength": 1 },
     "contract_config": { "type": "string", "minLength": 1 },
     "requests": { "type": "string", "minLength": 1 },
-    "strategy": {
-      "enum": ["marginal_cost", "selfish", "no_capacity_filter", "look_eta", "nearest_car", "round_robin"]
-    },
+    "strategy": { "$ref": "#/$defs/Strategy" },
     "passenger_kg": { "type": "number", "exclusiveMinimum": 0, "default": 75 },
     "outages": {
       "type": "array",
@@ -23,6 +21,9 @@
   "required": ["run_config_version", "name", "contract_config", "requests", "strategy"],
   "additionalProperties": false,
   "$defs": {
+    "Strategy": {
+      "enum": ["marginal_cost", "selfish", "no_capacity_filter", "look_eta", "nearest_car", "round_robin"]
+    },
     "Outage": {
       "type": "object",
       "properties": {
@@ -56,6 +57,43 @@
         "drain_horizon_s": { "type": "number", "exclusiveMinimum": 0, "default": 7200 },
         "max_events_same_time": { "type": "integer", "minimum": 1, "default": 100000 }
       },
+      "additionalProperties": false
+    },
+    "Experiment": {
+      "type": "object",
+      "properties": {
+        "experiment_version": { "const": 1 },
+        "name": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+$" },
+        "building": { "type": "string", "minLength": 1 },
+        "profiles": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "loads": {
+          "type": "array",
+          "items": { "type": "number", "exclusiveMinimum": 0 },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "replicates": { "type": "integer", "minimum": 1 },
+        "strategies": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/Strategy" },
+          "minItems": 2,
+          "uniqueItems": true
+        },
+        "proposed": { "$ref": "#/$defs/Strategy" },
+        "duration_s": { "type": "number", "exclusiveMinimum": 0 },
+        "passenger_kg": { "type": "number", "exclusiveMinimum": 0, "default": 75 },
+        "outages": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/Outage" }
+        },
+        "limits": { "$ref": "#/$defs/Limits" }
+      },
+      "required": ["experiment_version", "name", "building", "profiles", "loads", "replicates", "strategies", "proposed"],
       "additionalProperties": false
     },
     "TrafficProfile": {

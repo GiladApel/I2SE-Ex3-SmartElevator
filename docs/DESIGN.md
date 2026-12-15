@@ -302,13 +302,13 @@ classDiagram
 | `elevsim.corelib` | `load() -> CoreLib`; `CoreLib.session() -> Session` (`.handle_text`, protocol); `CoreLib.car_planner(car) -> CarPlanner` (`.plan(snap, now_ms, extra) -> dict`, typed C ABI); `.core_hash() -> str` | ctypes wrapper; the only door from Python to the core; refuses a stale library |
 | `elevsim.contract` | `load_config(path) -> BuildingConfig`, `validate_config(obj) -> list[str]`, `read_requests(path, config) -> list[Request]`, `write_requests(path, reqs)`, `write_output(path, rows)`, `parse_ms(text) -> int`, `format_ms(ms) -> str` | Schema + contract §13 rules; strict CSV |
 | `elevsim.motion` | `build_tables(spec) -> (travel_ms, brake_ms)`, `effective_capacity(spec, passenger_kg) -> int` | Only place with motion floats |
-| `elevsim.gen` | `generate(config, profile, k) -> list[Request]` | Poisson; servable pairs only |
+| `elevsim.traffic` | `load_profile(path) -> TrafficProfile`, `generate(config, profile, k) -> list[Request]` | Poisson; servable pairs only (`elevsim.gen`: uniform) |
 | `elevsim.sim.engine` | `Simulator(config, run, allocator).run(requests) -> RunResult` | Single-threaded |
 | `elevsim.alloc` | `LocalAllocator(strategy, cars)`, `RoundRobin(cars)`, `RemoteAllocator(transport, local, link_cfg)` | One `allocate` signature |
 | `elevsim.transport` | `LoopbackTransport()`, `TcpTransport(host, port)`, `SerialTransport(port, baud)`, `SubprocessTransport(argv)`, `serve_mock(port)` | All implement `call` / `close` |
 | `elevsim.check` | `check_run(config, requests, rows) -> list[Violation]` | Runs at the end of every CLI run |
 | `elevsim.metrics` | `passenger_metrics(requests, rows) -> list[PassengerTime]`, `summarize(...) -> dict` | Chains via the retry id scheme |
-| `elevsim.experiments` | `run_paired(exp_cfg) -> Table`, `ablation(...)`, `capacity_search(...)` (Phase 3) | Process pool |
+| `elevsim.experiments` | `load_experiment(path)`, `run_cells(exp, cells, jobs) -> list[CellRun]`, `compare(exp, runs) -> dict`; `stats.sign_test`, `stats.tally`; `capacity_search(...)` (Phase 3) | Process pool |
 | `elevsim.report` | `build_all(results_dir) -> None` | Charts, tables, README sections, deliverables map |
 | `elevsim.cli` | `main(argv) -> int` | Commands in §7 |
 
@@ -368,12 +368,12 @@ sequenceDiagram
 | Command | Purpose |
 |---|---|
 | `elevsim validate CONFIG [--requests F] [--output F]` | Schema + contract §13 rules; CSV format |
-| `elevsim generate --config C --traffic P [--k K] --out F` | Request file from contract JSON + traffic profile |
+| `elevsim generate --config C --traffic P [--load L] [--k K] --out F` | Request file from contract JSON + traffic profile |
 | `elevsim simulate --run RUNCFG` or `--config C --requests F --strategy S [--remote URI] --out DIR` | Run; writes `output.csv`, `trace.jsonl`, `summary.json`; **runs the checker** |
 | `elevsim check --config C --requests F --output F` | Invariant checker alone |
 | `elevsim metrics DIR` | Metrics from a run directory |
 | `elevsim explain DIR REQUEST_ID` | Decision trace for one passenger |
-| `elevsim compare --experiment E` | Paired runs, win counts, ablation |
+| `elevsim compare --experiment E [--jobs J] [--out DIR]` | Paired runs, win counts, sign test, ablation; exits 1 on a checker violation |
 | `elevsim parity --requests F --targets reference,local,host,mock,serial:COM5,tcp:HOST` | Equivalence report |
 | `elevsim board serve-mock [--port 4242]` / `elevsim board ping URI` | Mock board / link check |
 | `elevsim capacity --experiment E` | Phase 3 capacity search |
@@ -389,6 +389,8 @@ These formats are ours, never the contract's. Every schema sets `additionalPrope
 |---|---|---|
 | Run config (`configs/runs/*.json`) | [`run-config.schema.json`](../schemas/run-config.schema.json) | Contract config path, requests path, strategy, `passenger_kg`, outages, remote link, limits, output dir |
 | Traffic profile (`configs/traffic/*.json`) | `run-config.schema.json#/$defs/TrafficProfile` | Shares incoming/outgoing/inter-floor, rate, duration |
+| Experiment (`configs/experiments/*.json`) | `run-config.schema.json#/$defs/Experiment` | Building, profiles, loads, replicates, strategies, proposed, duration, outages, limits |
+| Experiment results (`results/experiments/<name>/`) | `summary.schema.json#/$defs/Comparison` | `cells.csv` (one row per cell × strategy) and `comparison.json` (win counts, sign tests) |
 | Trace (`trace.jsonl`) | [`trace.schema.json`](../schemas/trace.schema.json) | One record per line: `run_header`, `car_event` (with contract `ElevatorState`), `decision`, `bounce`, `link`, `run_end` |
 | Summary (`summary.json`) | [`summary.schema.json`](../schemas/summary.schema.json) | Metrics, counts, check result, parity, `env` (excluded from determinism) |
 | Protocol | [`protocol.schema.json`](../schemas/protocol.schema.json) | §3 |

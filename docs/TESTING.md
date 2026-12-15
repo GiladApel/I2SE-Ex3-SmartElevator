@@ -9,11 +9,12 @@ Rule: **every change comes with tests, written first (TDD).** No module is merge
 | Unit | `tests/unit/` | One module at a time: contract I/O and §13 rules, ms parse/format, motion tables, route phases, strategies, protocol handler, checker rules, metrics | every push |
 | Property | `tests/property/` | Hypothesis-generated buildings, cars and requests; invariants in §2 | every push |
 | Golden | `tests/golden/` | Byte-exact `output.csv` for the contract example (std = 0), the hand-solved scenario ([ALGORITHM §6](ALGORITHM.md#6-hand-solved-scenario-golden-test-testsgoldenhand_4x2)) and one scenario per baseline | every push, both OS |
-| Integration | `tests/integration/` | Simulator + `RemoteAllocator` through `LoopbackTransport` and the mock board (TCP on localhost); fault injection: timeouts, disconnects, invalid answers | every push |
+| Integration | `tests/integration/` | Simulator + `RemoteAllocator` through `LoopbackTransport` and the mock board (TCP on localhost); fault injection: timeouts, disconnects, invalid answers; paired experiments (same file per cell, results independent of the process pool) | every push |
 | End-to-end | `tests/e2e/` | CLI: `generate → simulate → check → metrics`; exit codes; the checker runs inside `simulate` | every push |
 | C++ unit | `core/tests/` (doctest, CTest) | Codec, route phases, strategies, protocol errors; ASan/UBSan on Linux | every push |
 | Differential + parity | `tests/parity/`, `tests/reference/` | Golden vectors from the Python reference must match the C++ core via ctypes and via `elevcore_host`; hypothesis feeds random snapshots to both | every push (`core.yml`) |
 | Architecture | `tests/arch/` | Dependency direction (Python reaches the core only via `corelib`); C++ core source lint (no `float`/`double`/`long`, no unordered iteration); contract frozen (schema == contract block, pinned sha256) | every push |
+| Performance | `tests/perf/` | NFR-02 (10,000 requests, 30 floors, 8 cars) every push; NFR-03 (1,000 paired runs × 500 requests in a process pool) opt-in with `-m slow` | every push / manual |
 | Hardware | `tests/hardware/` (`-m hardware`) | Parity on the real board over USB and WiFi; round-trip timing | manual, when the board is present |
 | Mutation | `mutmut` on `src/elevcore` | Score published in §6 | manual + weekly CI (Linux) |
 | GUI | `gui/tests/*.test.js` (`node --test`) | CSV parsing, position interpolation | every push |

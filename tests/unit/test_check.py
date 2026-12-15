@@ -115,3 +115,16 @@ def test_evacuation_chain_is_accepted(hand_config: SimulationConfig) -> None:
     assert check_run(hand_config, reqs, rows) == []
     broken = [*rows[:2], replace(rows[2], request_id="R1-retry2"), *rows[3:]]
     assert check_run(hand_config, reqs, broken)  # a gap in the chain
+
+
+def test_guarded_run_may_stop_before_later_calls(hand_config: SimulationConfig) -> None:
+    """A guard that ends the run at 7 s leaves R1 unfinished and R3 (10 s) never called."""
+    reqs = [*REQS, Request("R3", 10000, 0, 1)]
+    rows = good_rows()[:4]
+    assert check_run(hand_config, reqs, rows, allow_incomplete=True) == []
+    assert [v.rule for v in check_run(hand_config, reqs, rows)] == ["triple"] * 3
+
+
+def test_guarded_run_may_not_skip_an_earlier_call(hand_config: SimulationConfig) -> None:
+    rows = [r for r in good_rows() if r.request_id != "R1"]
+    assert [v.rule for v in check_run(hand_config, REQS, rows, allow_incomplete=True)] == ["triple"]

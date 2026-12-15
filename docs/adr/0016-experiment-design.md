@@ -11,11 +11,23 @@ Averages alone hide variance. The evaluation must show where the gain comes from
   - Profiles: up-peak, down-peak, lunch, inter-floor.
   - Loads: 50, 100, 150 and 200% of the profile's nominal rate.
 - **Win counts:** a method wins a cell when its mean total time is lower. We report "won X of N", the ties, and a two-sided sign-test p-value computed with `math.comb`.
+  - The same count is reported for p95 total time, overall, per profile and per load.
+  - A run that ends on a guard (`drained: false`) has metrics over the passengers it delivered only, so they are not comparable. It loses to any drained run, and two undrained runs tie.
+  - Averages in the report use only the cells where every method drained.
 - **Metrics:** mean, p95 and max of total, wait and ride time; stops; retries; bounces; fallbacks.
 - **Ablations:** `selfish` (no delay-to-others term) and `no_capacity_filter`, run on the same cells.
-- **Failure scenarios** are added as extra cells: a 10-minute outage of one car, and the 200% overload level.
+- **Failure scenarios** are added as extra cells: a 10-minute outage of one car (`configs/experiments/outage.json`), and the 200% overload level.
+- **Configuration:** `run-config.schema.json#/$defs/Experiment`; `elevsim compare --experiment E` writes `cells.csv` and `comparison.json` (`summary.schema.json#/$defs/Comparison`) to `results/experiments/<name>/`.
 - **Runtime:** runs go in parallel processes. Each run stays single-threaded and deterministic.
 - **Phase 3:** the same engine drives the capacity search (ADR-0017, to be written).
+
+## Results (2026-12-15, `phase1` and `outage`)
+- `phase1` (80 cells, 21 floors, 6 cars): `marginal_cost` won 79 of 80 against `look_eta` and `selfish`, and 80 of 80 against `nearest_car` and `round_robin`, on mean total time. It won 80 of 80 against all four on p95.
+  - Its only loss on the mean: inter-floor at 100%, k = 4, by about 1.5 s. It still won p95 there.
+  - It is the only non-ablation method that drained every cell.
+- Ablation `no_capacity_filter`: 61 of 80 cells are identical, because the filter is never active below 150% load. At 200% load the filter loses 10 of 10 cells in down-peak and up-peak (p = 0.002). In down-peak this comes with about twice as many bounces. This is an open issue in the core's capacity filter.
+- `outage`: `marginal_cost` won 10 of 10 against every baseline; the capacity-filter ablation is a draw.
+- NFR-03: 1,000 runs × 502 requests in 38.8 s with 16 worker processes (`pytest -m slow tests/perf`).
 
 ## Consequences
 - Claims in the README take the form "won 74 of 80", generated from the result files.

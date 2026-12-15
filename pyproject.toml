@@ -46,10 +46,10 @@ mypy_path = "src"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
-addopts = "-q -m 'not hardware' --import-mode=importlib"
+addopts = "-q -m 'not hardware and not slow' --import-mode=importlib"
 markers = [
     "hardware: needs a real ESP32 board (skipped by default)",
-    "slow: long-running test",
+    "slow: long-running benchmark (opt-in: pytest -m slow)",
 ]
 
 [tool.coverage.run]

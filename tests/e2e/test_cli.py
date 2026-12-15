@@ -82,3 +82,19 @@ def test_bad_inputs_exit_2(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
     assert main(["validate", str(bad)]) == EXIT_BAD_INPUT
     assert "error: schema" in capsys.readouterr().err
     assert main(["validate", str(tmp_path / "missing.json")]) == EXIT_BAD_INPUT
+
+
+def test_generate_from_a_traffic_profile(tmp_path: Path) -> None:
+    office = str(BUILDINGS / "office_21f_6c.json")
+    lunch = str(REPO / "configs" / "traffic" / "lunch.json")
+    outs = []
+    for load, name in (("1", "a.csv"), ("1", "b.csv"), ("2", "c.csv")):
+        out = tmp_path / name
+        argv = ["generate", "--config", office, "--traffic", lunch, "--load", load]
+        assert main([*argv, "--duration", "300", "--out", str(out)]) == EXIT_OK
+        outs.append(out.read_text("utf-8").splitlines())
+    a, b, c = outs
+    assert a == b
+    assert a[0] == "request_id,time_s,src,dst"
+    assert 1.5 * len(a) < len(c) < 2.5 * len(a)
+    assert all(float(row.split(",")[1]) <= 300 for row in c[1:])

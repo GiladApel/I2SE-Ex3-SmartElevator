@@ -7,6 +7,24 @@ Destination-dispatch elevator allocation. The project has three parts:
 
 Plan and decisions: `docs/PLAN.md`, `docs/ROADMAP.md`, `docs/adr/` (core: ADR-0003).
 
+## Resume here (status 2026-12-15)
+- **Done:** Step 0 and Step 1 docs (PR #1), C1–C7 (PRs #2–#9). Option B: the core is in C++ (ADR-0003).
+- **Next:** C8 (transports, mock board, remote allocator, parity report), C9, C10, C11, then tag `v0.1.0` (target Dec 24).
+- **Local toolchain (Windows, user scope):**
+  - llvm-mingw clang 23 at `%LOCALAPPDATA%\Microsoft\WinGet\Packages\MartinStorsjo.LLVM-MinGW.UCRT_Microsoft.Winget.Source_8wekyb3d8bbwe\llvm-mingw-20261202-ucrt-x86_64\bin`. It is on the user PATH for new shells; in Git Bash prepend it and `.venv/Scripts`, and set `CXX=clang++`.
+  - CMake, Ninja, PlatformIO, clang-format 19.1.7 and gcovr are in `.venv`.
+- **Build before testing:** `cmake --preset default && cmake --build --preset default && ctest --preset default`.
+  - `corelib` refuses a stale library (core hash) or a mismatched ABI (currently v4).
+  - After engine changes, regenerate the golden vectors: `python -m tests.parity.golden`.
+- **Leftovers:**
+  - The unmerged local branch `feat/c02-micropython-parity` (Option A spike) and the ignored `.micropython/` binary. Ask before deleting.
+  - The OneDrive `CONTRACT.md` must never be deleted.
+- **Settled (C7):** `phase1` paired runs show that `marginal_cost` wins on the mean as well (79 of 80 against `look_eta`/`selfish`). The earlier single-file result was noise.
+- **Open issue (core capacity filter):**
+  - At 200% load, `marginal_cost` loses 10 of 10 down-peak and up-peak cells to the `no_capacity_filter` ablation.
+  - In down-peak this comes with about 2× as many bounces.
+  - Investigate before C13, and report it honestly (ADR-0016 → Results).
+
 ## Commands
 Commands that don't exist yet are added by the card noted in brackets.
 
@@ -29,8 +47,11 @@ node --test gui/tests                                   # (C10)
 
 # run
 elevsim generate --config configs/buildings/example.config.json --n 200 --out data/requests/x.csv
+elevsim generate --config configs/buildings/office_21f_6c.json --traffic configs/traffic/up_peak.json --load 1.5 --out data/requests/u.csv
 elevsim simulate --config C --requests R --out results/runs/x   # always ends with the invariant checker
 elevsim check --config C --requests R --output O
+elevsim compare --experiment configs/experiments/phase1.json   # paired cells, process pool -> results/experiments/
+pytest -m slow tests/perf                               # NFR-03 benchmark (opt-in)
 elevsim parity --requests R --targets reference,local,host,mock   # (C8)
 elevsim report                                          # regenerates README/docs generated sections (C11)
 
@@ -56,7 +77,7 @@ scripts/flash.bat COM5      # or scripts/flash.sh /dev/ttyUSB0  (pio run -t uplo
 - Use the integer-ms clock. CSV times are written from ints (`s.mmm`) with `\n` line endings.
 - Randomness only through the defined streams:
   - boarding: `Random(seed)`, one `gauss` per original request in file order;
-  - generator: `Random(f"gen:{seed}:{profile}:{k}")`.
+  - generator: `Random(f"gen:{seed}:{profile}:{load_factor}:{k}")`.
 - No wall clock in core or sim. Wall time goes only to `summary.json` → `env`.
 - Tie-breaks follow ADR-0005 and ADR-0009. Never rely on hash or set order.
 - A remote call pauses the simulated clock. Link latency must never change results.

@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import platform
 import sys
 import time
 from collections.abc import Sequence
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -23,11 +25,20 @@ from elevsim.contract import (
     write_output,
     write_requests,
 )
+from elevsim.experiments.paired import (
+    cells,
+    compare,
+    format_report,
+    load_experiment,
+    run_cells,
+    write_results,
+)
 from elevsim.gen import generate_uniform
 from elevsim.metrics import passenger_times, summarize
 from elevsim.provenance import core_hash, sha256_file
 from elevsim.runconfig import load_run_config, resolve_outages
 from elevsim.sim.engine import Limits, Simulator, build_cars
+from elevsim.traffic import generate, load_profile
 
 EXIT_OK = 0
 EXIT_CHECK_FAILED = 1
@@ -48,7 +59,13 @@ def _cmd_validate(args: argparse.Namespace) -> int:
 
 def _cmd_generate(args: argparse.Namespace) -> int:
     config = load_config(args.config)
-    reqs = generate_uniform(config, args.n, args.duration, args.k)
+    if args.traffic is None:
+        reqs = generate_uniform(config, args.n, args.duration or 600, args.k)
+    else:
+        profile = load_profile(args.traffic).scaled(args.load)
+        if args.duration is not None:
+            profile = replace(profile, duration_s=args.duration)
+        reqs = generate(config, profile, args.k)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     write_requests(args.out, reqs)
     print(f"wrote {len(reqs)} requests to {args.out}")
@@ -171,6 +188,25 @@ def _write_trace(
     path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 
 
+def _cmd_compare(args: argparse.Namespace) -> int:
+    started = time.perf_counter()
+    exp = load_experiment(args.experiment)
+    jobs = args.jobs or os.cpu_count() or 1
+    runs = run_cells(exp, cells(exp), jobs)
+    comparison = compare(exp, runs)
+    comparison["env"] = {
+        "wall_time_s": round(time.perf_counter() - started, 3),
+        "jobs": jobs,
+        "python": platform.python_version(),
+        "platform": platform.platform(),
+    }
+    out_dir: Path = args.out or Path("results") / "experiments" / exp.name
+    write_results(out_dir, runs, comparison)
+    print(format_report(comparison))
+    print(f"{comparison['env']['wall_time_s']:.1f} s with {jobs} jobs -> {out_dir}")
+    return EXIT_CHECK_FAILED if comparison["check_violations"] else EXIT_OK
+
+
 def _cmd_check(args: argparse.Namespace) -> int:
     config = load_config(args.config)
     reqs = read_requests(args.requests, config)
@@ -205,8 +241,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     g = sub.add_parser("generate", help="generate requests.csv from a contract config")
     g.add_argument("--config", type=Path, required=True)
-    g.add_argument("--n", type=int, default=50, help="number of requests")
-    g.add_argument("--duration", type=int, default=600, help="arrival window in seconds")
+    g.add_argument("--traffic", type=Path, help="traffic profile (Poisson); default: uniform")
+    g.add_argument("--load", type=float, default=1.0, help="load factor for --traffic")
+    g.add_argument("--n", type=int, default=50, help="number of requests (uniform only)")
+    g.add_argument("--duration", type=int, help="arrival window in seconds")
     g.add_argument("--k", type=int, default=0, help="replicate index")
     g.add_argument("--out", type=Path, required=True)
     g.set_defaults(func=_cmd_generate)
@@ -220,6 +258,12 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--name")
     s.add_argument("--out", type=Path)
     s.set_defaults(func=_cmd_simulate)
+
+    e = sub.add_parser("compare", help="paired runs of an experiment: win counts, sign test")
+    e.add_argument("--experiment", type=Path, required=True)
+    e.add_argument("--jobs", type=int, help="worker processes (default: CPU count)")
+    e.add_argument("--out", type=Path, help="default: results/experiments/<name>")
+    e.set_defaults(func=_cmd_compare)
 
     for name, func, helptext in (
         ("check", _cmd_check, "run the invariant checker on an output.csv"),

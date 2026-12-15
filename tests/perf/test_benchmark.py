@@ -4,12 +4,18 @@
 from __future__ import annotations
 
 import json
+import os
 import time
+from pathlib import Path
+
+import pytest
 
 from elevsim.alloc import make_allocator
 from elevsim.contract import parse_config
+from elevsim.experiments.paired import cells, load_experiment, run_cells
 from elevsim.gen import generate_uniform
 from elevsim.sim.engine import Simulator, build_cars
+from tests.helpers import BUILDINGS
 
 CI_BOUND_S = 20.0
 
@@ -35,3 +41,30 @@ def test_ten_thousand_requests_thirty_floors_eight_cars() -> None:
     print(f"NFR-02: {elapsed:.2f} s for 10,000 requests")
     assert result.drained
     assert elapsed < CI_BOUND_S
+
+
+@pytest.mark.slow
+def test_thousand_paired_runs_of_five_hundred_requests(tmp_path: Path) -> None:
+    """NFR-03: 1,000 paired runs x ~500 requests < 60 s with a process pool (200 cells x 5
+    strategies). Opt-in: `pytest -m slow tests/perf`."""
+    profile = {
+        "profile": "lunch", "duration_s": 1500, "rate_per_min": 20,
+        "shares": {"incoming": 0.4, "outgoing": 0.4, "inter_floor": 0.2},
+    }  # fmt: skip
+    (tmp_path / "p.json").write_text(json.dumps(profile), encoding="utf-8")
+    experiment = {
+        "experiment_version": 1, "name": "nfr03", "building": str(BUILDINGS / "office_21f_6c.json"),
+        "profiles": [str(tmp_path / "p.json")], "loads": [1.0], "replicates": 200,
+        "strategies": ["marginal_cost", "look_eta", "nearest_car", "selfish", "round_robin"],
+        "proposed": "marginal_cost",
+    }  # fmt: skip
+    (tmp_path / "e.json").write_text(json.dumps(experiment), encoding="utf-8")
+    exp = load_experiment(tmp_path / "e.json")
+    started = time.perf_counter()
+    runs = run_cells(exp, cells(exp), os.cpu_count() or 1)
+    elapsed = time.perf_counter() - started
+    mean_requests = sum(r.requests for r in runs) / len(runs)
+    print(f"NFR-03: {elapsed:.1f} s for {len(runs)} runs x {mean_requests:.0f} requests")
+    assert len(runs) == 1000
+    assert all(r.drained and r.violations == 0 for r in runs)
+    assert elapsed < 60
