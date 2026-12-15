@@ -143,3 +143,79 @@ test("the shipped demo run (a real trace) replays inside the building", () => {
   assert.deepEqual(L.waitingAt(L.passengerIntervals(rows), end + 1), {}); // everyone served
   assert.equal(delivered, 181);
 });
+
+test("passengerTimes follows elevsim.metrics: call to final dropoff, across a retry", () => {
+  const times = L.passengerTimes(L.parseCsv(CSV));
+  const byId = Object.fromEntries(times.map((p) => [p.id, p]));
+  assert.deepEqual(Object.keys(byId).sort(), ["R1", "R3"]); // R2 has no DROPOFF yet
+  assert.equal(byId.R1.total_ms, 8000);
+  assert.equal(byId.R1.wait_ms, 1000);
+  assert.equal(byId.R3.total_ms, 15000); // 5 s call -> 20 s dropoff, retry included
+  assert.equal(byId.R3.wait_ms, 7000);
+  assert.equal(byId.R3.car, "B");
+  const w = L.passengerIntervals(L.parseCsv(CSV)).find((x) => x.id === "R3-retry1");
+  assert.equal(w.base, "R3");
+  assert.equal(w.call, 5000); // the waiting colour counts from the original call
+  assert.equal(w.from, 9250);
+});
+
+test("nonStopMs is the mean trip alone, from the motion tables", () => {
+  const [car] = L.buildCars(HEADER, []);
+  const times = [{ src: 0, dst: 3, car: "A" }, { src: 2, dst: 1, car: "A" }];
+  assert.equal(L.nonStopMs(times, [car]), (4000 + 2000) / 2);
+});
+
+test("explainDecision names the closest car and what the chosen one saves", () => {
+  const cand = (id, pickup, own, delay, eligible = true) => ({
+    elevator_id: id, eligible, pickup_eta_ms: pickup, dropoff_eta_ms: 0,
+    own_time_ms: own, delay_others_ms: delay, cost_ms: own + delay,
+  });
+  const d = {
+    type: "decision", t_ms: 476967, request_id: "R149", chosen: "E3", capacity_relaxed: false,
+    candidates: [cand("E1", 0, 43700, 19700), cand("E2", 9000, 70000, 0, false), cand("E3", 3400, 46100, 1200), cand("E6", 25200, 57500, 0)],
+  };
+  const x = L.explainDecision(d);
+  assert.equal(x.chosen.id, "E3");
+  assert.equal(x.first.id, "E1");
+  assert.equal(x.saved_ms, 57500 - 47300);
+  assert.equal(x.tie, false);
+  assert.deepEqual(x.rows.map((r) => r.id), ["E3", "E6", "E1", "E2"]); // unavailable last
+  const tie = L.explainDecision({ ...d, chosen: "E1", candidates: [cand("E1", 0, 1000, 0), cand("E2", 0, 1000, 0)] });
+  assert.equal(tie.tie, true);
+  assert.equal(tie.saved_ms, 0);
+});
+
+test("callsPerBin, waitingSeries, outages and waitTone feed the timeline and the scene", () => {
+  const rows = L.parseCsv(CSV);
+  assert.deepEqual(L.callsPerBin(L.passengerTimes(rows), 20000, 10000), [2, 0]);
+  assert.deepEqual(L.waitingSeries(L.passengerIntervals(rows), 12000, 4000), [1, 1, 1, 0]);
+  const [car] = L.buildCars(HEADER, [ev(1000, "out_of_service"), ev(5000, "in_service"), ev(9000, "out_of_service")]);
+  assert.deepEqual(L.outages([car]), [{ car: "A", from: 1000, to: 5000 }, { car: "A", from: 9000, to: Infinity }]);
+  assert.deepEqual([0, 29999, 30000, 59999, 60000].map(L.waitTone), ["fresh", "fresh", "long", "long", "late"]);
+});
+
+test("the demo run's numbers match its summary.json to the millisecond", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const dir = path.join(__dirname, "..", "runs", "lunch-office");
+  const rows = L.parseCsv(fs.readFileSync(path.join(dir, "output.csv"), "utf-8"));
+  const trace = L.parseTrace(fs.readFileSync(path.join(dir, "trace.jsonl"), "utf-8"));
+  const compare = JSON.parse(fs.readFileSync(path.join(dir, "compare.json"), "utf-8"));
+  const ours = compare.runs.find((r) => r.strategy === trace.header.strategy);
+  const times = L.passengerTimes(rows);
+  assert.equal(times.length, ours.delivered);
+  assert.equal(Math.round(L.mean(times.map((p) => p.total_ms))) / 1000, ours.total_s.mean);
+  assert.equal(Math.round(L.mean(times.map((p) => p.wait_ms))) / 1000, ours.wait_s.mean);
+  const why = L.explainDecision(L.decisionIndex(trace.records).get("R149"));
+  assert.equal(why.chosen.id, "E3");
+  assert.equal(why.first.id, "E1");
+  for (const r of compare.runs) {
+    if (r.dir === "") continue;
+    const alt = path.join(dir, r.dir);
+    const t2 = L.parseTrace(fs.readFileSync(path.join(alt, "trace.jsonl"), "utf-8"));
+    const p2 = L.passengerTimes(L.parseCsv(fs.readFileSync(path.join(alt, "output.csv"), "utf-8")));
+    assert.equal(t2.header.strategy, r.strategy);
+    assert.equal(t2.header.requests_sha256, compare.requests_sha256);
+    assert.equal(Math.round(L.mean(p2.map((p) => p.total_ms))) / 1000, r.total_s.mean);
+  }
+});

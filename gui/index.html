@@ -1,49 +1,123 @@
 <!doctype html>
-<html lang="en">
+<html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Elevator replay</title>
+  <title>Liftwise · שיבוץ מעליות חכם</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Rubik:wght@400;500;700&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header>
-    <h1>Elevator replay</h1>
-    <p id="run-info">Drop <code>output.csv</code> and <code>trace.jsonl</code> of a run here, or
-      <label class="pick">choose files<input id="files" type="file" accept=".csv,.jsonl" multiple></label>.</p>
+  <header class="top">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20"><rect x="5" y="3" width="14" height="18" rx="3" fill="none" stroke="#071318" stroke-width="2"/><path d="M12 7l3 3H9zM12 17l-3-3h6z" fill="#071318"/></svg>
+      </span>
+      <b>Liftwise</b>
+      <small data-t="tagline"></small>
+    </div>
+    <nav id="methods" class="seg" aria-label="Method"></nav>
+    <div class="actions">
+      <button id="tour-btn" class="ghost" type="button" data-t="tour"></button>
+      <label class="ghost pick"><span data-t="load"></span><input id="files" type="file" accept=".csv,.jsonl" multiple></label>
+      <button id="lang" class="ghost lang" type="button"></button>
+    </div>
   </header>
 
-  <section id="controls" aria-label="Playback">
-    <button id="play" type="button" disabled>Play</button>
-    <label>Speed
-      <select id="speed">
-        <option value="1">1×</option>
-        <option value="2">2×</option>
-        <option value="5" selected>5×</option>
-        <option value="10">10×</option>
-        <option value="30">30×</option>
-        <option value="60">60×</option>
-      </select>
-    </label>
-    <input id="slider" type="range" min="0" max="0" step="100" value="0" disabled aria-label="Time">
-    <output id="clock">0.0 s</output>
+  <section id="metrics" class="metrics" aria-live="polite">
+    <article class="card metric hero" style="--i:0">
+      <h2><span data-t="hero"></span><button class="info" type="button" data-info="heroInfo">i</button></h2>
+      <div class="num"><b id="m-total">–</b><span class="unit" data-t="s"></span></div>
+      <p id="m-total-sub" class="sub"></p>
+    </article>
+    <article class="card metric" style="--i:1">
+      <h2><span data-t="wait"></span><button class="info" type="button" data-info="waitInfo">i</button></h2>
+      <div class="num"><b id="m-wait">–</b><span class="unit" data-t="s"></span></div>
+      <p id="m-wait-sub" class="sub"></p>
+    </article>
+    <article class="card metric warm" style="--i:2">
+      <h2><span data-t="waitingNow"></span><button class="info" type="button" data-info="waitingInfo">i</button></h2>
+      <div class="num"><b id="m-now">–</b></div>
+      <p id="m-now-sub" class="sub"></p>
+    </article>
+    <article class="card metric" style="--i:3">
+      <h2><span data-t="wins"></span><button class="info" type="button" data-info="winsInfo">i</button></h2>
+      <div class="num"><b id="m-wins">–</b></div>
+      <p id="m-wins-sub" class="sub"></p>
+    </article>
   </section>
 
-  <section id="stats" aria-live="polite"></section>
+  <main class="body">
+    <section class="card scene" style="--i:4" aria-labelledby="scene-title">
+      <div class="card-head">
+        <div>
+          <h2 id="scene-title" data-t="sceneTitle"></h2>
+          <p id="scene-sub" class="sub"></p>
+        </div>
+        <label class="toggle"><input id="layers" type="checkbox"><i></i><span data-t="layers"></span></label>
+      </div>
+      <div class="stage" id="stage">
+        <canvas id="view" aria-label="Building"></canvas>
+        <p id="message" role="status"></p>
+      </div>
+      <ul class="legend" id="legend"></ul>
+    </section>
 
-  <main>
-    <canvas id="view" aria-label="Shafts, cars, doors and load"></canvas>
-    <p id="message" role="status"></p>
+    <aside class="card side" style="--i:5">
+      <div class="tabs" role="tablist">
+        <button role="tab" data-tab="why" aria-selected="true" data-t="tabs.why"></button>
+        <button role="tab" data-tab="compare" aria-selected="false" data-t="tabs.compare"></button>
+        <button role="tab" data-tab="board" aria-selected="false" data-t="tabs.board"></button>
+      </div>
+      <div class="panes">
+        <div class="pane" id="pane-why" role="tabpanel"></div>
+        <div class="pane" id="pane-compare" role="tabpanel" hidden></div>
+        <div class="pane" id="pane-board" role="tabpanel" hidden></div>
+      </div>
+      <details class="log" open>
+        <summary data-t="logTitle"></summary>
+        <ol id="log"></ol>
+      </details>
+    </aside>
   </main>
 
-  <footer>
-    <span><i class="swatch moving"></i>moving</span>
-    <span><i class="swatch open"></i>doors open</span>
-    <span><i class="swatch idle"></i>idle</span>
-    <span><i class="swatch out"></i>out of service</span>
-    <span><i class="swatch waiting"></i>waiting callers</span>
+  <footer class="card timeline" style="--i:6">
+    <div class="transport">
+      <button id="play" class="play" type="button" disabled>
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path id="play-icon" d="M8 5v14l11-7z" fill="currentColor"/></svg>
+      </button>
+      <div class="seg small" id="speed" role="group"></div>
+      <output id="clock" class="mono" dir="ltr">00:00</output>
+    </div>
+    <div class="track" id="track">
+      <canvas id="chart" aria-hidden="true"></canvas>
+      <div class="handle" id="handle"><span id="handle-label" class="mono" dir="ltr">00:00</span></div>
+      <input id="slider" type="range" min="0" max="0" step="100" value="0" disabled aria-label="Time">
+    </div>
+    <ul class="legend chart-legend" id="chart-legend"></ul>
   </footer>
 
+  <div id="modal" class="modal" hidden>
+    <div class="modal-card card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="card-head"><h2 id="modal-title" data-t="cmpFull"></h2><button id="modal-close" class="ghost" type="button" data-t="close"></button></div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="tour" class="tour" hidden>
+    <div class="tour-card card" role="dialog" aria-live="polite">
+      <p class="step mono" id="tour-step"></p>
+      <h3 id="tour-title"></h3>
+      <p id="tour-text"></p>
+      <div class="tour-actions"><button id="tour-skip" class="ghost" type="button" data-t="skip"></button><button id="tour-next" class="primary" type="button"></button></div>
+    </div>
+  </div>
+
+  <div id="tip" class="tip" role="tooltip" hidden></div>
+
+  <script src="i18n.js"></script>
   <script src="lib.js"></script>
   <script src="viewer.js"></script>
 </body>
