@@ -1,0 +1,10 @@
+{
+  "profile": "lunch",
+  "duration_s": 3600,
+  "shares": {
+    "incoming": 0.4,
+    "outgoing": 0.4,
+    "inter_floor": 0.2
+  },
+  "rate_pct_occupants_per_5min": 9.0
+}

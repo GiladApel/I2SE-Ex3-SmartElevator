@@ -1,0 +1,27 @@
+{
+  "name": "phase1",
+  "building": "configs/buildings/office_21f_6c.json",
+  "profiles": [
+    "configs/traffic/up_peak.json",
+    "configs/traffic/down_peak.json",
+    "configs/traffic/lunch.json",
+    "configs/traffic/inter_floor.json"
+  ],
+  "loads": [
+    0.5,
+    1.0,
+    1.5,
+    2.0
+  ],
+  "seeds": 5,
+  "strategies": [
+    "marginal_cost",
+    "look_eta",
+    "nearest_car",
+    "round_robin",
+    "selfish",
+    "no_capacity_filter"
+  ],
+  "proposed": "marginal_cost",
+  "duration_s": 1800
+}

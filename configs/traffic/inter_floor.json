@@ -1,0 +1,10 @@
+{
+  "profile": "inter_floor",
+  "duration_s": 3600,
+  "shares": {
+    "incoming": 0.1,
+    "outgoing": 0.1,
+    "inter_floor": 0.8
+  },
+  "rate_pct_occupants_per_5min": 6.0
+}

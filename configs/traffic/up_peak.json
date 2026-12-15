@@ -1,0 +1,10 @@
+{
+  "profile": "up_peak",
+  "duration_s": 3600,
+  "shares": {
+    "incoming": 0.85,
+    "outgoing": 0.05,
+    "inter_floor": 0.1
+  },
+  "rate_pct_occupants_per_5min": 12.0
+}
