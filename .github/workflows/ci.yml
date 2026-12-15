@@ -9,6 +9,17 @@ permissions:
   contents: read
 
 jobs:
+  gui:
+    name: GUI (node --test)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Viewer logic (CSV parsing, trapezoid interpolation, demo replay)
+        run: node --test "gui/tests/*.test.js"
+
   test:
     name: ${{ matrix.os }} / py${{ matrix.python }}
     runs-on: ${{ matrix.os }}

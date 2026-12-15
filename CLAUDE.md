@@ -8,10 +8,11 @@ Destination-dispatch elevator allocation. The project has three parts:
 Plan and decisions: `docs/PLAN.md`, `docs/ROADMAP.md`, `docs/adr/` (core: ADR-0003).
 
 ## Resume here (status 2026-12-15)
-- **Done:** Step 0 and Step 1 docs (PR #1), C1–C9 (PRs #2–#12). Option B: the core is in C++ (ADR-0003).
+- **Done:** Step 0 and Step 1 docs (PR #1), C1–C10 (PRs #2–#13). Option B: the core is in C++ (ADR-0003).
+- **GUI hosting:** the viewer is static files. Gilad has his own server and domain; deploy only after he confirms the hostname.
 - **Wokwi:** 126 of 150 calls matched with 0 mismatches, then the VS Code port forward stopped connecting (docs/FLASHING.md §6). Treat Wokwi as a demo aid, not a parity target.
 - Gilad fills `firmware/include/secrets.h` himself: never ask for WiFi credentials in chat.
-- **Next:** C10, C11, then tag `v0.1.0` (target Dec 24). The real-board test waits for the hardware.
+- **Next:** C11, then tag `v0.1.0` (target Dec 24). The real-board test waits for the hardware.
 - **Local toolchain (Windows, user scope):**
   - llvm-mingw clang 23 at `%LOCALAPPDATA%\Microsoft\WinGet\Packages\MartinStorsjo.LLVM-MinGW.UCRT_Microsoft.Winget.Source_8wekyb3d8bbwe\llvm-mingw-20261202-ucrt-x86_64\bin`. It is on the user PATH for new shells; in Git Bash prepend it and `.venv/Scripts`, and set `CXX=clang++`.
   - CMake, Ninja, PlatformIO, clang-format 19.1.7 and gcovr are in `.venv`.
@@ -42,7 +43,7 @@ pio run -d firmware -e esp32dev -e wokwi                    # board + Wokwi imag
 ruff check . && ruff format --check .
 mypy                                                    # strict, src + tests (pyproject)
 pytest --cov=src                                        # fail_under = 85 (pyproject)
-node --test gui/tests                                   # (C10)
+node --test "gui/tests/*.test.js"                       # replay viewer logic (C10)
 
 # run
 elevsim generate --config configs/buildings/example.config.json --n 200 --out data/requests/x.csv

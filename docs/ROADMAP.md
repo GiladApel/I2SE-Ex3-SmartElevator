@@ -15,7 +15,7 @@ Each **card** is sized for one Claude Code session and follows the same loop:
 | Sprint | Dates | Goal | Cards | Release |
 |---|---|---|---|---|
 | 1 | Dec 15–18 | Repository, plan, walking skeleton, C++ core spike, routing in the core | Step 0, Step 1, C1 ✅, C2 ✅, C3 ✅ | — |
-| 2 | Dec 19–24 | Engine, allocation, checker, failures, experiments, hardware path, GUI, results | C4 ✅, C5 ✅, C6 ✅, C7 ✅, C8 ✅, C9 ✅, C10–C11 | **`v0.1.0` (Phase 1)** |
+| 2 | Dec 19–24 | Engine, allocation, checker, failures, experiments, hardware path, GUI, results | C4 ✅, C5 ✅, C6 ✅, C7 ✅, C8 ✅, C9 ✅, C10 ✅, C11 | **`v0.1.0` (Phase 1)** |
 | HW | when the board arrives | Real board over USB and WiFi | HW | patch tag |
 | 3 | Dec 25–31 [ASSUMPTION] | Quality and explanation | C12–C14 | `v0.2.0` (Phase 2) |
 | 4 | Jan 1–7 [ASSUMPTION] | Capacity and what-if, optional items | C15–C17 | `v0.3.0` (Phase 3) |
@@ -182,7 +182,13 @@ Each **card** is sized for one Claude Code session and follows the same loop:
 - **DoD.** Card DoD; the Wokwi parity report is committed in `results/parity/`. If the Wokwi networking route fails, the reason is documented and the card closes on mock and host parity.
 - **Next.** C10.
 
-### C10 — Minimal replay GUI
+### C10 — Minimal replay GUI ✅ (PR #13)
+- **Delivered.**
+  - `gui/{index.html,lib.js,viewer.js,style.css}` loads files by picker, drag-and-drop, or `?run=<dir>&t=<s>`.
+  - The shipped demo run is `gui/runs/lunch-office/`: 10 minutes of lunch traffic on `office_21f_6c`, with `marginal_cost`.
+  - `gui/tests/lib.test.js` has 9 Node tests, including the motion tables to the millisecond and a replay of the demo trace. They run in a CI `gui` job.
+  - The README has a screenshot.
+- **Hosting (not done; needs Gilad's OK):** it is static files only, so it can go next to the other sites on `do-server`. See the PR for the plan.
 - **Goal.** A minimal viewer (`gui/index.html`, classic scripts). It loads `output.csv` and `trace.jsonl` through a file picker or drag-and-drop and shows shafts, cars, doors and load, with play, pause, speed and a time slider.
 - **Read.** ADR-0014, the trace schema.
 - **Create.** `gui/{index.html,lib.js,viewer.js,style.css}`, `gui/tests/lib.test.js`.

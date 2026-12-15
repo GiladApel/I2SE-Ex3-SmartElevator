@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Elevator replay</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Elevator replay</h1>
+    <p id="run-info">Drop <code>output.csv</code> and <code>trace.jsonl</code> of a run here, or
+      <label class="pick">choose files<input id="files" type="file" accept=".csv,.jsonl" multiple></label>.</p>
+  </header>
+
+  <section id="controls" aria-label="Playback">
+    <button id="play" type="button" disabled>Play</button>
+    <label>Speed
+      <select id="speed">
+        <option value="1">1×</option>
+        <option value="2">2×</option>
+        <option value="5" selected>5×</option>
+        <option value="10">10×</option>
+        <option value="30">30×</option>
+        <option value="60">60×</option>
+      </select>
+    </label>
+    <input id="slider" type="range" min="0" max="0" step="100" value="0" disabled aria-label="Time">
+    <output id="clock">0.0 s</output>
+  </section>
+
+  <section id="stats" aria-live="polite"></section>
+
+  <main>
+    <canvas id="view" aria-label="Shafts, cars, doors and load"></canvas>
+    <p id="message" role="status"></p>
+  </main>
+
+  <footer>
+    <span><i class="swatch moving"></i>moving</span>
+    <span><i class="swatch open"></i>doors open</span>
+    <span><i class="swatch idle"></i>idle</span>
+    <span><i class="swatch out"></i>out of service</span>
+    <span><i class="swatch waiting"></i>waiting callers</span>
+  </footer>
+
+  <script src="lib.js"></script>
+  <script src="viewer.js"></script>
+</body>
+</html>
