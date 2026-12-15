@@ -61,7 +61,9 @@ def main() -> None:
     for strategy in STRATEGIES:
         for name in SETS:
             data = build(name, strategy)
-            path(name, strategy).write_text(json.dumps(data, indent=1) + "\n", "utf-8")
+            path(name, strategy).write_text(
+                json.dumps(data, indent=1) + "\n", "utf-8", newline="\n"
+            )
             print(f"{path(name, strategy).name}: {len(data['cases'])} cases")
 
 

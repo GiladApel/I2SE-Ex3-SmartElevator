@@ -14,7 +14,7 @@ Each **card** is sized for one Claude Code session and follows the same loop:
 
 | Sprint | Dates | Goal | Cards | Release |
 |---|---|---|---|---|
-| 1 | Dec 15–18 | Repository, plan, walking skeleton, C++ core spike, routing in the core | Step 0, Step 1, C1 ✅, C2 (2 sessions), C3 | — |
+| 1 | Dec 15–18 | Repository, plan, walking skeleton, C++ core spike, routing in the core | Step 0, Step 1, C1 ✅, C2 ✅, C3 | — |
 | 2 | Dec 19–24 | Engine, allocation, checker, failures, experiments, hardware path, GUI, results | C4–C11 | **`v0.1.0` (Phase 1)** |
 | HW | when the board arrives | Real board over USB and WiFi | HW | patch tag |
 | 3 | Dec 25–31 [ASSUMPTION] | Quality and explanation | C12–C14 | `v0.2.0` (Phase 2) |
@@ -37,7 +37,7 @@ Each **card** is sized for one Claude Code session and follows the same loop:
 ### C1 — Walking skeleton ✅ (PR #2)
 `elevsim generate → simulate → check → metrics` runs end to end. The engine is v0 (FIFO, one passenger at a time, `round_robin`). Goldens: the contract example (22.217) and `hand_4x2`. CI runs on Ubuntu (3.12, 3.14) and Windows (3.14), and the output hash is identical across all three.
 
-### C2 — C++ core spike: PC build, binding, ESP32 build, golden parity (2 sessions)
+### C2 — C++ core spike: PC build, binding, ESP32 build, golden parity ✅ (PR #4)
 - **Goal.** Prove Option B end to end with the smallest real core.
   - **Port to C++.** `model` (static car, snapshot codec), `route` v0 (`next_stop_fifo`), `strategies` (`nearest_car`) and `protocol` v1 (`hello`, `configure`, `allocate`; ArduinoJson 7).
   - **PC build.** A shared library `elevcore` with a C ABI (`elevcore_handle`, `elevcore_core_hash`), plus a native stdio host `elevcore_host`.

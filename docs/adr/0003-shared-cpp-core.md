@@ -64,7 +64,21 @@ These targets must all choose the same car with the same `costs_ms`:
 3. `pio run -e esp32dev` builds the firmware in CI.
 4. The golden vectors match between the C++ core on the PC and the Python reference.
 
-**Exit criteria:** all four green. The firmware binary size and free heap are recorded here.
+**Exit criteria:** all four green.
+
+**C2 result: GO (2026-12-15, PR #4).**
+
+| Check | Result |
+|---|---|
+| PC build, warnings as errors | llvm-mingw clang 23 (local Windows), MSVC (CI Windows), GCC and Clang (CI Linux) |
+| Sanitizers | doctest and Python parity tests clean under ASan + UBSan with GCC and Clang |
+| Binding | `ctypes` loads `elevcore.dll` / `libelevcore.so` on Python 3.12 and 3.14 |
+| Golden vectors | 260 cases (60 `hand_4x2` + 200 contract example): Python reference == C++ via ctypes == `elevcore_host` over a pipe; plus 300 hypothesis cases |
+| ESP32 build | `pio run` on `espressif32 @ 9.0.0`, `esp32dev`, Arduino. Static RAM 23,352 B (7.1%); flash 308,709 B (23.6%) |
+| Same source | The firmware's baked `core_hash` `da8c5252…d318f8` equals the hash of `core/` on the PC |
+| Coverage of `core/src` | ≥ 85% gate (gcovr) green |
+
+Free heap at runtime and the round-trip time are measured on the real board (card HW).
 
 **Fallback if the spike fails** on the board toolchain only: keep the C++ core for the PC and the board, but change the board build to ESP-IDF directly (CMake) instead of PlatformIO/Arduino. Option A (MicroPython) stays documented below as the last resort.
 
