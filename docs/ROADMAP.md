@@ -137,7 +137,7 @@ Each **card** is sized for one Claude Code session and follows the same loop:
 - **Results:** see ADR-0016 → Results.
   - `marginal_cost` won 79–80 of 80 cells against every baseline on the mean, and 80 of 80 on p95.
   - NFR-03: 38.8 s for 1,000 × 502 requests on 16 workers.
-  - **Open:** at 200% load the capacity filter loses 10 of 10 down-peak and up-peak cells to `no_capacity_filter`.
+  - At 200% load the capacity filter first lost 10 of 10 down-peak and up-peak cells to `no_capacity_filter`. It is now bounded to one wasted stop (`fix/capacity-filter`), and the ablation is a draw on the mean and a win on p95.
 - **Goal.**
   - The generator supports the four profiles with Poisson arrivals and rates from `occupants`.
   - The run-config schema is final.

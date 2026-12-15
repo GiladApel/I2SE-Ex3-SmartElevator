@@ -22,7 +22,11 @@ Option 2, implemented as `marginal_cost`:
 2. The car is in service (ADR-0010).
 3. The predicted onboard count never exceeds the effective capacity (ADR-0007) at any stop between the new passenger's pickup and drop-off.
 
-If filter 3 removes every car, it is relaxed: the cheapest car is chosen and the decision trace records `capacity_relaxed: true`. Filters 1 and 2 are relaxed only as ADR-0010 says.
+Filter 3 is relaxed, and the decision trace records `capacity_relaxed: true`, in two cases:
+- it removes every car;
+- the cheapest car it removes costs less than the cheapest remaining car minus one stop of the removed car (`door_open + door_close + board_mean`).
+
+The cheapest removed car is then chosen (amended 2026-12-15, see ALGORITHM §5). Filters 1 and 2 are relaxed only as ADR-0010 says.
 
 **Ties:** lowest `cost`, then earliest predicted pickup, then the car's position in the contract config.
 

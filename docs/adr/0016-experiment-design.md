@@ -25,7 +25,10 @@ Averages alone hide variance. The evaluation must show where the gain comes from
 - `phase1` (80 cells, 21 floors, 6 cars): `marginal_cost` won 79 of 80 against `look_eta` and `selfish`, and 80 of 80 against `nearest_car` and `round_robin`, on mean total time. It won 80 of 80 against all four on p95.
   - Its only loss on the mean: inter-floor at 100%, k = 4, by about 1.5 s. It still won p95 there.
   - It is the only non-ablation method that drained every cell.
-- Ablation `no_capacity_filter`: 61 of 80 cells are identical, because the filter is never active below 150% load. At 200% load the filter loses 10 of 10 cells in down-peak and up-peak (p = 0.002). In down-peak this comes with about twice as many bounces. This is an open issue in the core's capacity filter.
+- Ablation `no_capacity_filter`, first run: the filter lost 10 of 10 cells at 200% load in down-peak and up-peak (p = 0.002), with about twice as many bounces in down-peak.
+  - Cause: the filter was unbounded. It sent a caller to a far car at any price to avoid one predicted bounce, at a median of +80 s in cost and +117 s in pickup.
+  - Fixed by bounding it to one wasted stop (ALGORITHM §5). The numbers in this section are from the fixed core.
+- Ablation `no_capacity_filter`, fixed core: 65 of 80 cells are identical, the mean is a draw (won 9, lost 6, p = 0.61), and the filter helps the tail (p95 won 11, lost 4). At 200% load it won 9 of 10 non-tied p95 cells (p = 0.021).
 - `outage`: `marginal_cost` won 10 of 10 against every baseline; the capacity-filter ablation is a draw.
 - NFR-03: 1,000 runs × 502 requests in 38.8 s with 16 worker processes (`pytest -m slow tests/perf`).
 

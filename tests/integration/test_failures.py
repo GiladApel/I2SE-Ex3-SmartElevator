@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -10,10 +11,17 @@ import pytest
 from elevsim.alloc import make_allocator
 from elevsim.check import check_run
 from elevsim.cli import EXIT_OK, main
-from elevsim.contract import Request, SimulationConfig, parse_config, write_requests
+from elevsim.contract import (
+    Request,
+    SimulationConfig,
+    load_config,
+    parse_config,
+    write_requests,
+)
 from elevsim.gen import generate_uniform
-from elevsim.metrics import passenger_times
+from elevsim.metrics import passenger_times, summarize
 from elevsim.sim.engine import Outage, RunResult, Simulator, build_cars
+from elevsim.traffic import generate, load_profile
 from tests.helpers import BUILDINGS, REPO
 
 
@@ -133,3 +141,20 @@ def test_committed_run_configs_are_valid(name: str) -> None:
 
     rc = load_run_config(REPO / "configs" / "runs" / name)
     assert (REPO / rc.contract_config).exists() and (REPO / rc.requests).exists()
+
+
+def test_capacity_filter_does_not_collapse_at_double_down_peak() -> None:
+    """Regression (phase1, down_peak x2.0, k = 0): the hard capacity filter sent callers to far
+    cars at any price (median +80 s) to avoid one predicted bounce, and lost badly to the
+    `no_capacity_filter` ablation (mean 265 s vs 159 s, bounces 1550 vs 667)."""
+    config = load_config(BUILDINGS / "office_21f_6c.json")
+    profile = load_profile(REPO / "configs" / "traffic" / "down_peak.json")
+    reqs = generate(config, replace(profile, duration_s=1800).scaled(2.0), k=0)
+    mean, bounces = {}, {}
+    for strategy in ("marginal_cost", "no_capacity_filter"):
+        result = run(config, reqs, strategy, [])
+        assert result.drained
+        mean[strategy] = summarize(passenger_times(reqs, result.rows))["total"]["mean"]
+        bounces[strategy] = result.bounces
+    assert mean["marginal_cost"] <= 1.05 * mean["no_capacity_filter"]
+    assert bounces["marginal_cost"] <= 1.25 * bounces["no_capacity_filter"]  # some by design

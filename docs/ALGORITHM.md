@@ -75,8 +75,9 @@ allocate_marginal(cars, snaps, src, dst, now, count_others=True, cap_filter=True
         cost = own + delay
         key  = (cost, new.pickup_ms[new_passenger], i)
         best = min(best, (key, i))
-    if best is None and some car was filtered only by capacity:
-        best = cheapest such car; capacity_relaxed = True
+    over = cheapest car filtered only by capacity     # key (cost, pickup, i)
+    if over is not None and (best is None or cost[best] > cost[over] + stop_ms(over)):
+        best = over; capacity_relaxed = True             # stop_ms = door_open + door_close + board_mean
     if best is None:                                     # all eligible cars out of service (ADR-0010)
         best = eligible car whose outage ends first
     return Decision(best, costs, candidates)
@@ -96,6 +97,8 @@ allocate_marginal(cars, snaps, src, dst, now, count_others=True, cap_filter=True
 ## 5. Capacity, restricted floors, ties
 - **Capacity**: `min(max_persons, ⌊max_weight_kg / passenger_kg⌋)`, with `passenger_kg` = 75 (ADR-0007).
   - The filter checks the predicted load on every segment between the new pickup and the new drop-off.
+  - The filter is **bounded**. A predicted overflow costs about one wasted stop (`door_open + door_close + board_mean` of that car). So the cheapest overflowing car is still chosen, as a relaxed decision, when every non-overflowing car costs more than that extra. The same happens when no car passes the filter.
+  - Why the bound: the unbounded filter sent callers to far cars at any price, with a median of +80 s in the 200% down-peak cell, to avoid a single bounce. It then lost that cell to `no_capacity_filter` by 265 s to 159 s on the mean (ADR-0016 → Results). The regression test is `tests/integration/test_failures.py::test_capacity_filter_does_not_collapse_at_double_down_peak`.
   - Because the simulator executes the same plan, a `marginal_cost` car arrives full only after a relaxed decision.
   - Baselines do not filter, so they can hit full cars, and passengers retry (ADR-0008).
 - **Restricted floors**: a car is a candidate only if it serves both `src` and `dst` (contract rules 6 and 8). Distance is the difference of floor numbers, also across floors the car skips.

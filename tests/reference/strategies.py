@@ -77,6 +77,11 @@ def allocate(
             continue
         row["eligible"] = True
         ok.append((cost, pickup, i))
+    if ok and relaxed:
+        full = cars[min(relaxed)[2]]
+        stop_ms = full.door_open_ms + full.door_close_ms + full.board_mean_ms
+        if min(ok)[0] > min(relaxed)[0] + stop_ms:
+            ok = []
     if ok:
         return Decision(min(ok)[2], costs, rows)
     if relaxed:
