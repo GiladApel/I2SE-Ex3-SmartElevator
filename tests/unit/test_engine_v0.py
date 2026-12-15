@@ -5,8 +5,8 @@ from __future__ import annotations
 import json
 from collections.abc import Sequence
 
-from elevcore.model import MODE_IDLE, MODE_MOVING, CarSnapshot
 from elevsim.alloc import Decision, RoundRobin
+from elevsim.carmodel import MODE_IDLE, MODE_MOVING, CarSnapshot
 from elevsim.contract import OutputRow, Request, SimulationConfig, parse_config
 from elevsim.gen import generate_uniform
 from elevsim.sim.engine import Simulator, boarding_draws, build_cars

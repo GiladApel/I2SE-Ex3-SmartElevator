@@ -26,14 +26,22 @@ jobs:
           python-version: ${{ matrix.python }}
           cache: pip
       - name: Install
-        run: python -m pip install -e ".[dev]"
+        run: python -m pip install -e ".[dev]" cmake ninja
+      - name: MSVC environment (Windows)
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+      - name: Build the C++ core (MSVC on Windows, GCC on Linux) + doctest
+        run: |
+          cmake --preset default
+          cmake --build --preset default
+          ctest --preset default
       - name: Lint
         run: |
           ruff check .
           ruff format --check .
       - name: Types
         run: mypy
-      - name: Tests (unit, golden, e2e, architecture) with coverage
+      - name: Tests (unit, golden, parity, e2e, architecture) with coverage
         run: pytest --cov=src --cov-report=term-missing
       - name: Demo through the CLI (generate -> simulate -> check)
         shell: bash

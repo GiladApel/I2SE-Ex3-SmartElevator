@@ -1,6 +1,6 @@
-"""Architecture fitness tests: dependency direction, MicroPython subset, frozen contract.
+"""Architecture fitness tests: core rules, dependency direction, frozen contract.
 
-ADR-0001 (layers), ADR-0003 (core subset), ADR-0015 (contract frozen).
+ADR-0001 (layers), ADR-0003 (C++ core rules), ADR-0015 (contract frozen).
 """
 
 from __future__ import annotations
@@ -14,94 +14,70 @@ import pytest
 
 from tests.helpers import REPO
 
-CORE = REPO / "src" / "elevcore"
-CORE_FILES = sorted(CORE.glob("*.py"))
+CORE = REPO / "core"
+CORE_SOURCES = sorted([*CORE.glob("include/**/*.hpp"), *CORE.glob("src/*.cpp")])
 
 SCHEMA_SHA256 = "dcfcb966a7784300711834fbc1f7e0325eb0684807afea148a925087cea6710e"
 CONTRACT_SHA256 = "a192df9dd574933c2a4f8d391a2a308b2bf651c3b3c6c068a1adcb9fa049b032"
 
-FORBIDDEN_CALLS = {"float", "round", "set", "frozenset", "hash", "eval", "exec"}
-DICT_VIEWS = {"items", "keys", "values"}
+# Each rule: (regex on comment-free source, why it is forbidden in the portable core).
+CPP_RULES: list[tuple[str, str]] = [
+    (r"\b(float|double)\b", "no floating point: ESP32 floats are single precision"),
+    (r"\blong\b", "no `long`: 32-bit on Windows/ESP32, 64-bit on Linux; use int32_t/int64_t"),
+    (r"\bunordered_\w+", "no unordered containers: iteration order differs across compilers"),
+    (r"std::sort\s*\(", "std::sort is not stable; use std::stable_sort or a total-order key"),
+    (r"\b(throw|try|catch)\b", "no exceptions in the core"),
+    (r"\b(dynamic_cast|typeid)\b", "no RTTI in the core"),
+    (r"\b(rand|srand|time|clock)\s*\(|<chrono>|<random>|<ctime>", "no clock or randomness"),
+    (r"<iostream>|<fstream>|<cstdio>|\bprintf\s*\(", "no I/O in the core"),
+]
 
 
-def core_violations(path: Path) -> list[str]:
-    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
-    out: list[str] = []
-
-    def where(node: ast.AST) -> str:
-        return f"{path.name}:{getattr(node, 'lineno', '?')}"
-
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            for alias in node.names:
-                if not alias.name.startswith("elevcore"):
-                    out.append(f"{where(node)} import {alias.name}")
-        elif isinstance(node, ast.ImportFrom):
-            if node.level == 0 and not (node.module or "").startswith("elevcore"):
-                out.append(f"{where(node)} from {node.module} import ...")
-        elif isinstance(node, ast.Constant) and isinstance(node.value, float | complex):
-            out.append(f"{where(node)} float literal {node.value!r}")
-        elif isinstance(node, ast.BinOp | ast.AugAssign) and isinstance(node.op, ast.Div):
-            out.append(f"{where(node)} true division '/' (use '//')")
-        elif isinstance(node, ast.JoinedStr):
-            out.append(f"{where(node)} f-string")
-        elif isinstance(node, ast.Set | ast.SetComp):
-            out.append(f"{where(node)} set literal (iteration order not portable)")
-        elif (
-            isinstance(node, ast.Call)
-            and isinstance(node.func, ast.Name)
-            and node.func.id in FORBIDDEN_CALLS
-        ):
-            out.append(f"{where(node)} call to {node.func.id}()")
-        if isinstance(node, ast.For | ast.comprehension):
-            it = node.iter
-            if (
-                isinstance(it, ast.Call)
-                and isinstance(it.func, ast.Attribute)
-                and it.func.attr in DICT_VIEWS
-            ):
-                out.append(f"{where(it)} iteration over .{it.func.attr}() (dict order)")
-        if isinstance(node, ast.FunctionDef):
-            for inner in ast.walk(node):
-                if (
-                    isinstance(inner, ast.Call)
-                    and isinstance(inner.func, ast.Name)
-                    and inner.func.id == node.name
-                ):
-                    out.append(f"{where(inner)} recursion in {node.name}()")
-    return out
+def strip_comments(text: str) -> str:
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    text = re.sub(r"//[^\n]*", "", text)
+    return re.sub(r'"(\\.|[^"\\])*"', '""', text)
 
 
-def test_core_exists() -> None:
-    assert CORE_FILES, "src/elevcore has no modules"
+def cpp_violations(path: Path) -> list[str]:
+    lines = strip_comments(path.read_text(encoding="utf-8")).splitlines()
+    return [
+        f"{path.name}:{n}: {why}"
+        for n, line in enumerate(lines, start=1)
+        for pattern, why in CPP_RULES
+        if re.search(pattern, line)
+    ]
 
 
-@pytest.mark.parametrize("path", CORE_FILES, ids=[p.name for p in CORE_FILES])
-def test_core_is_micropython_subset(path: Path) -> None:
-    assert core_violations(path) == []
+def test_core_sources_exist() -> None:
+    assert CORE_SOURCES, "core/ has no sources"
 
 
-def test_checker_catches_forbidden_constructs(tmp_path: Path) -> None:
-    bad = tmp_path / "bad.py"
+@pytest.mark.parametrize("path", CORE_SOURCES, ids=[p.name for p in CORE_SOURCES])
+def test_core_follows_portable_rules(path: Path) -> None:
+    assert cpp_violations(path) == []
+
+
+def test_lint_catches_forbidden_constructs(tmp_path: Path) -> None:
+    bad = tmp_path / "bad.cpp"
     bad.write_text(
-        "import math\nfrom typing import Any\nx = 1.5\ny = 3 / 2\nz = f'{x}'\ns = {1, 2}\n"
-        "w = round(x)\nfor k in d.items():\n    pass\n"
-        "def f(n):\n    return f(n - 1)\n",
+        "double x; long y; std::unordered_map<int,int> m; std::sort(a, b);\n"
+        "try { throw 1; } catch (...) {}\nint t = time(nullptr);\n#include <iostream>\n"
+        '// double in a comment is fine\nconst char* s = "float in a string is fine";\n',
         encoding="utf-8",
     )
-    found = "\n".join(core_violations(bad))
+    found = "\n".join(cpp_violations(bad))
     for needle in (
-        "import math",
-        "from typing",
-        "float literal",
-        "true division",
-        "f-string",
-        "set literal",
-        "round()",
-        ".items()",
-        "recursion",
+        "floating point",
+        "`long`",
+        "unordered",
+        "std::sort",
+        "exceptions",
+        "clock",
+        "I/O",
     ):
         assert needle in found, needle
+    assert "bad.cpp:5" not in found and "bad.cpp:6" not in found
 
 
 def _imports(path: Path) -> set[str]:
@@ -115,12 +91,17 @@ def _imports(path: Path) -> set[str]:
     return mods
 
 
-def test_dependencies_point_inward() -> None:
+def test_algorithm_is_not_duplicated_in_src() -> None:
+    assert not (REPO / "src" / "elevcore").exists(), "the core lives in C++ (core/), not in src/"
+
+
+def test_python_reaches_the_core_only_through_corelib() -> None:
     for path in (REPO / "src").rglob("*.py"):
         mods = _imports(path)
-        if "elevcore" in path.parts:
-            assert not any(m.startswith("elevsim") for m in mods), path
+        assert not any(m.startswith("tests") for m in mods), f"{path}: src must not use tests/"
         assert not any(m.startswith(("gui", "firmware")) for m in mods), path
+        if path.name != "corelib.py":
+            assert "ctypes" not in mods, f"{path}: only elevsim/corelib.py may load the core"
 
 
 def test_contract_frozen() -> None:

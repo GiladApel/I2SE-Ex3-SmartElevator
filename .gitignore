@@ -39,3 +39,6 @@ secrets.py
 .idea/
 .DS_Store
 Thumbs.db
+
+# C++ build trees
+build-*/
