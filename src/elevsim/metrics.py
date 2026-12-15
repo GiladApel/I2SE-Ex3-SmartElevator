@@ -1,10 +1,14 @@
-"""Passenger metrics from output rows (contract §12): total, wait and ride time."""
+"""Passenger metrics from output rows (contract §12), per retry chain (ADR-0008):
+total = final DROPOFF - original ASSIGN, ride = time between the last PICKUP and DROPOFF,
+wait = total - ride."""
 
 from __future__ import annotations
 
 import math
+from collections import defaultdict
 from dataclasses import dataclass
 
+from elevsim.check import chain_ids
 from elevsim.contract import OutputRow, Request
 
 
@@ -14,6 +18,7 @@ class PassengerTime:
     total_ms: int
     wait_ms: int
     ride_ms: int
+    retries: int
 
 
 @dataclass(frozen=True)
@@ -27,15 +32,19 @@ class Stats:
 
 
 def passenger_times(requests: list[Request], rows: list[OutputRow]) -> list[PassengerTime]:
-    """One entry per delivered request; retry chains are added in card C6."""
-    at: dict[tuple[str, str], int] = {(r.request_id, r.event): r.time_ms for r in rows}
+    """One entry per delivered passenger."""
+    by_req: dict[str, list[OutputRow]] = defaultdict(list)
+    for r in rows:
+        by_req[r.request_id].append(r)
     out = []
     for req in requests:
-        rid = req.request_id
-        if (rid, "DROPOFF") not in at:
+        chain = chain_ids(req.request_id, by_req)
+        last = {r.event: r.time_ms for r in by_req.get(chain[-1], [])}
+        if "DROPOFF" not in last or "PICKUP" not in last:
             continue
-        a, p, d = at[(rid, "ASSIGN")], at[(rid, "PICKUP")], at[(rid, "DROPOFF")]
-        out.append(PassengerTime(rid, d - a, p - a, d - p))
+        total = last["DROPOFF"] - req.time_ms
+        ride = last["DROPOFF"] - last["PICKUP"]
+        out.append(PassengerTime(req.request_id, total, total - ride, ride, len(chain) - 1))
     return out
 
 

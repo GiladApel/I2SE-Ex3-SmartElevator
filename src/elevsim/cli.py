@@ -9,11 +9,14 @@ import sys
 import time
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
 from elevsim.alloc import STRATEGIES, make_allocator
+from elevsim.carmodel import CarStatic
 from elevsim.check import check_run
 from elevsim.contract import (
     ContractError,
+    SimulationConfig,
     load_config,
     read_output,
     read_requests,
@@ -56,11 +59,13 @@ def _cmd_simulate(args: argparse.Namespace) -> int:
     config = load_config(args.config)
     reqs = read_requests(args.requests, config)
     cars = build_cars(config, args.passenger_kg)
-    result = Simulator(config, cars, make_allocator(args.strategy, cars)).run(reqs)
+    sim = Simulator(config, cars, make_allocator(args.strategy, cars), args.passenger_kg)
+    result = sim.run(reqs)
     out_dir: Path = args.out
     out_dir.mkdir(parents=True, exist_ok=True)
     write_output(out_dir / "output.csv", result.rows)
-    violations = check_run(config, reqs, result.rows)
+    _write_trace(out_dir / "trace.jsonl", args, config, cars, result.trace)
+    violations = check_run(config, reqs, result.rows, allow_incomplete=not result.drained)
     metrics = summarize(passenger_times(reqs, result.rows))
     summary: dict[str, object] = {
         "summary_version": 1,
@@ -74,12 +79,12 @@ def _cmd_simulate(args: argparse.Namespace) -> int:
             "core_hash": core_hash(),
         },
         "counts": {
-            "passengers": len(reqs),
-            "requests_total": len(reqs),
+            "passengers": result.passengers,
+            "requests_total": result.passengers + result.retries,
             "delivered": result.delivered,
             "stops": result.stops,
-            "bounces": 0,
-            "retries": 0,
+            "bounces": result.bounces,
+            "retries": result.retries,
             "outage_evacuations": 0,
             "capacity_relaxed": 0,
             "events": result.events,
@@ -105,6 +110,40 @@ def _cmd_simulate(args: argparse.Namespace) -> int:
         f"total time mean {total['mean']:.3f} s, p95 {total['p95']:.3f} s -> {out_dir}"
     )
     return _report_check(violations)
+
+
+def _write_trace(
+    path: Path,
+    args: argparse.Namespace,
+    config: SimulationConfig,
+    cars: Sequence[CarStatic],
+    records: list[dict[str, Any]],
+) -> None:
+    """trace.jsonl: a run header, then the engine's records (schemas/trace.schema.json)."""
+    header = {
+        "type": "run_header",
+        "trace_version": 1,
+        "run_name": args.name or Path(args.out).name,
+        "strategy": args.strategy,
+        "contract_config_sha256": config.sha256,
+        "requests_sha256": sha256_file(args.requests),
+        "core_hash": core_hash(),
+        "cars": [
+            {
+                "elevator_id": c.eid,
+                "floors": c.floors,
+                "initial_floor": e.initial_floor,
+                "capacity": c.capacity,
+                "door_open_ms": c.door_open_ms,
+                "door_close_ms": c.door_close_ms,
+                "max_speed_floors_per_s": e.max_speed,
+                "acceleration_floors_per_s2": e.accel,
+            }
+            for c, e in zip(cars, config.building.elevators, strict=True)
+        ],
+    }
+    lines = [json.dumps(r, separators=(",", ":")) for r in [header, *records]]
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 
 
 def _cmd_check(args: argparse.Namespace) -> int:

@@ -15,6 +15,7 @@ The contract defines PICKUP and DROPOFF as the moment the doors finished opening
 3. **Boarding window.** While the doors are open (dwell), a newly assigned passenger at this floor whose direction matches boards at once if there is room. Their PICKUP is their call time, and their boarding time extends the dwell.
 4. **No reopen.** Once the doors start closing the stop is over. A passenger assigned during closing is served by a new stop: zero travel, then the doors open again.
 5. **A full car still stops** and opens at a floor where it has an assigned pickup, even if nobody alights. The contract says the passenger sees the car "arrive full". The trace records such a stop. In `output.csv` it is invisible if nobody boarded or alighted.
+   - **Exception (found in C4):** a full car with closed doors does not *reopen on its own floor* just for waiting passengers. Without this rule, a bounced passenger reassigned to the same car makes it reopen, bounce them again and loop every few seconds. They are served on the car's next visit instead.
 6. **Idle start.** An idle car (doors closed) assigned a passenger on its own floor opens its doors at once. PICKUP = call time + `door_open_s`, as in the contract example.
 
 ## Consequences

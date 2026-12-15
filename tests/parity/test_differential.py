@@ -7,7 +7,6 @@ from typing import Any
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from elevsim import corelib
 from elevsim.transport import LoopbackTransport
 from tests.parity.golden import reference_answer
 
@@ -75,13 +74,3 @@ def test_cpp_equals_reference(case: tuple[dict[str, Any], dict[str, Any]]) -> No
         "elevator_id": reply["response"]["elevator_id"],
         "costs_ms": reply["costs_ms"],
     } == expect
-
-
-def test_next_stop_fifo_matches_reference() -> None:
-    from tests.reference.route import NO_STOP, next_stop_fifo
-
-    core = corelib.load()
-    for onboard, waiting in [([5], [[1, 2]]), ([], [[1, 2], [0, 3]]), ([], [])]:
-        want = next_stop_fifo(onboard, waiting)
-        got = core.next_stop_fifo(onboard, [w[0] for w in waiting])
-        assert got == (None if want == NO_STOP else want)

@@ -10,15 +10,13 @@ import ctypes
 import json
 import os
 import sys
-from collections.abc import Sequence
 from functools import cache
 from pathlib import Path
 from typing import Any
 
 from elevsim import REPO_ROOT
 
-ABI_VERSION = 2
-NO_STOP = -1_000_000
+ABI_VERSION = 4
 BUILD_DIR = REPO_ROOT / "build" / "core"
 
 
@@ -62,48 +60,83 @@ class CoreLib:
             ctypes.c_char_p,
             ctypes.c_int32,
         ]
-        lib.elevcore_next_stop_fifo.restype = ctypes.c_int32
-        lib.elevcore_next_stop_fifo.argtypes = [
-            ctypes.POINTER(ctypes.c_int32),
-            ctypes.c_int32,
-            ctypes.POINTER(ctypes.c_int32),
-            ctypes.c_int32,
-        ]
-        lib.elevcore_plan_json.restype = ctypes.c_int32
-        lib.elevcore_plan_json.argtypes = [
-            ctypes.c_char_p,
-            ctypes.c_int32,
-            ctypes.c_char_p,
-            ctypes.c_int32,
-        ]
+        lib.elevcore_car_new.restype = ctypes.c_void_p
+        lib.elevcore_car_new.argtypes = [ctypes.c_char_p, ctypes.c_int32]
+        lib.elevcore_car_free.argtypes = [ctypes.c_void_p]
+        i32p, i64p = ctypes.POINTER(ctypes.c_int32), ctypes.POINTER(ctypes.c_int64)
+        lib.elevcore_car_plan.restype = ctypes.c_int32
+        lib.elevcore_car_plan.argtypes = [
+            ctypes.c_void_p, i64p, i32p, ctypes.c_int32, i32p, ctypes.c_int32, ctypes.c_int64,
+            i32p, i64p, ctypes.c_int32, i64p, ctypes.c_int32,
+        ]  # fmt: skip
         self._lib = lib
-        self._plan_buf = ctypes.create_string_buffer(64 * 1024)
         self.path = path
 
     def core_hash(self) -> str:
         raw: bytes = self._lib.elevcore_core_hash()
         return raw.decode("ascii")
 
+    def car_planner(self, car: dict[str, Any]) -> CarPlanner:
+        return CarPlanner(self._lib, car)
+
     def plan(
         self, car: dict[str, Any], snap: list[Any], now_ms: int, extra: list[int] | None = None
     ) -> dict[str, Any]:
-        """Plan one car's remaining stops (C ABI `elevcore_plan_json`, PC only)."""
-        data = json.dumps({"car": car, "snap": snap, "now_ms": now_ms, "extra": extra}).encode()
-        n: int = self._lib.elevcore_plan_json(data, len(data), self._plan_buf, len(self._plan_buf))
-        if n < 0:
-            self._plan_buf = ctypes.create_string_buffer(-n + 1)
-            n = self._lib.elevcore_plan_json(data, len(data), self._plan_buf, len(self._plan_buf))
-        result: dict[str, Any] = json.loads(self._plan_buf.raw[:n])
-        return result
+        """One-off plan (tests); the engine keeps a CarPlanner per car instead."""
+        planner = self.car_planner(car)
+        try:
+            return planner.plan(snap, now_ms, extra)
+        finally:
+            planner.close()
 
     def session(self) -> Session:
         return Session(self._lib)
 
-    def next_stop_fifo(self, onboard: Sequence[int], waiting_src: Sequence[int]) -> int | None:
-        on = (ctypes.c_int32 * len(onboard))(*onboard)
-        wait = (ctypes.c_int32 * len(waiting_src))(*waiting_src)
-        floor: int = self._lib.elevcore_next_stop_fifo(on, len(onboard), wait, len(waiting_src))
-        return None if floor == NO_STOP else floor
+
+class CarPlanner:
+    """A car decoded once inside the library; plans use flat int arrays (no JSON per call)."""
+
+    def __init__(self, lib: ctypes.CDLL, car: dict[str, Any]) -> None:
+        self._lib = lib
+        data = json.dumps(car).encode()
+        self._ptr = ctypes.c_void_p(lib.elevcore_car_new(data, len(data)))
+        if not self._ptr:
+            raise CoreLibError(f"core rejected car config {car.get('id')!r}")
+
+    def plan(self, snap: list[Any], now_ms: int, extra: list[int] | None = None) -> dict[str, Any]:
+        waiting, onboard = snap[6], snap[7]
+        n_pax = len(waiting) + len(onboard) + (1 if extra is not None else 0)
+        cap_stops = 4 * n_pax + 9
+        head = (ctypes.c_int64 * 6)(*snap[:6])
+        flat = [f for pair in waiting for f in pair]
+        w = (ctypes.c_int32 * len(flat))(*flat)
+        o = (ctypes.c_int32 * len(onboard))(*onboard)
+        x = (ctypes.c_int32 * 2)(*extra) if extra is not None else None
+        stops = (ctypes.c_int64 * (8 * cap_stops))()
+        pax = (ctypes.c_int64 * (4 * n_pax))()
+        n: int = self._lib.elevcore_car_plan(
+            self._ptr, head, w, len(waiting), o, len(onboard), now_ms, x,
+            stops, cap_stops, pax, n_pax,
+        )  # fmt: skip
+        if n < 0:
+            return {"status": "bad_input" if n == -1 else "buffer"}
+        s, q = stops[: 8 * n], pax[: 4 * n_pax]
+        return {
+            "status": "ok",
+            "stops": [s[8 * k : 8 * k + 8] for k in range(n)],
+            "pickup_ms": q[0::4],
+            "drop_ms": q[1::4],
+            "pickup_stop": q[2::4],
+            "drop_stop": q[3::4],
+        }
+
+    def close(self) -> None:
+        if self._ptr:
+            self._lib.elevcore_car_free(self._ptr)
+            self._ptr = ctypes.c_void_p()
+
+    def __del__(self) -> None:
+        self.close()
 
 
 class Session:
