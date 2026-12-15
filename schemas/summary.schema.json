@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "summary.schema.json",
+  "title": "Run summary (summary.json; internal). Everything except `env` is deterministic.",
+  "type": "object",
+  "properties": {
+    "summary_version": { "const": 1 },
+    "run_name": { "type": "string" },
+    "strategy": { "type": "string" },
+    "inputs": {
+      "type": "object",
+      "properties": {
+        "contract_config": { "type": "string" },
+        "contract_config_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "requests": { "type": "string" },
+        "requests_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "core_hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      },
+      "required": ["contract_config", "contract_config_sha256", "requests", "requests_sha256", "core_hash"],
+      "additionalProperties": false
+    },
+    "counts": {
+      "type": "object",
+      "properties": {
+        "passengers": { "type": "integer", "minimum": 0 },
+        "requests_total": { "type": "integer", "minimum": 0 },
+        "delivered": { "type": "integer", "minimum": 0 },
+        "stops": { "type": "integer", "minimum": 0 },
+        "bounces": { "type": "integer", "minimum": 0 },
+        "retries": { "type": "integer", "minimum": 0 },
+        "outage_evacuations": { "type": "integer", "minimum": 0 },
+        "capacity_relaxed": { "type": "integer", "minimum": 0 },
+        "events": { "type": "integer", "minimum": 0 }
+      },
+      "required": ["passengers", "requests_total", "delivered", "stops", "bounces", "retries", "outage_evacuations", "capacity_relaxed", "events"],
+      "additionalProperties": false
+    },
+    "metrics_s": {
+      "type": "object",
+      "properties": {
+        "total": { "$ref": "#/$defs/Stats" },
+        "wait": { "$ref": "#/$defs/Stats" },
+        "ride": { "$ref": "#/$defs/Stats" }
+      },
+      "required": ["total", "wait", "ride"],
+      "additionalProperties": false
+    },
+    "link": {
+      "type": "object",
+      "properties": {
+        "uri": { "type": "string" },
+        "remote_answers": { "type": "integer", "minimum": 0 },
+        "fallbacks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "reason": { "type": "string" },
+              "count": { "type": "integer", "minimum": 0 }
+            },
+            "required": ["reason", "count"],
+            "additionalProperties": false
+          }
+        },
+        "parity_compared": { "type": "integer", "minimum": 0 },
+        "parity_mismatches": { "type": "integer", "minimum": 0 }
+      },
+      "required": ["uri", "remote_answers", "fallbacks", "parity_compared", "parity_mismatches"],
+      "additionalProperties": false
+    },
+    "check": {
+      "type": "object",
+      "properties": {
+        "passed": { "type": "boolean" },
+        "violations": { "type": "integer", "minimum": 0 },
+        "first_violation": { "type": "string" }
+      },
+      "required": ["passed", "violations"],
+      "additionalProperties": false
+    },
+    "drained": { "type": "boolean" },
+    "end_reason": { "enum": ["all_delivered", "drain_horizon", "retry_limit", "event_cap"] },
+    "sim_end_s": { "type": "number", "minimum": 0 },
+    "env": {
+      "type": "object",
+      "properties": {
+        "wall_time_s": { "type": "number", "minimum": 0 },
+        "python": { "type": "string" },
+        "platform": { "type": "string" },
+        "git_commit": { "type": "string" },
+        "link_rtt_ms": {
+          "type": "object",
+          "properties": {
+            "median": { "type": "number", "minimum": 0 },
+            "max": { "type": "number", "minimum": 0 }
+          },
+          "required": ["median", "max"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["wall_time_s", "python", "platform"],
+      "additionalProperties": false
+    }
+  },
+  "required": ["summary_version", "run_name", "strategy", "inputs", "counts", "metrics_s", "check", "drained", "end_reason", "sim_end_s", "env"],
+  "additionalProperties": false,
+  "$defs": {
+    "Stats": {
+      "type": "object",
+      "properties": {
+        "mean": { "type": "number", "minimum": 0 },
+        "p95": { "type": "number", "minimum": 0 },
+        "max": { "type": "number", "minimum": 0 }
+      },
+      "required": ["mean", "p95", "max"],
+      "additionalProperties": false
+    }
+  }
+}

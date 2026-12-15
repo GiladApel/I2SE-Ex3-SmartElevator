@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "trace.schema.json",
+  "title": "Run trace record (one JSON object per line of trace.jsonl; internal)",
+  "oneOf": [
+    { "$ref": "#/$defs/RunHeader" },
+    { "$ref": "#/$defs/CarEvent" },
+    { "$ref": "#/$defs/Decision" },
+    { "$ref": "#/$defs/Bounce" },
+    { "$ref": "#/$defs/Link" },
+    { "$ref": "#/$defs/RunEnd" }
+  ],
+  "$defs": {
+    "RunHeader": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "run_header" },
+        "trace_version": { "const": 1 },
+        "run_name": { "type": "string" },
+        "strategy": { "type": "string" },
+        "contract_config_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "requests_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "core_hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "cars": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "elevator_id": { "type": "string" },
+              "floors": { "type": "array", "items": { "type": "integer" } },
+              "initial_floor": { "type": "integer" },
+              "capacity": { "type": "integer", "minimum": 1 },
+              "door_open_ms": { "type": "integer", "minimum": 0 },
+              "door_close_ms": { "type": "integer", "minimum": 0 },
+              "max_speed_floors_per_s": { "type": "number", "exclusiveMinimum": 0 },
+              "acceleration_floors_per_s2": { "type": "number", "exclusiveMinimum": 0 }
+            },
+            "required": ["elevator_id", "floors", "initial_floor", "capacity", "door_open_ms", "door_close_ms", "max_speed_floors_per_s", "acceleration_floors_per_s2"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["type", "trace_version", "run_name", "strategy", "contract_config_sha256", "requests_sha256", "core_hash", "cars"],
+      "additionalProperties": false
+    },
+    "CarEvent": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "car_event" },
+        "t_ms": { "type": "integer", "minimum": 0 },
+        "elevator_id": { "type": "string" },
+        "event": { "enum": ["depart", "retarget", "arrive", "doors_opened", "dwell_done", "doors_closed", "idle", "out_of_service", "in_service"] },
+        "from_floor": { "type": "integer" },
+        "to_floor": { "type": "integer" },
+        "depart_ms": { "type": "integer", "minimum": 0 },
+        "state": { "$ref": "elevator-contract.schema.json#/$defs/ElevatorState" }
+      },
+      "required": ["type", "t_ms", "elevator_id", "event", "state"],
+      "additionalProperties": false
+    },
+    "Candidate": {
+      "type": "object",
+      "properties": {
+        "elevator_id": { "type": "string" },
+        "eligible": { "type": "boolean" },
+        "filtered_reason": { "enum": ["does_not_serve", "out_of_service", "capacity"] },
+        "pickup_eta_ms": { "type": "integer" },
+        "dropoff_eta_ms": { "type": "integer" },
+        "own_time_ms": { "type": "integer" },
+        "delay_others_ms": { "type": "integer", "minimum": 0 },
+        "cost_ms": { "type": "integer" }
+      },
+      "required": ["elevator_id", "eligible"],
+      "additionalProperties": false
+    },
+    "Decision": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "decision" },
+        "t_ms": { "type": "integer", "minimum": 0 },
+        "request_id": { "type": "string" },
+        "strategy": { "type": "string" },
+        "source": { "enum": ["local", "remote", "fallback"] },
+        "fallback_reason": { "enum": ["timeout", "disconnected", "error_reply", "invalid_answer", "breaker_open", "too_large"] },
+        "remote_choice": { "type": "string" },
+        "chosen": { "type": "string" },
+        "capacity_relaxed": { "type": "boolean" },
+        "candidates": { "type": "array", "items": { "$ref": "#/$defs/Candidate" } }
+      },
+      "required": ["type", "t_ms", "request_id", "strategy", "source", "chosen", "capacity_relaxed", "candidates"],
+      "additionalProperties": false
+    },
+    "Bounce": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "bounce" },
+        "t_ms": { "type": "integer", "minimum": 0 },
+        "request_id": { "type": "string" },
+        "elevator_id": { "type": "string" },
+        "floor": { "type": "integer" },
+        "reason": { "enum": ["full", "outage_evacuated", "outage_waiting"] },
+        "retry_request_id": { "type": "string" }
+      },
+      "required": ["type", "t_ms", "request_id", "elevator_id", "floor", "reason", "retry_request_id"],
+      "additionalProperties": false
+    },
+    "Link": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "link" },
+        "t_ms": { "type": "integer", "minimum": 0 },
+        "event": { "enum": ["connected", "configured", "timeout", "disconnected", "error_reply", "invalid_answer", "mismatch", "breaker_open", "breaker_closed"] },
+        "request_id": { "type": "string" },
+        "rtt_us": { "type": "integer", "minimum": 0 },
+        "detail": { "type": "string" }
+      },
+      "required": ["type", "t_ms", "event"],
+      "additionalProperties": false
+    },
+    "RunEnd": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "run_end" },
+        "t_ms": { "type": "integer", "minimum": 0 },
+        "drained": { "type": "boolean" },
+        "reason": { "enum": ["all_delivered", "drain_horizon", "retry_limit", "event_cap"] }
+      },
+      "required": ["type", "t_ms", "drained", "reason"],
+      "additionalProperties": false
+    }
+  }
+}
