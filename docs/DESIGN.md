@@ -21,11 +21,11 @@ flowchart LR
     REP[Report: tables, charts, README]
     TRACE[(trace.jsonl, summary.json)]
     OUT[(output.csv)]
-    CORE1[elevcore]
+    CORE1[elevcore C++ via corelib ctypes]
   end
-  subgraph ESP32["ESP32 (MicroPython)"]
-    FW[firmware main loop: WiFi TCP server / serial]
-    CORE2[elevcore - same files]
+  subgraph ESP32["ESP32 (PlatformIO, Arduino)"]
+    FW[firmware: WiFi TCP server / serial loop]
+    CORE2[elevcore C++ - same sources]
   end
   GUI[Static web replay viewer]
 
@@ -45,7 +45,7 @@ flowchart LR
 
 **Dependency rule.** `gui`, `firmware` → `elevsim` → `elevcore` → nothing (ADR-0001).
 
-**`elevcore`.** Pure, integer-only and MicroPython-compatible (ADR-0003). It holds every piece of domain logic that must be the same on the PC and on the board:
+**`elevcore`.** The shared core, written once in C++17 (`core/`, ADR-0003). It is integer-only and pure. One source is built by CMake into a shared library with a C ABI for the PC, and by PlatformIO into the ESP32 firmware. It holds every piece of domain logic that must be the same on the PC and on the board:
 - the stop order (`route`),
 - predicted times (`route`),
 - car choice (`strategies`),
@@ -65,7 +65,7 @@ flowchart LR
   subgraph Phone["Phone hotspot (2.4 GHz)"]
   end
   subgraph Board["ESP32 DevKit (WROOM-32) [ASSUMPTION]"]
-    F[MicroPython + elevcore + firmware]
+    F[PlatformIO firmware: elevcore C++ + WiFi/serial loop]
   end
   S -- WiFi TCP :4242 --> Phone -- WiFi --> F
   S -. USB serial 115200 (fallback / bench) .-> F
@@ -81,7 +81,7 @@ flowchart LR
 **When no board is present:**
 - `LoopbackTransport` runs in-process, for unit and integration tests.
 - The mock board is a TCP server running the same `elevcore`.
-- The MicroPython Unix port runs as a subprocess, in CI.
+- `elevcore_host`, the native build of the board loop, runs as a subprocess in CI.
 - Wokwi is an optional demo fallback.
 
 ## 3. PC↔ESP32 protocol (ADR-0011, ADR-0012)
@@ -295,10 +295,11 @@ classDiagram
 
 | Module | Public API | Notes |
 |---|---|---|
-| `elevcore.model` | `CarStatic(idx, eid, floors, capacity, door_open_ms, door_close_ms, board_mean_ms, travel_ms, brake_ms)`, `CarSnapshot.from_list(a)` / `.to_list()`, mode/dir int constants | Plain classes, no imports |
-| `elevcore.route` | `plan(car, snap, now_ms, extra=None) -> Plan`, `departure_direction(car, snap, floor) -> int`, `can_retarget(car, snap, floor, now_ms) -> bool` | `extra=[src,dst]` adds a hypothetical passenger |
-| `elevcore.strategies` | `allocate(name, cars, snaps, src, dst, now_ms) -> Decision`; `NAMES` | `marginal_cost`, `selfish`, `no_capacity_filter`, `look_eta`, `nearest_car` |
-| `elevcore.protocol` | `handle(msg, session) -> dict`; `Session()` holds the configured cars | Same code on board and mock board |
+| `elevcore` model (`core/include/elevcore/model.hpp`) | `CarStatic`, `CarSnapshot` structs, snapshot codec, mode/dir constants | C++17, integer-only |
+| `elevcore` route (`route.hpp`) | `plan(car, snap, now_ms, extra) -> Plan`, `departure_direction(...)`, `can_retarget(...)` | `extra` adds a hypothetical passenger |
+| `elevcore` strategies (`strategies.hpp`) | `allocate(name, cars, snaps, src, dst, now_ms) -> Decision` | `marginal_cost`, `selfish`, `no_capacity_filter`, `look_eta`, `nearest_car` |
+| `elevcore` protocol (`protocol.hpp`) + C ABI (`elevcore_c.h`) | `handle(msg, session, reply)`; `elevcore_handle(const char*, char*, int32_t)`, `elevcore_core_hash()` | Same code on board, host, mock and loopback |
+| `elevsim.corelib` | `CoreLib.load(path=None)`, `.handle(msg: dict) -> dict`, `.core_hash() -> str` | ctypes wrapper; the only door from Python to the core |
 | `elevsim.contract` | `load_config(path) -> BuildingConfig`, `validate_config(obj) -> list[str]`, `read_requests(path, config) -> list[Request]`, `write_requests(path, reqs)`, `write_output(path, rows)`, `parse_ms(text) -> int`, `format_ms(ms) -> str` | Schema + contract §13 rules; strict CSV |
 | `elevsim.motion` | `build_tables(spec) -> (travel_ms, brake_ms)`, `effective_capacity(spec, passenger_kg) -> int` | Only place with motion floats |
 | `elevsim.gen` | `generate(config, profile, k) -> list[Request]` | Poisson; servable pairs only |
@@ -373,13 +374,13 @@ sequenceDiagram
 | `elevsim metrics DIR` | Metrics from a run directory |
 | `elevsim explain DIR REQUEST_ID` | Decision trace for one passenger |
 | `elevsim compare --experiment E` | Paired runs, win counts, ablation |
-| `elevsim parity --requests F --targets local,loopback,mock,micropython,serial:COM5,tcp:HOST` | Equivalence report |
+| `elevsim parity --requests F --targets reference,local,host,mock,serial:COM5,tcp:HOST` | Equivalence report |
 | `elevsim board serve-mock [--port 4242]` / `elevsim board ping URI` | Mock board / link check |
 | `elevsim capacity --experiment E` | Phase 3 capacity search |
 | `elevsim report` | Regenerate tables, charts, README sections, deliverables map |
 | `elevsim export-class --out DIR` | Optional class-repo export |
 
-Remote URIs: `loopback`, `mock[:port]`, `tcp:HOST[:PORT]`, `serial:PORT`, `micropython:PATH`.
+Remote URIs: `loopback`, `host[:PATH]` (native `elevcore_host`), `mock[:port]`, `tcp:HOST[:PORT]`, `serial:PORT`.
 
 ## 8. Internal data formats
 These formats are ours, never the contract's. Every schema sets `additionalProperties: false`.
@@ -429,12 +430,12 @@ Example decision record in `trace.jsonl`:
 ## 10. Firmware and hardware practicalities
 
 **Board image.**
-- MicroPython (generic ESP32 image) plus `/lib/elevcore/*.py` (the same files as `src/elevcore`), `main.py`, `net.py`, `secrets.py` and `core_hash.txt`.
-- Flashing: `scripts/flash` runs `esptool` to write the MicroPython firmware, then `mpremote cp`.
+- PlatformIO project `firmware/` (`espressif32`, framework `arduino`, board `esp32dev`). It links `core/` as a library together with ArduinoJson 7 (same pinned version as the PC build). `core_hash` is baked in at build time.
+- Flashing: `scripts/flash` runs `pio run -t upload`, which writes one `firmware.bin`. Secrets come from the git-ignored `firmware/include/secrets.h`.
 
 **Boot modes.**
 - WiFi + TCP server on port 4242, with mDNS name `elevcore`, if the network comes up within 10 s.
-- Otherwise a serial NDJSON loop on stdin/stdout. Non-JSON lines are ignored, which avoids interference from the REPL.
+- Otherwise a serial NDJSON loop on USB at 115200 baud. Non-JSON lines are ignored (boot log noise).
 
 **Hardware checklist** (repeated in the flashing guide):
 - 2.4 GHz phone hotspot.

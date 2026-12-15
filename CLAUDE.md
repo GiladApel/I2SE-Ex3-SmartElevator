@@ -1,6 +1,11 @@
 # CLAUDE.md — I2SE Ex3 Smart Elevator Allocation
 
-Destination-dispatch elevator allocation: an event-driven PC simulator (`elevsim`), a pure shared allocation core (`elevcore`) that also runs on an ESP32 under MicroPython, and a static web replay GUI. Plan and decisions: `docs/PLAN.md`, `docs/ROADMAP.md`, `docs/adr/`.
+Destination-dispatch elevator allocation. The project has three parts:
+- an event-driven PC simulator in Python (`elevsim`);
+- a shared allocation core in **C++** (`core/`, namespace `elevcore`), compiled from the same source for the PC (a shared library loaded through a C ABI with ctypes) and for the ESP32 (PlatformIO);
+- a static web replay GUI.
+
+Plan and decisions: `docs/PLAN.md`, `docs/ROADMAP.md`, `docs/adr/` (core: ADR-0003).
 
 ## Commands
 Commands that don't exist yet are added by the card noted in brackets.
@@ -8,8 +13,13 @@ Commands that don't exist yet are added by the card noted in brackets.
 ```bash
 # setup (C1/C11)
 python -m venv .venv && . .venv/Scripts/activate      # Windows Git Bash; Linux: .venv/bin/activate
-pip install -e ".[dev,report]"                          # add ",hw" for board tools
+pip install -e ".[dev,report]"                          # add ",hw" for board tools (platformio, pyserial)
 pre-commit install
+
+# C++ core (C2): needs a C++17 compiler (MSVC Build Tools or llvm-mingw on Windows, GCC/Clang on Linux)
+cmake --preset default && cmake --build --preset default    # -> build/core/elevcore.{dll,so} + elevcore_host
+ctest --preset default                                      # doctest suite
+pio run -d firmware -e esp32dev                             # board firmware from the same core
 
 # quality gates (same as CI)
 ruff check . && ruff format --check .
@@ -18,30 +28,27 @@ pytest --cov=src                                        # fail_under = 85 (pypro
 node --test gui/tests                                   # (C10)
 
 # run
-elevsim generate --config configs/buildings/example.config.json --traffic configs/traffic/up_peak.json --out data/requests/x.csv
-elevsim simulate --run configs/runs/demo.json           # always ends with the invariant checker
+elevsim generate --config configs/buildings/example.config.json --n 200 --out data/requests/x.csv
+elevsim simulate --config C --requests R --out results/runs/x   # always ends with the invariant checker
 elevsim check --config C --requests R --output O
-elevsim parity --requests R --targets local,loopback,mock,micropython   # (C8)
+elevsim parity --requests R --targets reference,local,host,mock   # (C8)
 elevsim report                                          # regenerates README/docs generated sections (C11)
 
-# MicroPython (C2): build the Unix port in WSL / CI
-bash scripts/build_micropython.sh
-
 # board (C9/HW)
-scripts/flash.bat COM5      # or scripts/flash.sh /dev/ttyUSB0
+scripts/flash.bat COM5      # or scripts/flash.sh /dev/ttyUSB0  (pio run -t upload)
 ```
 
-## Architecture rules (enforced by `tests/arch`)
-- **Dependency direction:** `gui`, `firmware` → `elevsim` → `elevcore` → nothing. Never import `elevsim` from `elevcore`.
-- **`elevcore` is a pure, MicroPython-compatible subset** (ADR-0003):
-  - No imports except other `elevcore` modules.
-  - No floats: no float literals, no `/` (use `//`), no `float()`, `round()` or `math`.
-  - No `dataclasses`, `enum`, runtime `typing` or `abc`. Use plain classes and int constants.
-  - No iteration over `dict` or `set`, because order is not guaranteed on MicroPython. Iterate lists and sort explicitly.
-  - No f-strings, no recursion.
-  - All time is integer ms. Motion comes from the `travel_ms` and `brake_ms` tables built on the PC (`elevsim.motion`).
+## Architecture rules
+- **Dependency direction:** `gui`, `firmware` → `elevsim` → core. Python reaches the core **only** through `elevsim.corelib` (ctypes, C ABI). The core knows nothing about Python.
+- **Write the algorithm once, in C++** (`core/`). `tests/reference/` is a slow, test-only Python oracle that transcribes `docs/ALGORITHM.md` for golden vectors and differential tests. Never import it from `src/`.
+- **C++ core rules** (ADR-0003; compiler flags + source-lint test):
+  - C++17; integer arithmetic only with `int32_t`/`int64_t`. No `float`, `double` or `long`. All time is integer ms; motion comes from `travel_ms`/`brake_ms` tables built on the PC (`elevsim.motion`).
+  - No UB: `-Wall -Wextra -Werror` (MSVC `/W4 /WX`), ASan/UBSan in Linux CI.
+  - No iteration over unordered containers. `std::sort` only with a total-order key, else `std::stable_sort`.
+  - No exceptions, no RTTI, no I/O, no clock, no randomness in the core. Errors are return codes.
+  - JSON only via ArduinoJson 7, pinned to the same version in CMake and `platformio.ini`.
 - **The class contract is frozen.** Never edit `docs/CONTRACT.md` or `schemas/elevator-contract.schema.json`. Anything the contract does not cover goes into our own formats (`schemas/run-config|trace|summary|protocol.schema.json`), never into contract files. Extra keys are forbidden everywhere.
-- **One source of truth.** The simulator executes `elevcore.route.plan`, the same function the allocator uses to predict. Do not duplicate routing logic anywhere.
+- **One source of truth.** The simulator executes the core's route plan, the same function the allocator uses to predict. Do not duplicate routing logic in `src/`.
 - **The board's protocol is internal and versioned** (`v`). Contract `Request` and `Response` are embedded verbatim.
 
 ## Determinism rules (ADR-0009)
@@ -55,7 +62,8 @@ scripts/flash.bat COM5      # or scripts/flash.sh /dev/ttyUSB0
 - A remote call pauses the simulated clock. Link latency must never change results.
 
 ## Coding conventions
-- Python 3.12+, fully typed, `mypy --strict` clean, ruff-formatted.
+- **Python:** 3.12+, fully typed, `mypy --strict` clean, ruff-formatted.
+- **C++:** C++17, clang-format (`.clang-format`), doctest for unit tests.
 - Prefer small functions and plain data. No speculative abstractions or config for cases that don't exist yet.
 - Comments only for a non-obvious *why*.
 - Prefer editing existing files to creating new ones.
@@ -63,6 +71,7 @@ scripts/flash.bat COM5      # or scripts/flash.sh /dev/ttyUSB0
 ## Tests
 - **Every change comes with tests, written first.** No module merges without tests.
 - Levels and invariants: `docs/TESTING.md`. Goldens are byte-exact. If behaviour changes on purpose, update the golden *and* the doc that explains it (for example `docs/ALGORITHM.md` §6) in the same PR.
+- Any change to the core needs doctest cases plus a passing differential test against `tests/reference/`.
 - Hardware tests are marked `@pytest.mark.hardware` and skipped by default.
 
 ## Git workflow
@@ -71,5 +80,5 @@ scripts/flash.bat COM5      # or scripts/flash.sh /dev/ttyUSB0
 - One PR per card, squash-merged when CI is green.
 - **Working agreement:** Claude merges its own PR once CI is green. Claude then posts a 3-line summary of what changed and continues with the next card in `docs/ROADMAP.md`.
 - Tags: `v0.1.0` (Phase 1), `v0.2.0` (Phase 2), `v0.3.0` (Phase 3).
-- **Never commit secrets.** WiFi credentials live in `firmware/secrets.py`, which is git-ignored; commit only `secrets.example.py`.
-- Keep paths ASCII-only. The repo lives at `C:\dev\I2SE-Ex3-SmartElevator`.
+- **Never commit secrets.** WiFi credentials live in `firmware/include/secrets.h`, which is git-ignored; commit only `secrets.example.h`.
+- Keep paths ASCII-only. The repo lives at `C:\dev\I2SE-Ex3-SmartElevator`. PlatformIO breaks on non-ASCII paths.

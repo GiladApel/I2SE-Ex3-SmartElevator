@@ -25,7 +25,9 @@ mutants/
 # Run outputs (summaries committed elsewhere)
 results/runs/
 
-# MicroPython build artifacts
+# Build artifacts (C++ core, PlatformIO, leftover Option A spike)
+.pio/
+firmware/include/secrets.h
 .micropython/
 
 # Secrets (WiFi credentials)

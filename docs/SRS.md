@@ -81,7 +81,7 @@ The twelve spec items:
 | FR-16 | ESP32 runs the same allocation core; PC sends each request over WiFi (TCP, NDJSON) and applies the board's answer | 11 |
 | FR-17 | Remote calls time out and fall back to the local core; fallbacks are logged and counted | 11 |
 | FR-18 | USB serial transport with the same protocol; mock board; in-process loopback | 11 |
-| FR-19 | Parity report: local vs loopback vs mock vs MicroPython vs board; mismatches and round-trip median/max | 11, 9 |
+| FR-19 | Parity report: Python reference vs C++ core (PC) vs native host vs mock vs Wokwi vs board; mismatches and round-trip median/max | 11, 9 |
 | FR-20 | Paired experiments over seeds and loads with win counts and ablation | 5, 12 |
 | FR-21 | Generated results: tables, charts, README results and the 12-item deliverables map from one command | 12, 1 |
 | FR-22 | Hand-solved scenario documented and used as a golden test | 5, 9 |
@@ -99,7 +99,7 @@ The twelve spec items:
 | NFR-05 | Link latency | Board P95 round trip < 200 ms over hotspot WiFi; timeout 500 ms [ASSUMPTION] | Parity report |
 | NFR-06 | Parity | 100% identical decisions on benchmark scenarios | Parity tests and report |
 | NFR-07 | Robustness | No livelock; overload ends within guards; board loss never stops a run | Failure-scenario tests |
-| NFR-08 | Code quality | `ruff`, `mypy --strict` clean; coverage ≥ 85% on `src/` (GUI/firmware glue excluded) | CI |
+| NFR-08 | Code quality | Python: `ruff`, `mypy --strict` clean, coverage ≥ 85% on `src/`. C++: `-Wall -Wextra -Werror`, clang-format, ASan/UBSan clean, coverage ≥ 85% on `core/` | CI |
 | NFR-09 | Portability | Windows and Linux; ASCII-only paths; no build step for the GUI | CI matrix |
 | NFR-10 | Contract fidelity | Contract files unchanged; all outputs schema-valid; no extra keys | Contract-frozen test, checker |
 | NFR-11 | Traceability | Every spec item mapped to files and a command in the README | Generated map |

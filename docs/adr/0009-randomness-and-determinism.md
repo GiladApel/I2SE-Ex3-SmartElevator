@@ -23,7 +23,7 @@ Boarding time is normally distributed, clipped at `min`, and drawn from `seed` [
 - **Output:** rows appear in processing order, which is chronological. Times are written from integer ms.
 - **No hidden nondeterminism:**
   - No wall clock in the core or the simulation. Wall time appears only in `summary.json` → `env`.
-  - No iteration over sets or dicts in the core.
+  - No iteration over unordered containers in the core; sorts use total-order keys (ADR-0003).
   - No `hash()` of strings.
 
 ## Consequences

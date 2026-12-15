@@ -71,6 +71,8 @@ allocate_marginal(cars, snaps, src, dst, now, count_others=True, cap_filter=True
     return Decision(best, costs, candidates)
 ```
 
+**Implementation.** Written once, in C++ (`core/src/strategies.cpp`, `route.cpp`). `tests/reference/` is a literal Python transcription of this pseudocode, used only as a test oracle (ADR-0003).
+
 **Properties.**
 - `delay ≥ 0` always. Adding a passenger only adds stops and dwell under a sweep; it never reorders existing stops. This is a property test.
 - No floats and no division, so the board computes the same integers as the PC.

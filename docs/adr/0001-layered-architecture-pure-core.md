@@ -13,12 +13,12 @@ The same allocation logic must run in the PC simulator and on an ESP32 [SPEC]. I
 
 ## Decision
 Option 1, split into two packages:
-- `elevcore`: the shared core. It imports nothing and uses no floats.
+- `elevcore`: the shared allocation core, written once in C++ (`core/`, ADR-0003). It has no I/O, clock, randomness or floats.
 - `elevsim`: the PC adapters.
 
-Dependencies point inward only: `gui`, `firmware` → `elevsim` → `elevcore` → nothing. An AST test in `tests/arch/` enforces this rule and the MicroPython subset (ADR-0003).
+Dependencies point inward only: `gui`, `firmware` → `elevsim` → core → nothing. Python reaches the core only through the C ABI wrapper `elevsim.corelib`. The architecture test and the core source-lint test enforce this (ADR-0003).
 
 ## Consequences
-- The core is unit-testable with plain data, and the board runs the same files (ADR-0003).
+- The core is unit-testable with plain data (doctest), and the board compiles the same sources (ADR-0003).
 - The simulator cannot tell local, remote and baseline allocators apart: all of them implement `allocate(request, snapshot) -> Decision`.
-- The core gives up some conveniences: no dataclasses, no enums, no typing imports at runtime.
+- The core follows the C++ rules of ADR-0003: integer-only, no UB, no unordered iteration, no exceptions.

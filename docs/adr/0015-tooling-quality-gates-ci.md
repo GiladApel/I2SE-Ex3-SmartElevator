@@ -9,20 +9,20 @@ The course toolchain is Python with pytest, ruff, mypy and `pyproject.toml`, plu
 ## Decision
 - **Packaging:** `pyproject.toml` with hatchling, `requires-python >= 3.12`.
   - Runtime dependency: `jsonschema`.
-  - Extras: `dev`; `report` (matplotlib); `hw` (pyserial, mpremote, esptool).
+  - Extras: `dev`; `report` (matplotlib); `hw` (pyserial, platformio). The C++ core is built with CMake (presets), not by pip.
   - Entry point: `elevsim`.
 - **Quality gates:**
   - `ruff check` and `ruff format --check`.
   - `mypy --strict`.
   - `pytest` with hypothesis.
   - Coverage ≥ 85% on `src/`, excluding firmware, the serial transport and the GUI.
-  - The architecture test (ADR-0001, ADR-0003).
+  - The architecture test (ADR-0001) and the C++ core rules (ADR-0003): `-Wall -Wextra -Werror` (MSVC `/W4 /WX`), clang-format, doctest via CTest, ASan/UBSan on Linux, gcovr coverage ≥ 85% on `core/`.
   - A contract-frozen test: the schema file must equal the JSON block in `docs/CONTRACT.md`, with a pinned sha256.
 - **pre-commit:** ruff, mypy, check-json, end-of-file-fixer, the contract-frozen check.
 - **CI workflows:**
   - `ci.yml` runs on push and PR, on Ubuntu (Python 3.12 and 3.14) and Windows (3.14). It runs lint, types and tests; an end-to-end demo (generate, simulate, check); a byte-for-byte golden-file comparison; and `node --test gui/tests`.
-  - `micropython.yml` builds the pinned MicroPython Unix port (cached) and runs the parity tests.
-  - `mutation.yml` runs mutmut on `src/elevcore`, on manual trigger and weekly. Linux only, since mutmut has no native Windows support.
+  - `core.yml` builds the C++ core with CMake (MSVC on Windows; GCC and Clang with sanitizers on Linux), runs CTest, the golden-vector and differential tests against the Python reference, and `pio run -e esp32dev` (PlatformIO cache).
+  - `mutation.yml` runs Mull on the C++ core and mutmut on the Python simulator and checker, on manual trigger and weekly (Linux).
   - `pages.yml` is optional, for Phase 3.
 - **Git:**
   - Conventional Commits.
@@ -33,5 +33,5 @@ The course toolchain is Python with pytest, ruff, mypy and `pyproject.toml`, plu
 
 ## Consequences
 - Every merge is linted, typed and tested on both operating systems.
-- MicroPython parity is proven on every change to the core.
+- PC↔board parity of the core is proven on every change: the same C++ source, golden vectors, differential tests, and a firmware build.
 - The mutation score is evidence that the tests catch real faults.
