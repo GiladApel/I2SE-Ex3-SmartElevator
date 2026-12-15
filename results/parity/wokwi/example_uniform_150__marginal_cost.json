@@ -1,0 +1,41 @@
+{
+  "parity_version": 1,
+  "requests": "example_uniform_150.csv",
+  "strategy": "marginal_cost",
+  "compared": 150,
+  "baseline": "local",
+  "targets": [
+    {
+      "target": "local",
+      "answered": 150,
+      "failures": [],
+      "mismatches": 0,
+      "rtt_ms": {
+        "median": 0.032,
+        "max": 0.17
+      },
+      "compute_us": null
+    },
+    {
+      "target": "tcp:localhost:4242",
+      "answered": 126,
+      "failures": [
+        {
+          "reason": "timeout",
+          "count": 24
+        }
+      ],
+      "mismatches": 0,
+      "rtt_ms": {
+        "median": 283.536,
+        "max": 3573.151
+      },
+      "compute_us": {
+        "median": 17575.5,
+        "max": 23125
+      }
+    }
+  ],
+  "first_mismatches": [],
+  "passed": false
+}

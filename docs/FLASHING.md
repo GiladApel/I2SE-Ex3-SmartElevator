@@ -53,4 +53,10 @@ If `board ping` cannot connect while the simulator runs, the port forward is not
 | `core_hash DIFFERS` | The board runs other core sources: flash again from this commit |
 
 ## 6. Run log
-- 2026-12-15: both firmware images build (`esp32dev`, `wokwi`), in CI as well. The Wokwi parity run is pending: it needs the Wokwi VS Code extension and licence on the developer's machine. The real board has not arrived yet.
+- 2026-12-15: both firmware images build (`esp32dev`, `wokwi`), in CI as well. The real board has not arrived yet.
+- 2026-12-15, Wokwi for VS Code with `tcp:localhost:4242` forwarded:
+  - `board ping` answers with `core_hash matches core/`. The first round trip on a new connection takes about 2.3 s.
+  - **Parity, `results/parity/wokwi/`: 126 of 150 calls answered, 0 mismatches.** The median round trip is 284 ms and board compute is about 17 ms. The other 24 calls got no reply within 10 s.
+  - **Open:** after a connection closes, the forwarder (VS Code) leaves it in CLOSE_WAIT, and later connections get no reply at all until the simulator restarts.
+    - Without the simulator's serial monitor we cannot yet tell whether the simulated board hangs or the forward is stuck.
+    - The first two parity attempts sent `configure` before `hello` and got no answer; `elevsim parity` now does the `hello` handshake first.
