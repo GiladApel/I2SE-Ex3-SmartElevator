@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import math
 
-from elevcore.model import CarStatic
+from elevsim.carmodel import CarStatic
 from elevsim.contract import ElevatorSpec
 
 

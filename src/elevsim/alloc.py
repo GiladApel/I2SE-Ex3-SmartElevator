@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
-from elevcore.model import CarSnapshot, CarStatic
+from elevsim.carmodel import CarSnapshot, CarStatic
 from elevsim.contract import Request
 
 

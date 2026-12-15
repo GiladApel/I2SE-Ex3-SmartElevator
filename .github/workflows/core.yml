@@ -1,0 +1,87 @@
+name: C++ core
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  sanitize:
+    name: ${{ matrix.compiler }} + ASan/UBSan
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { compiler: gcc, cxx: g++ }
+          - { compiler: clang, cxx: clang++ }
+    env:
+      CXX: ${{ matrix.cxx }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+      - name: Install
+        run: python -m pip install -e ".[dev]" cmake ninja
+      - name: Build + doctest under sanitizers
+        run: |
+          cmake --preset sanitize
+          cmake --build --preset sanitize
+          ctest --preset sanitize
+      - name: Golden-vector + differential parity against the sanitized library
+        env:
+          ELEVCORE_LIB: build-sanitize/core/libelevcore.so
+          ASAN_OPTIONS: detect_leaks=0
+        run: |
+          if [ "${{ matrix.compiler }}" = gcc ]; then export LD_PRELOAD="$(g++ -print-file-name=libasan.so):$(g++ -print-file-name=libubsan.so)"; \
+          else export LD_PRELOAD="$(clang++ -print-file-name=libclang_rt.asan-x86_64.so)"; fi
+          pytest tests/parity tests/unit/test_protocol.py -q -p no:cacheprovider
+
+  coverage:
+    name: core coverage (gcov)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+      - name: Install
+        run: python -m pip install -e ".[dev]" cmake ninja gcovr clang-format==19.1.7
+      - name: clang-format
+        run: clang-format --dry-run --Werror core/include/elevcore/*.hpp core/src/*.cpp core/capi/*.cpp core/capi/*.h core/host/*.cpp core/tests/*.cpp core/tests/*.hpp firmware/src/*.cpp
+      - name: Build + doctest with gcov
+        run: |
+          cmake --preset coverage
+          cmake --build --preset coverage
+          ctest --preset coverage
+      - name: Add the Python-driven tests to the coverage
+        env:
+          ELEVCORE_LIB: build-coverage/core/libelevcore.so
+        run: pytest tests/parity tests/unit/test_protocol.py -q -p no:cacheprovider
+      - name: Coverage gate (core/src >= 85%)
+        run: gcovr --root . --filter 'core/src/' --print-summary --fail-under-line 85 build-coverage
+
+  firmware:
+    name: ESP32 firmware (PlatformIO)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-${{ runner.os }}-${{ hashFiles('firmware/platformio.ini') }}
+      - name: Install PlatformIO
+        run: python -m pip install platformio
+      - name: Build firmware from the shared core
+        run: pio run -d firmware
+      - name: Size report
+        run: pio run -d firmware -t size | tail -5

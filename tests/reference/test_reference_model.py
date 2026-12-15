@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import pytest
 
-from elevcore.model import MODE_MOVING, CarSnapshot, snapshot_from_list
-from elevcore.route import NO_STOP, next_stop_fifo
+from tests.reference.model import MODE_MOVING, CarSnapshot, snapshot_from_list
+from tests.reference.route import NO_STOP, next_stop_fifo
 
 
 def test_snapshot_wire_round_trip() -> None:

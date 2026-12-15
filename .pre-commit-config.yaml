@@ -31,4 +31,4 @@ repos:
         entry: pytest tests/arch -q
         language: system
         pass_filenames: false
-        files: ^(src/elevcore/|schemas/|docs/CONTRACT\.md)
+        files: ^(core/|schemas/|docs/CONTRACT\.md)

@@ -1,7 +1,8 @@
 """Discrete-event simulator on an integer-ms clock (ADR-0002).
 
-v0 (walking skeleton): each car serves one passenger at a time in FIFO order, using the core's
-`next_stop_fifo`. Card C4 replaces this with the full car state machine of DESIGN.md section 4.
+v0 (walking skeleton): each car serves one passenger at a time in FIFO order, using the C++
+core's `next_stop_fifo` through `elevsim.corelib`. Card C4 replaces this with the full car state
+machine of DESIGN.md section 4.
 """
 
 from __future__ import annotations
@@ -11,9 +12,9 @@ import random
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
-from elevcore.model import MODE_IDLE, MODE_MOVING, MODE_OPEN, CarSnapshot, CarStatic
-from elevcore.route import NO_STOP, next_stop_fifo
+from elevsim import corelib
 from elevsim.alloc import Allocator
+from elevsim.carmodel import MODE_IDLE, MODE_MOVING, MODE_OPEN, CarSnapshot, CarStatic
 from elevsim.contract import ElevatorSpec, OutputRow, Request, SimulationConfig
 from elevsim.motion import car_static, round_half_up_ms
 
@@ -92,6 +93,7 @@ class Simulator:
     ) -> None:
         self.config = config
         self.allocator = allocator
+        self._core = corelib.load()
         specs = config.building.elevators
         self.cars = [
             Car(static=c, spec=specs[c.idx], floor=specs[c.idx].initial_floor) for c in cars
@@ -157,11 +159,10 @@ class Simulator:
             self._start_next(car, t)
 
     def _start_next(self, car: Car, t: int) -> None:
-        target = next_stop_fifo(
-            [p.request.dst for p in car.onboard],
-            [[p.request.src, p.request.dst] for p in car.waiting],
+        target = self._core.next_stop_fifo(
+            [p.request.dst for p in car.onboard], [p.request.src for p in car.waiting]
         )
-        if target == NO_STOP:
+        if target is None:
             car.mode = MODE_IDLE
             car.direction = 0
             return

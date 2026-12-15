@@ -3,19 +3,21 @@
 from __future__ import annotations
 
 import hashlib
+import runpy
+from functools import cache
 from pathlib import Path
 
-CORE_DIR = Path(__file__).resolve().parents[1] / "elevcore"
+from elevsim import REPO_ROOT
+
+CORE_HASH_TOOL = REPO_ROOT / "core" / "tools" / "core_hash.py"
 
 
 def sha256_file(path: Path) -> str:
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def core_hash(core_dir: Path = CORE_DIR) -> str:
-    """sha256 over the core's .py files (name + bytes, sorted); the board reports the same."""
-    h = hashlib.sha256()
-    for p in sorted(core_dir.glob("*.py")):
-        h.update(p.name.encode("utf-8") + b"\n")
-        h.update(p.read_bytes().replace(b"\r\n", b"\n"))
-    return h.hexdigest()
+@cache
+def core_hash() -> str:
+    """sha256 of the C++ core sources; one definition shared with CMake and PlatformIO."""
+    digest: str = runpy.run_path(str(CORE_HASH_TOOL))["core_hash"]()
+    return digest
