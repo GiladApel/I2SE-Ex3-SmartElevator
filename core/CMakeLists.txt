@@ -57,7 +57,7 @@ function(elevcore_flags target)
 endfunction()
 
 add_library(elevcore_core STATIC
-  src/model.cpp src/route.cpp src/strategies.cpp src/protocol.cpp src/ndjson.cpp)
+  src/model.cpp src/route.cpp src/strategies.cpp src/protocol.cpp src/ndjson.cpp src/codec.cpp)
 target_include_directories(elevcore_core PUBLIC include)
 target_link_libraries(elevcore_core PUBLIC ArduinoJson)
 target_compile_definitions(elevcore_core PRIVATE ELEVCORE_CORE_HASH="${ELEVCORE_CORE_HASH}")
@@ -94,7 +94,7 @@ if(ELEVCORE_TESTS)
   enable_testing()
   add_executable(elevcore_tests
     tests/test_main.cpp tests/test_model.cpp tests/test_strategies.cpp tests/test_protocol.cpp
-    tests/test_ndjson.cpp
+    tests/test_ndjson.cpp tests/test_route.cpp
     capi/elevcore_c.cpp)
   target_include_directories(elevcore_tests PRIVATE capi)
   target_link_libraries(elevcore_tests PRIVATE elevcore_core doctest::doctest)

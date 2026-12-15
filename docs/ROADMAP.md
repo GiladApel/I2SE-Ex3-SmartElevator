@@ -14,7 +14,7 @@ Each **card** is sized for one Claude Code session and follows the same loop:
 
 | Sprint | Dates | Goal | Cards | Release |
 |---|---|---|---|---|
-| 1 | Dec 15–18 | Repository, plan, walking skeleton, C++ core spike, routing in the core | Step 0, Step 1, C1 ✅, C2 ✅, C3 | — |
+| 1 | Dec 15–18 | Repository, plan, walking skeleton, C++ core spike, routing in the core | Step 0, Step 1, C1 ✅, C2 ✅, C3 ✅ | — |
 | 2 | Dec 19–24 | Engine, allocation, checker, failures, experiments, hardware path, GUI, results | C4–C11 | **`v0.1.0` (Phase 1)** |
 | HW | when the board arrives | Real board over USB and WiFi | HW | patch tag |
 | 3 | Dec 25–31 [ASSUMPTION] | Quality and explanation | C12–C14 | `v0.2.0` (Phase 2) |
@@ -65,7 +65,7 @@ Each **card** is sized for one Claude Code session and follows the same loop:
   - The fallback (ESP-IDF instead of Arduino) is decided if the PlatformIO build fails.
 - **Next.** C3.
 
-### C3 — Sweep routing and prediction in the core (C++, about 1.5 sessions)
+### C3 — Sweep routing and prediction in the core (C++) ✅ (PR #5)
 - **Goal.** `route::plan(car, snap, now, extra)` in C++ returns ordered stops, predicted pickup and drop-off ms for every passenger, and the load on each segment. It covers phases A, turnaround, B and C; the departure direction; brake-point retargeting; and a car mid-dwell or closing. The same logic is transcribed into the Python reference.
 - **Read.** ADR-0004/0006, ALGORITHM §3.
 - **Create.** `core/{include/elevcore/route.hpp,src/route.cpp,tests/test_route.cpp}`, `tests/reference/route.py`, `tests/parity/test_route_differential.py`.

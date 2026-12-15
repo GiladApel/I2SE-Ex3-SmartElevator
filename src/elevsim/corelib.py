@@ -17,7 +17,7 @@ from typing import Any
 
 from elevsim import REPO_ROOT
 
-ABI_VERSION = 1
+ABI_VERSION = 2
 NO_STOP = -1_000_000
 BUILD_DIR = REPO_ROOT / "build" / "core"
 
@@ -69,12 +69,32 @@ class CoreLib:
             ctypes.POINTER(ctypes.c_int32),
             ctypes.c_int32,
         ]
+        lib.elevcore_plan_json.restype = ctypes.c_int32
+        lib.elevcore_plan_json.argtypes = [
+            ctypes.c_char_p,
+            ctypes.c_int32,
+            ctypes.c_char_p,
+            ctypes.c_int32,
+        ]
         self._lib = lib
+        self._plan_buf = ctypes.create_string_buffer(64 * 1024)
         self.path = path
 
     def core_hash(self) -> str:
         raw: bytes = self._lib.elevcore_core_hash()
         return raw.decode("ascii")
+
+    def plan(
+        self, car: dict[str, Any], snap: list[Any], now_ms: int, extra: list[int] | None = None
+    ) -> dict[str, Any]:
+        """Plan one car's remaining stops (C ABI `elevcore_plan_json`, PC only)."""
+        data = json.dumps({"car": car, "snap": snap, "now_ms": now_ms, "extra": extra}).encode()
+        n: int = self._lib.elevcore_plan_json(data, len(data), self._plan_buf, len(self._plan_buf))
+        if n < 0:
+            self._plan_buf = ctypes.create_string_buffer(-n + 1)
+            n = self._lib.elevcore_plan_json(data, len(data), self._plan_buf, len(self._plan_buf))
+        result: dict[str, Any] = json.loads(self._plan_buf.raw[:n])
+        return result
 
     def session(self) -> Session:
         return Session(self._lib)
