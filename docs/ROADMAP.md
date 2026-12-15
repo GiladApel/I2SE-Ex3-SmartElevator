@@ -15,7 +15,7 @@ Each **card** is sized for one Claude Code session and follows the same loop:
 | Sprint | Dates | Goal | Cards | Release |
 |---|---|---|---|---|
 | 1 | Dec 15–18 | Repository, plan, walking skeleton, C++ core spike, routing in the core | Step 0, Step 1, C1 ✅, C2 ✅, C3 ✅ | — |
-| 2 | Dec 19–24 | Engine, allocation, checker, failures, experiments, hardware path, GUI, results | C4 ✅, C5 ✅, C6 ✅, C7 ✅, C8 ✅, C9–C11 | **`v0.1.0` (Phase 1)** |
+| 2 | Dec 19–24 | Engine, allocation, checker, failures, experiments, hardware path, GUI, results | C4 ✅, C5 ✅, C6 ✅, C7 ✅, C8 ✅, C9 ✅, C10–C11 | **`v0.1.0` (Phase 1)** |
 | HW | when the board arrives | Real board over USB and WiFi | HW | patch tag |
 | 3 | Dec 25–31 [ASSUMPTION] | Quality and explanation | C12–C14 | `v0.2.0` (Phase 2) |
 | 4 | Jan 1–7 [ASSUMPTION] | Capacity and what-if, optional items | C15–C17 | `v0.3.0` (Phase 3) |
@@ -168,13 +168,13 @@ Each **card** is sized for one Claude Code session and follows the same loop:
 - **DoD.** Card DoD; parity shows 0 mismatches across reference, local (ctypes), `elevcore_host`, loopback and mock.
 - **Next.** C9.
 
-### C9 — Firmware (PlatformIO) and Wokwi 🔶 (PR #12; Wokwi parity run pending)
+### C9 — Firmware (PlatformIO) and Wokwi ✅ (PR #12; closed on mock and host parity)
 - **Delivered.**
   - Firmware: `firmware/src/{main.cpp,net.cpp}` (WiFi TCP server on port 4242 with mDNS, serial loop always on), `firmware/include/{net.hpp,secrets.example.h}`.
   - `elevcore::LineReader`, shared with `elevcore_host` and tested in doctest and through the host.
   - A `wokwi` build env, `firmware/{wokwi.toml,diagram.json}`, `scripts/flash.{bat,sh}`, `docs/FLASHING.md`.
   - CI builds both images.
-- **Left:** run the Wokwi parity report (FLASHING §4). It needs the Wokwi VS Code extension and licence, and commits `results/parity/wokwi/`. Then the real-board report (HW card).
+- **Wokwi:** the simulated ESP32 answered 126 of 150 calls with 0 mismatches (`results/parity/wokwi/`). The VS Code port forward then stopped connecting: it resets every connection after 5 s while the board idles with no crash (FLASHING §6). So C9 closes on mock and host parity, as its DoD allows. The real-board report belongs to the HW card.
 - **Goal.** The firmware joins WiFi and runs a TCP server on port 4242 (mDNS `elevcore`), with the serial loop as fallback. Also: `secrets.example.h`, a flash script (`pio run -t upload`), a flashing guide, and a Wokwi project running the PlatformIO `firmware.bin`. Run the parity report against Wokwi.
 - **Read.** ADR-0012, DESIGN §2 and §10.
 - **Create.** `firmware/src/{main.cpp,net.cpp}`, `firmware/include/secrets.example.h`, `scripts/flash.{bat,sh}`, `firmware/{diagram.json,wokwi.toml}`, `docs/FLASHING.md`.

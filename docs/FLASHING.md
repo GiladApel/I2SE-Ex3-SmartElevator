@@ -58,5 +58,8 @@ If `board ping` cannot connect while the simulator runs, the port forward is not
   - `board ping` answers with `core_hash matches core/`. The first round trip on a new connection takes about 2.3 s.
   - **Parity, `results/parity/wokwi/`: 126 of 150 calls answered, 0 mismatches.** The median round trip is 284 ms and board compute is about 17 ms. The other 24 calls got no reply within 10 s.
   - **Open:** after a connection closes, the forwarder (VS Code) leaves it in CLOSE_WAIT, and later connections get no reply at all until the simulator restarts.
-    - Without the simulator's serial monitor we cannot yet tell whether the simulated board hangs or the forward is stuck.
     - The first two parity attempts sent `configure` before `hello` and got no answer; `elevsim parity` now does the `hello` handshake first.
+  - **Cause: the Wokwi port forward, not the firmware.**
+    - After a restart, the serial monitor showed only the normal boot lines up to `elevcore: tcp 10.13.37.2:4242`, with no crash or reboot.
+    - With that board idle, nine connection attempts on three fresh connections all went the same way: the forwarder accepted the connection, sent nothing, and reset it after 5.0 s, which looks like its own connect timeout to the simulated board.
+    - Until the forward is fixed, Wokwi is a demo aid only. Card C9 closes on mock and host parity (`results/parity/`, 0 mismatches), as ROADMAP C9 allows. The real board will be checked in the HW card.
