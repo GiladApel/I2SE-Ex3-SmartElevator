@@ -43,13 +43,18 @@ One-click scripts arrive in card C11.
   - the morning rush, the end of day, meetings between floors, and an elevator out of service;
   - the 21-floor tower, a small 4-floor building, and a single elevator.
 - **Data:** `python scripts/gui_runs.py` regenerates every run with the real engine.
+- **While it plays:**
+  - every elevator has a status chip: floor, direction, people, next planned stops, and load and stops on hover;
+  - waiting people carry a "↑12·E2" label where there is room;
+  - p95 and stop counts appear in the metrics and the comparison.
+- **Controls:** playback at 1x, 5x, 20x and 60x, plus a step to the next event. "Share" copies a link to the exact view.
 - **Comparison:** the methods are compared with each other and with the theoretical limit. An ESP32 tab shows the board parity, and `output.csv` can be downloaded.
 - **Live demo:** [giladapel.github.io/I2SE-Ex3-SmartElevator](https://giladapel.github.io/I2SE-Ex3-SmartElevator/?run=runs/lunch-office&t=300), published from `main` by `.github/workflows/pages.yml`.
 - **Open it locally:** double-click `gui/index.html`, then drop in the two files from `results/runs/<name>/`.
 - **Link options:**
   - `?run=runs/<scenario>&t=<seconds>` loads a scenario;
   - `&m=<strategy>` picks the method;
-  - `&req=<id>` selects a passenger;
+  - `&req=<id>` selects a passenger, `&car=<id>` an elevator;
   - `&tab=compare|board` opens a tab;
   - `&lang=en` switches to English.
 - **No build step** (ADR-0014). Car motion is display-only interpolation of the trace.

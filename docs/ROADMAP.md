@@ -220,6 +220,13 @@ Each **card** is sized for one Claude Code session and follows the same loop:
   - The page opens on the 12-floor, 3-car office; the tower is kept as "Busy tower".
   - A one-car twin shows the waiting jump.
   - Also: an `output.csv` download, and the page fits windows down to about 609 px tall.
+- **Viewer extras (PR #19):**
+  - per-car status chips, with the next stops from the trace's planned queue;
+  - waiting labels ("↑12·E2");
+  - p95 and stops in the metrics and the comparison;
+  - 60x speed and step-to-next-event;
+  - a share link (`car=` added).
+  - The QR code for the link waits on Gilad's choice: include a small MIT library, or write our own encoder.
 - **Open.** Gilad may add his own design changes as a follow-up PR.
 - **Next.** C11, on hold until Gilad says to start.
 

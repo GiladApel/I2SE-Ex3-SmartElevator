@@ -121,6 +121,7 @@
     $("slider").max = String(run.endMs);
     $("slider").disabled = false;
     $("play").disabled = false;
+    $("step").disabled = false;
     message("");
     renderMethods();
     renderStatic();
@@ -312,7 +313,7 @@
     const seg = $("speed");
     seg.innerHTML = "";
     seg.setAttribute("aria-label", T.speed);
-    for (const v of [1, 5, 20]) {
+    for (const v of [1, 5, 20, 60]) {
       const b = el("button", "", `${v}x`);
       b.type = "button";
       b.setAttribute("aria-pressed", String(play.speed === v));
@@ -379,6 +380,8 @@
     const wait = L.mean(run.times.map((p) => p.wait_ms)) / 1000;
     countUp($("m-total"), total, 1);
     countUp($("m-wait"), wait, 1);
+    $("m-p95").textContent = `${(L.p95(run.times.map((p) => p.total_ms)) / 1000).toFixed(1)} ${T.s}`;
+    $("m-stops").textContent = String(run.cars.reduce((n, c) => n + L.carStatusAt(c, Infinity).stops, 0));
     $("metrics").classList.toggle("theirs", comparable() && run.strategy !== data.compare.proposed);
     $("m-total-sub").textContent = "";
     $("m-wait-sub").textContent = "";
@@ -407,6 +410,7 @@
       $("m-wins").textContent = `${w}/${ev.cells}`;
       $("m-wins-sub").textContent = T.winsSub(w, ev.cells);
     }
+    $("m-wait-sub").textContent = T.waitP95((L.p95(run.times.map((p) => p.wait_ms)) / 1000).toFixed(1));
     const n = run.times.length;
     $("scene-sub").textContent = T.sceneSub(run.floors.length, run.cars.length, n);
     renderCompare();
@@ -423,6 +427,74 @@
     $("clock").textContent = `${clock(play.t)} / ${clock(run.endMs)}`;
     renderLog();
     renderWhy();
+    renderCarBar();
+  }
+
+  function renderCarBar() {
+    const parts = run.cars.map((car) => {
+      const st = L.carStateAt(car, play.t);
+      const info = L.carStatusAt(car, play.t);
+      const prev = L.carStateAt(car, Math.max(0, play.t - 250));
+      const arrow = st.mode === "moving" ? (st.floor >= prev.floor ? "▲" : "▼") : "";
+      const f = Math.round(st.floor);
+      return { car, st, info, arrow, label: f === run.floors[0] ? T.lobby[0] : String(f) };
+    });
+    const key = `${lang}|${ui.sel ? ui.sel.id : ""}|` + parts.map((p) => `${p.label}${p.arrow}${p.st.mode}${p.st.persons}${p.info.queue.join(",")}${p.info.stops}`).join("|");
+    if (key === ui.barKey) return;
+    ui.barKey = key;
+    const bar = $("carbar");
+    bar.innerHTML = "";
+    bar.style.gridTemplateColumns = `repeat(${run.cars.length}, minmax(0, 1fr))`;
+    for (const p of parts) {
+      const chip = el("button", `cb ${p.st.mode === "opening" || p.st.mode === "closing" ? "open" : p.st.mode}${ui.sel && ui.sel.kind === "car" && ui.sel.id === p.car.id ? " on" : ""}`);
+      chip.type = "button";
+      const next = p.info.queue.slice(0, 3).map((f) => (f === run.floors[0] ? T.lobby[0] : f)).join("·");
+      chip.append(el("b", "mono", p.car.id), el("span", "mono fl", `${p.label}${p.arrow}`), el("span", "mono", `${p.st.persons}/${p.car.capacity}`));
+      if (next) chip.append(el("small", "mono", `${T.dir === "rtl" ? "←" : "→"}${next}`));
+      chip.title = T.carTip(p.car.id, Math.round(p.info.load_kg), p.info.stops);
+      chip.addEventListener("click", () => select({ kind: "car", id: p.car.id }));
+      bar.append(chip);
+    }
+  }
+
+  // The current view as a link: scenario, method, time, selection, tab and language.
+  function shareUrl() {
+    const url = new URL(location.origin + location.pathname);
+    if (data.base) url.searchParams.set("run", data.base);
+    if (data.compare && run.strategy !== data.compare.proposed) url.searchParams.set("m", run.strategy);
+    url.searchParams.set("t", (Math.round(play.t / 100) / 10).toString());
+    if (ui.sel) url.searchParams.set(ui.sel.kind === "p" ? "req" : "car", ui.sel.id);
+    if (ui.tab !== "why") url.searchParams.set("tab", ui.tab);
+    if (lang !== "he") url.searchParams.set("lang", lang);
+    url.searchParams.set("tour", "0");
+    return url.toString();
+  }
+
+  function openShare() {
+    const link = shareUrl();
+    $("modal-title").textContent = T.shareTitle;
+    const body = $("modal-body");
+    body.innerHTML = "";
+    const box = el("div", "share");
+    const field = el("input", "mono");
+    field.value = link;
+    field.readOnly = true;
+    field.dir = "ltr";
+    const copy = el("button", "primary", T.copy);
+    copy.type = "button";
+    copy.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(link);
+      } catch (err) {
+        field.select();
+        document.execCommand("copy");
+      }
+      copy.textContent = T.copied;
+    });
+    box.append(el("p", "note", T.shareLead), field, copy);
+    body.append(box);
+    $("modal").hidden = false;
+    field.select();
   }
 
   function rowsUpTo(t) {
@@ -633,9 +705,9 @@
     pane.append(head0);
     const tbl = el("table", "tbl");
     const head = el("tr");
-    for (const c of [...T.cmpCols, ""]) head.append(el("th", "", c));
+    T.cmpCols.forEach((c, k) => head.append(el("th", k ? "n" : "", c)));
     tbl.append(head);
-    const addRow = (cls, name, tag, total, wait) => {
+    const addRow = (cls, name, tag, total, cells) => {
       const tr = el("tr", cls);
       const td = el("td", "", name);
       if (tag) td.append(el("em", "tag", tag));
@@ -643,20 +715,20 @@
       const fill = el("i");
       fill.style.width = `${(100 * total) / max}%`;
       bar.append(fill);
-      const bt = el("td");
-      bt.style.width = "34%";
-      bt.append(bar);
-      tr.append(td, el("td", "n", `${total.toFixed(1)} ${T.s}`), el("td", "n", wait === null ? "0.0" : `${wait.toFixed(1)} ${T.s}`), bt);
+      td.append(bar);
+      tr.append(td, el("td", "n", `${total.toFixed(1)} ${T.s}`));
+      for (const c of cells) tr.append(el("td", "n", c));
       tbl.append(tr);
       return tr;
     };
     for (const r of runs) {
       const cls = [r.strategy === cmp.proposed ? "ours" : "", r.strategy === run.strategy ? "sel" : ""].join(" ").trim();
-      const tr = addRow(cls, methodName(r.strategy), r.strategy === cmp.proposed ? T.ours : "", r.total_s.mean, r.wait_s.mean);
+      const cells = [`${r.total_s.p95.toFixed(1)} ${T.s}`, `${r.wait_s.mean.toFixed(1)} ${T.s}`, r.stops === undefined ? "–" : String(r.stops)];
+      const tr = addRow(cls, methodName(r.strategy), r.strategy === cmp.proposed ? T.ours : "", r.total_s.mean, cells);
       tr.style.cursor = "pointer";
       tr.addEventListener("click", () => switchMethod(r.strategy));
     }
-    addRow("limit", T.limit, "", limit, null);
+    addRow("limit", T.limit, "", limit, ["–", `0.0 ${T.s}`, "–"]);
     pane.append(tbl, el("p", "note", T.limitNote));
 
     const ev = data.evidence && data.evidence.experiment;
@@ -716,11 +788,11 @@
       if (r.strategy === cmp.proposed) td.append(el("em", "tag", T.ours));
       tr.append(td);
       for (const v of [r.total_s.mean, r.total_s.p95, r.wait_s.mean]) tr.append(el("td", "n", `${v.toFixed(1)} ${T.s}`));
-      tr.append(el("td", "n", String(r.delivered)));
+      tr.append(el("td", "n", r.stops === undefined ? "–" : String(r.stops)), el("td", "n", String(r.delivered)));
       tbl.append(tr);
     }
     const lim = el("tr", "limit");
-    lim.append(el("td", "", T.limit), el("td", "n", `${(L.nonStopMs(run.times, run.cars) / 1000).toFixed(1)} ${T.s}`), el("td", "n", "–"), el("td", "n", `0.0 ${T.s}`), el("td", "n", "–"));
+    lim.append(el("td", "", T.limit), el("td", "n", `${(L.nonStopMs(run.times, run.cars) / 1000).toFixed(1)} ${T.s}`), el("td", "n", "–"), el("td", "n", `0.0 ${T.s}`), el("td", "n", "–"), el("td", "n", "–"));
     tbl.append(lim);
     body.append(tbl, el("p", "note", T.limitNote));
     const ev = data.evidence && data.evidence.experiment;
@@ -1221,8 +1293,12 @@
     }
     const lowest = run.floors[0];
     const pw = Math.max(7, 8 * g.s);
-    const gap = 3;
-    const slotX = (i, k) => X(g.landU(i) + 2 + k * (pw + gap) + pw / 2);
+    // Labels ("↑12·E2") need room: full ones on wide landings, destination only on narrower
+    // ones, the queue head only on narrow ones, and none on short floors (hover still works).
+    const landW = g.cw - sw - 4;
+    const labels = rowH < 18 ? "none" : landW >= 4 * 40 + 4 ? "full" : landW >= 4 * 24 + 4 ? "dest" : "head";
+    const pitch = labels === "full" ? 40 : labels === "dest" ? 24 : pw + 3;
+    const slotX = (i, k) => X(g.landU(i) + 2 + k * pitch + pw / 2);
     const entranceX = (f) => X(f === lowest ? g.uEnd - 2 : g.uRooms + 4);
     const walk = animMs(600);
     const board = animMs(300);
@@ -1239,6 +1315,7 @@
       let x;
       let moving = false;
       let alpha = 1;
+      let slot = -1;
       if (t >= w.to) {
         if (!w.picked || t >= w.to + board) continue;
         const k = board ? (t - w.to) / board : 1;
@@ -1255,6 +1332,7 @@
         }
         const dur = Math.min(walk, (w.to - w.from) * 0.5);
         const target = slotX(i, k);
+        slot = k;
         if (dur > 0 && t < w.from + dur) {
           const e = (t - w.from) / dur;
           const start = entranceX(w.floor);
@@ -1271,6 +1349,21 @@
       ctx.globalAlpha = alpha * (ui.sel && !chosen && !mine ? 0.35 : 1);
       drawPerson(x, feet, h, SKIN[tone], idNum(w.base) % 3, moving ? legs : -1, g.dir, chosen);
       if (waited > 90000 && t < w.to) bang(x, feet - h - 4 * g.s);
+      else if (slot >= 0 && !moving && labels !== "none" && (labels !== "head" || slot === 0)) {
+        const dst = w.dst === run.floors[0] ? T.lobby[0] : String(w.dst);
+        const text = `${w.dst > w.floor ? "↑" : "↓"}${dst}${labels === "dest" ? "" : `·${w.car}`}`;
+        ctx.font = "600 9px 'JetBrains Mono', monospace";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "bottom";
+        ctx.direction = "ltr";
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "#061014";
+        ctx.strokeText(text, x, feet - h - 2);
+        ctx.fillStyle = SKIN[tone][1];
+        ctx.fillText(text, x, feet - h - 2);
+        ctx.lineWidth = 1;
+        ctx.direction = "inherit";
+      }
       ctx.globalAlpha = 1;
       if (chosen) halo(x, feet - h / 2, h * 0.75 + pulse * 3, pulse);
       ui.pos.set(w.base, { x, y: feet - h / 2 });
@@ -1668,6 +1761,12 @@
     tourStep();
   });
   $("tour-btn").addEventListener("click", startTour);
+  $("share-btn").addEventListener("click", openShare);
+  $("step").addEventListener("click", () => {
+    setPlaying(false);
+    const next = L.nextEventMs(run.rows, run.cars, play.t);
+    if (next !== null) seek(next);
+  });
   $("scenario-btn").addEventListener("click", openScenarios);
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
@@ -1708,6 +1807,7 @@
   if (["why", "compare", "board"].includes(params.get("tab"))) showTab(params.get("tab"));
   const req = params.get("req");
   if (req) ui.sel = { kind: "p", id: req };
+  else if (params.get("car")) ui.sel = { kind: "car", id: params.get("car") };
   (async () => {
     if (location.protocol === "file:" && !params.get("run")) {
       message(T.noRun);

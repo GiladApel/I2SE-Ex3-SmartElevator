@@ -48,6 +48,10 @@ Option 1.
   - **Manifest and script:** `gui/scenarios.json` lists the demo runs. `scripts/gui_runs.py` regenerates each one with `elevsim generate` and `elevsim simulate` for every strategy, and writes `compare.json` from the runs' `summary.json`. Rerunning it reproduces the committed files byte for byte.
   - **Opening scenario:** a 12-floor, 3-car office (`configs/buildings/office_12f_3c.json`). With six shafts the people and doors are hard to read on a laptop screen; three cars still leave a real choice to explain.
   - **One-car twin:** `office_12f_1c.json` shares the seed, floors and occupants with the 3-car building, so it gets the same requests. With one car there is no allocation, so its run uses only the proposed strategy, and the page compares it with the 3-car twin instead of other methods.
+  - **Status and metrics:**
+    - A car's next stops and load come from the `state.queue` and `state.load_kg` of its last trace record, so the page shows the plan the core produced, not a guess.
+    - Stops count the `doors_opened` records, which is the engine's own definition. p95 is nearest-rank, as in `elevsim.metrics`.
+    - `compare.json` carries each run's `stops`, and a Node test ties both to the files.
   - **Guard:** a Node test checks every scenario. Its requests hash matches each trace, its car count matches, and each run's mean times equal `compare.json`.
 
 ## Consequences

@@ -10,6 +10,7 @@
    "strategy": "marginal_cost",
    "delivered": 30,
    "drained": true,
+   "stops": 49,
    "total_s": {
     "mean": 10.222,
     "p95": 16.505,
@@ -26,6 +27,7 @@
    "strategy": "look_eta",
    "delivered": 30,
    "drained": true,
+   "stops": 52,
    "total_s": {
     "mean": 10.373,
     "p95": 20.067,
@@ -42,6 +44,7 @@
    "strategy": "round_robin",
    "delivered": 30,
    "drained": true,
+   "stops": 51,
    "total_s": {
     "mean": 11.765,
     "p95": 18.386,
@@ -58,6 +61,7 @@
    "strategy": "nearest_car",
    "delivered": 30,
    "drained": true,
+   "stops": 43,
    "total_s": {
     "mean": 18.517,
     "p95": 38.993,
