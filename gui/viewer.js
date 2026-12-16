@@ -728,8 +728,8 @@
       tr.style.cursor = "pointer";
       tr.addEventListener("click", () => switchMethod(r.strategy));
     }
-    addRow("limit", T.limit, "", limit, ["–", `0.0 ${T.s}`, "–"]);
-    pane.append(tbl, el("p", "note", T.limitNote));
+    addRow("limit", T.limit, "", limit, ["–", `0.0 ${T.s}`, "–"]).title = T.limitNote;
+    pane.append(tbl, el("p", "note limit-note", T.limitNote));
 
     const ev = data.evidence && data.evidence.experiment;
     if (ev) {
