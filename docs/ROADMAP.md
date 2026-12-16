@@ -253,7 +253,7 @@ Each **card** is sized for one Claude Code session and follows the same loop:
 
 ## Phase 2
 
-### C12 — Full GUI and `explain` ✅
+### C12 — Full GUI and `explain` ✅ (PR #25)
 - **Goal.** A per-car timeline. Selecting a passenger shows their decision trace. `elevsim explain <run> <request_id>` prints the same table.
 - **Done.**
   - A Timeline tab with a floor-over-time chart: one line per car, door stops and outages, the selected car or passenger highlighted, click to seek.
