@@ -229,7 +229,7 @@ Each **card** is sized for one Claude Code session and follows the same loop:
   - QR code for the link: dropped (Gilad, 2026-12-16).
 - **Method names (PR #21):** First arrival (LOOK), Round robin and Nearest car, each with a one-line rule. Ours stays "Smart (ours)". On short screens the Methods tab fits without scrolling (the limit note moves to hover).
 - **Open.** Gilad may add his own design changes as a follow-up PR.
-- **Next.** C11, on hold until Gilad says to start.
+- **Next.** C11. The design rounds are closed (PRs #15, #16, #18, #19, #21); C11 starts on Gilad's word.
 
 ### C11 — Results pipeline, scripts, README, release
 - **Goal.** `elevsim report` regenerates the viewer's `compare.json` and `evidence.json`, the tables, charts, README generated sections and deliverables map. The one-click scripts build the C++ core as part of setup. Final README. Tag **`v0.1.0`**.
