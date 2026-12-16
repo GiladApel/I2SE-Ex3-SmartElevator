@@ -11,8 +11,8 @@
       "failures": [],
       "mismatches": 0,
       "rtt_ms": {
-        "median": 1.672,
-        "max": 12.986
+        "median": 1.132,
+        "max": 10.641
       },
       "compute_us": null
     },
@@ -22,8 +22,8 @@
       "failures": [],
       "mismatches": 0,
       "rtt_ms": {
-        "median": 1.595,
-        "max": 12.907
+        "median": 1.118,
+        "max": 5.912
       },
       "compute_us": null
     },
@@ -33,12 +33,12 @@
       "failures": [],
       "mismatches": 0,
       "rtt_ms": {
-        "median": 2.11,
-        "max": 28.62
+        "median": 1.247,
+        "max": 34.608
       },
       "compute_us": {
-        "median": 736,
-        "max": 4996
+        "median": 548,
+        "max": 5227
       }
     },
     {
@@ -47,12 +47,12 @@
       "failures": [],
       "mismatches": 0,
       "rtt_ms": {
-        "median": 2.245,
-        "max": 11.657
+        "median": 1.429,
+        "max": 30.689
       },
       "compute_us": {
-        "median": 1380,
-        "max": 10039
+        "median": 897,
+        "max": 30289
       }
     }
   ],

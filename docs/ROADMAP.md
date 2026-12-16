@@ -15,7 +15,7 @@ Each **card** is sized for one Claude Code session and follows the same loop:
 | Sprint | Dates | Goal | Cards | Release |
 |---|---|---|---|---|
 | 1 | Dec 15–18 | Repository, plan, walking skeleton, C++ core spike, routing in the core | Step 0, Step 1, C1 ✅, C2 ✅, C3 ✅ | — |
-| 2 | Dec 19–24 | Engine, allocation, checker, failures, experiments, hardware path, GUI, results | C4 ✅, C5 ✅, C6 ✅, C7 ✅, C8 ✅, C9 ✅, C10 ✅, C10b ✅, C11 | **`v0.1.0` (Phase 1)** |
+| 2 | Dec 19–24 | Engine, allocation, checker, failures, experiments, hardware path, GUI, results | C4 ✅, C5 ✅, C6 ✅, C7 ✅, C8 ✅, C9 ✅, C10 ✅, C10b ✅, C11 ✅ | **`v0.1.0` (Phase 1)** |
 | HW | when the board arrives | Real board over USB and WiFi | HW | patch tag |
 | 3 | Dec 25–31 [ASSUMPTION] | Quality and explanation | C12–C14 | `v0.2.0` (Phase 2) |
 | 4 | Jan 1–7 [ASSUMPTION] | Capacity and what-if, optional items | C15–C17 | `v0.3.0` (Phase 3) |
@@ -229,14 +229,20 @@ Each **card** is sized for one Claude Code session and follows the same loop:
   - QR code for the link: dropped (Gilad, 2026-12-16).
 - **Method names (PR #21):** First arrival (LOOK), Round robin and Nearest car, each with a one-line rule. Ours stays "Smart (ours)". On short screens the Methods tab fits without scrolling (the limit note moves to hover).
 - **Open.** Gilad may add his own design changes as a follow-up PR.
-- **Next.** C11. The design rounds are closed (PRs #15, #16, #18, #19, #21); C11 starts on Gilad's word.
+- **Next.** C11 ✅. The design rounds are closed (PRs #15, #16, #18, #19, #21).
 
-### C11 — Results pipeline, scripts, README, release
+### C11 — Results pipeline, scripts, README, release ✅
 - **Goal.** `elevsim report` regenerates the viewer's `compare.json` and `evidence.json`, the tables, charts, README generated sections and deliverables map. The one-click scripts build the C++ core as part of setup. Final README. Tag **`v0.1.0`**.
 - **Read.** README outline, ADR-0016.
 - **Create.** `src/elevsim/report/*.py`, `scripts/{setup,demo,test}.{bat,sh}`, `results/` summaries, the README.
 - **Tests first.** Generated sections replace only the text between markers; the deliverables map lists existing files only; the report is deterministic.
 - **DoD.** Card DoD; `scripts/setup` and `scripts/demo` work on a clean Windows checkout (with the documented compiler prerequisite); release notes; tag.
+- **Done.**
+  - `elevsim report [--check] [--scenarios]` (`src/elevsim/report/`) writes the README deliverables map and the results, hardware and conclusion sections, `docs/img/results-phase1.svg` and `gui/evidence.json`. `--scenarios` rebuilds the viewer runs in-process (byte-identical to the old `scripts/gui_runs.py`).
+  - Tests (`tests/unit/test_report.py`): marker-only replacement, existing files only, deterministic, committed files equal a fresh render, results carry the current core hash.
+  - `phase1`, `outage` and the parity reports were rerun on the current core (after C9). Every experiment cell is identical; parity has 0 mismatches.
+  - `scripts/{setup,demo,test}.{bat,sh}`; `python -m elevsim`; README with a live link and screenshot at the top; `CHANGELOG.md`; version 0.1.0.
+  - PR #23. The tag `v0.1.0` waits for Gilad's OK.
 - **Next.** HW (when the board is present), otherwise C12.
 
 ### HW — Real board (does not block any other card)

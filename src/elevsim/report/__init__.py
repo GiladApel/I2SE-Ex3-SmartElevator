@@ -1,0 +1,61 @@
+"""`elevsim report`: rebuild every generated file from `results/` and `gui/runs/` (ADR-0016).
+
+Writes the README generated sections, `gui/evidence.json` and the results chart. Nothing is
+simulated here except with `--scenarios`, which rebuilds the viewer's runs first.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from elevsim.report import sections
+from elevsim.report.chart import grouped_bars
+from elevsim.report.data import OUTAGE, PHASE1
+from elevsim.report.evidence import build_evidence
+from elevsim.report.markers import replace_section
+
+README = "README.md"
+EVIDENCE = "gui/evidence.json"
+
+
+def render(root: Path, current_core: str) -> dict[str, str]:
+    """Every generated file's new text, keyed by its path relative to `root`."""
+    readme = (root / README).read_text(encoding="utf-8")
+    for name, body in [
+        ("deliverables", sections.deliverables(root)),
+        ("results", sections.results(root, current_core)),
+        ("hardware", sections.hardware(root)),
+        ("conclusion", sections.conclusion(root)),
+    ]:
+        readme = replace_section(readme, name, body)
+    title, groups, series, values = sections.chart(root)
+    return {
+        README: readme,
+        EVIDENCE: json.dumps(build_evidence(root), indent=1) + "\n",
+        sections.CHART: grouped_bars(title, groups, series, values, "seconds"),
+    }
+
+
+def stale(root: Path, current_core: str) -> list[str]:
+    """Experiment results that were computed with another core than the one in `core/`."""
+    out = []
+    for rel in (PHASE1, OUTAGE):
+        data = json.loads((root / rel).read_text(encoding="utf-8"))
+        if data["inputs"]["core_hash"] != current_core:
+            out.append(rel)
+    return out
+
+
+def write(root: Path, current_core: str, check: bool) -> list[str]:
+    """Write what changed (or, with `check`, only list it). Returns the changed paths."""
+    changed = []
+    for rel, text in render(root, current_core).items():
+        path = root / rel
+        if path.exists() and path.read_text(encoding="utf-8") == text:
+            continue
+        changed.append(rel)
+        if not check:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8", newline="\n")
+    return changed

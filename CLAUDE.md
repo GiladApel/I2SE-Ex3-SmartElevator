@@ -8,7 +8,7 @@ Destination-dispatch elevator allocation. The project has three parts:
 Plan and decisions: `docs/PLAN.md`, `docs/ROADMAP.md`, `docs/adr/` (core: ADR-0003).
 
 ## Resume here (status 2026-12-16)
-- **Done:** Step 0 and Step 1 docs (PR #1), C1–C10 (PRs #2–#13), Pages (PR #14), C10b viewer redesign (PRs #15, #16), scenario picker (#18), viewer extras (#19), method names (#21). The viewer design work is closed. Option B: the core is in C++ (ADR-0003).
+- **Done:** Step 0 and Step 1 docs (PR #1), C1–C10 (PRs #2–#13), Pages (PR #14), C10b viewer redesign (PRs #15, #16), scenario picker (#18), viewer extras (#19), method names (#21), C11 results pipeline, scripts, README and release notes (#23). The viewer design work is closed. Option B: the core is in C++ (ADR-0003).
 - **GUI hosting:** GitHub Pages, published from `main` by `.github/workflows/pages.yml`: https://giladapel.github.io/I2SE-Ex3-SmartElevator/?run=runs/lunch-office
 - **Wokwi:** 126 of 150 calls matched with 0 mismatches, then the VS Code port forward stopped connecting (docs/FLASHING.md §6). Treat Wokwi as a demo aid, not a parity target.
 - Gilad fills `firmware/include/secrets.h` himself: never ask for WiFi credentials in chat.
@@ -16,7 +16,7 @@ Plan and decisions: `docs/PLAN.md`, `docs/ROADMAP.md`, `docs/adr/` (core: ADR-00
   - Hebrew RTL by default, with an English toggle (`gui/i18n.js`).
   - A building scene where callers walk to the landing of their assigned car.
   - Tabs: why this elevator, methods, ESP32.
-  - Eight scenarios come from `gui/scenarios.json` (`scripts/gui_runs.py`); the page opens on the 12-floor, 3-car office.
+  - Eight scenarios come from `gui/scenarios.json` (`elevsim report --scenarios`); the page opens on the 12-floor, 3-car office.
   - The method picker replays each scenario's `methods/`.
   - Per-car status chips, waiting labels, p95/stops, 60x/step and a share link (PR #19).
   - Method labels (`gui/i18n.js`, ids unchanged), Hebrew / English:
@@ -27,7 +27,8 @@ Plan and decisions: `docs/PLAN.md`, `docs/ROADMAP.md`, `docs/adr/` (core: ADR-00
     - Each has a one-line rule.
   - The page fits one screen from 1280×665.
   - ROADMAP C10b and the ADR-0014 revisions have the details.
-- **Next:** C11 (results pipeline, scripts, README, release), started on Gilad's word; then tag `v0.1.0` (target Dec 24). C11 should also regenerate the viewer's `compare.json`/`evidence.json` (today: `scripts/gui_runs.py` plus a manual `evidence.json`) and put a viewer screenshot with a live link at the top of the README. The real-board test waits for the hardware. Live in-browser simulation is the v0.2.0 headline (see ROADMAP).
+- **Next:** tag `v0.1.0` only after Gilad's OK (target Dec 24); then HW when the board arrives, otherwise C12. The real-board test waits for the hardware. Live in-browser simulation is the v0.2.0 headline (see ROADMAP).
+- **Results are generated.** README results/hardware/conclusion, `docs/img/results-phase1.svg` and `gui/evidence.json` come from `elevsim report`; `tests/unit/test_report.py` fails if they are stale or if `results/experiments/*` carry an older core hash. After a core change: rerun `elevsim compare` for `phase1` and `outage` (about 2 minutes), the `elevsim parity` reports, `elevsim report --scenarios`, then `elevsim report`.
 - **GUI PRs:**
   - Before merging, send Gilad rendered screenshots at 1280×665 and 1366×768, in Hebrew and English, and wait for his OK. This replaces the auto-merge rule for GUI PRs only.
   - Capture method: headless Chrome with `--force-prefers-reduced-motion --virtual-time-budget=8000 --screenshot`, served from `gui/` by `python -m http.server`. Otherwise the virtual clock can freeze the entry animation mid-way.
@@ -66,7 +67,7 @@ ruff check . && ruff format --check .
 mypy                                                    # strict, src + tests (pyproject)
 pytest --cov=src                                        # fail_under = 85 (pyproject)
 node --test "gui/tests/*.test.js"                       # replay viewer logic (C10)
-python scripts/gui_runs.py [id ...]                      # regenerate the viewer's scenario runs (gui/scenarios.json)
+elevsim report --scenarios [id ...]                    # regenerate the viewer's scenario runs (gui/scenarios.json), then the report
 
 # run
 elevsim generate --config configs/buildings/example.config.json --n 200 --out data/requests/x.csv
@@ -78,7 +79,8 @@ pytest -m slow tests/perf                               # NFR-03 benchmark (opt-
 elevsim simulate --config C --requests R --remote mock --out results/runs/hil   # or tcp:HOST, serial:COM5
 elevsim parity --config C --requests R --targets local,loopback,host,mock     # -> results/parity/
 elevsim board serve-mock --port 4242    # / elevsim board ping tcp:elevcore.local
-elevsim report                                          # regenerates README/docs generated sections (C11)
+elevsim report [--check]                                # README generated sections, results chart, gui/evidence.json (C11)
+scripts/setup.bat | scripts/demo.bat | scripts/test.bat # one-click (.sh on Linux); python -m elevsim works too
 
 # board (C9/HW)
 scripts/flash.bat COM5      # or scripts/flash.sh /dev/ttyUSB0  (pio run -t upload)

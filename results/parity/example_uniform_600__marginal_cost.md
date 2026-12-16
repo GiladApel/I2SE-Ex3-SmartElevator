@@ -4,7 +4,7 @@
 
 | Target | Answered | Mismatches | Failures | Round trip (median / max) | Board compute (median / max) |
 |---|---|---|---|---|---|
-| `local` | 1862 | 0 | 0 | 0.225 / 1.245 ms | - |
-| `loopback` | 1862 | 0 | 0 | 0.206 / 1.402 ms | - |
-| `host` | 1862 | 0 | 0 | 0.45 / 2.646 ms | 174 / 868 us |
-| `mock` | 1862 | 0 | 0 | 1.216 / 10.25 ms | 654 / 4078 us |
+| `local` | 1862 | 0 | 0 | 0.226 / 1.365 ms | - |
+| `loopback` | 1862 | 0 | 0 | 0.219 / 0.962 ms | - |
+| `host` | 1862 | 0 | 0 | 0.44 / 1.972 ms | 179 / 1008 us |
+| `mock` | 1862 | 0 | 0 | 0.731 / 16.535 ms | 393 / 4487 us |

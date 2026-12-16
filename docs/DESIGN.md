@@ -377,7 +377,7 @@ sequenceDiagram
 | `elevsim parity --config C --requests F [--strategy S] --targets local,loopback,host,mock[,serial:COM5][,tcp:HOST]` | Equivalence report → `results/parity/` (Markdown + JSON, `summary.schema.json#/$defs/Parity`); exits 1 unless every target answers every call identically |
 | `elevsim board serve-mock [--port 4242]` / `elevsim board ping URI` | Mock board / link check (protocol version, core hash match, round trip) |
 | `elevsim capacity --experiment E` | Phase 3 capacity search |
-| `elevsim report` | Regenerate tables, charts, README sections, deliverables map |
+| `elevsim report [--check] [--scenarios [ID ...]]` | Regenerate the README sections (deliverables map, results, hardware, conclusion), the results chart and `gui/evidence.json`; `--scenarios` first rebuilds the viewer's runs; `--check` only reports stale files (exit 1) |
 | `elevsim export-class --out DIR` | Optional class-repo export |
 
 Remote URIs: `loopback`, `host[:PATH]` (native `elevcore_host`), `mock[:port]`, `tcp:HOST[:PORT]`, `serial:PORT`.

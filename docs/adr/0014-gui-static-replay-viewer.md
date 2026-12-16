@@ -35,7 +35,7 @@ Option 1.
 - **Demo data:**
   - The same `requests.csv` is replayed with every method, each written by `elevsim simulate --config configs/buildings/office_21f_6c.json --requests gui/runs/lunch-office/requests.csv --strategy S --name S`.
   - `compare.json` copies the metrics from those runs' `summary.json`.
-  - `gui/evidence.json` copies the win counts from `results/experiments/phase1/comparison.json` and the parity totals from `results/parity/`. Every entry names its source file.
+  - `gui/evidence.json` copies the win counts from `results/experiments/phase1/comparison.json` and the parity totals from `results/parity/`. Every entry names its source file. Since C11, `elevsim report` writes it, and a test fails when the committed file differs from a fresh render.
   - A Node test recomputes each run's mean times from its `output.csv` and requires them to equal `compare.json`, so the page cannot drift from the runs.
 - **Dependency:** web fonts (Rubik, JetBrains Mono) load from Google Fonts. Without a network the page falls back to system fonts. There is still no build step and no script dependency.
 - **Motion:** car positions are still display-only interpolation. Animations respect `prefers-reduced-motion`.
@@ -45,7 +45,7 @@ Option 1.
   - **Fit:** the page fits one screen from 1280×665 upward.
   - **Rendering cost:** large cards carry no `backdrop-filter`, because the per-frame canvas redraw would force a re-blur under it.
 - **Scenarios (2026-12-16):**
-  - **Manifest and script:** `gui/scenarios.json` lists the demo runs. `scripts/gui_runs.py` regenerates each one with `elevsim generate` and `elevsim simulate` for every strategy, and writes `compare.json` from the runs' `summary.json`. Rerunning it reproduces the committed files byte for byte.
+  - **Manifest and script:** `gui/scenarios.json` lists the demo runs. `elevsim report --scenarios` (formerly `scripts/gui_runs.py`, now a wrapper) regenerates each one with `elevsim generate` and `elevsim simulate` for every strategy, and writes `compare.json` from the runs' `summary.json`. Rerunning it reproduces the committed files byte for byte.
   - **Opening scenario:** a 12-floor, 3-car office (`configs/buildings/office_12f_3c.json`). With six shafts the people and doors are hard to read on a laptop screen; three cars still leave a real choice to explain.
   - **One-car twin:** `office_12f_1c.json` shares the seed, floors and occupants with the 3-car building, so it gets the same requests. With one car there is no allocation, so its run uses only the proposed strategy, and the page compares it with the 3-car twin instead of other methods.
   - **Status and metrics:**
