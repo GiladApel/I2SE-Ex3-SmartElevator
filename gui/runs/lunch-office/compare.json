@@ -2,6 +2,9 @@
  "compare_version": 1,
  "proposed": "marginal_cost",
  "requests_sha256": "50e0c40f87b5fe458da8e3bb4d135d018afa4be8c18cae88ec0d025b4efc81e4",
+ "floors": 21,
+ "cars": 6,
+ "passengers": 181,
  "runs": [
   {
    "strategy": "marginal_cost",

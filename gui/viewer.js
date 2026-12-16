@@ -27,7 +27,7 @@
     rows: [], times: [], intervals: [], drops: [], decisions: new Map(), header: null, cars: [], floors: [],
     endMs: 0, strategy: "", bins: [], series: [], outages: [], callsByFloor: {}, example: null,
   };
-  const data = { base: null, compare: null, evidence: null };
+  const data = { base: null, compare: null, evidence: null, scenarios: null, scenario: null, twin: null, csvUrl: null };
   const play = { t: 0, playing: false, speed: 5, last: 0 };
   const ui = { sel: null, tab: "why", layers: false, hits: [], dirty: true, whyKey: "", logKey: "", hover: null };
 
@@ -46,6 +46,7 @@
     renderMethods();
     renderSpeed();
     renderLegends();
+    renderScenarioButton();
     renderStatic();
     ui.whyKey = "";
     ui.logKey = "";
@@ -89,6 +90,14 @@
     if (!trace) {
       message(T.needTrace);
       return;
+    }
+    const csvFile = files.find((f) => f.text.startsWith("request_id,"));
+    if (data.csvUrl) URL.revokeObjectURL(data.csvUrl);
+    data.csvUrl = csvFile ? URL.createObjectURL(new Blob([csvFile.text], { type: "text/csv" })) : null;
+    $("download").hidden = !data.csvUrl;
+    if (data.csvUrl) {
+      $("download").href = data.csvUrl;
+      $("download").download = `${data.scenario ? data.scenario.id : "run"}-${trace.header.strategy}-output.csv`;
     }
     run.header = trace.header;
     run.strategy = trace.header.strategy;
@@ -167,9 +176,19 @@
 
   async function openDemo(dir) {
     data.base = dir.replace(/\/$/, "");
-    const [compare, evidence] = await Promise.all([fetchJson(`${data.base}/compare.json`), fetchJson("evidence.json")]);
+    if (!data.scenarios) data.scenarios = await fetchJson("scenarios.json");
+    const list = data.scenarios ? data.scenarios.scenarios : [];
+    data.scenario = list.find((s) => `runs/${s.id}` === data.base) || null;
+    const twinId = data.scenario && data.scenario.twin;
+    const [compare, evidence, twin] = await Promise.all([
+      fetchJson(`${data.base}/compare.json`),
+      data.evidence ? Promise.resolve(data.evidence) : fetchJson("evidence.json"),
+      twinId ? fetchJson(`runs/${twinId}/compare.json`) : Promise.resolve(null),
+    ]);
     data.compare = compare;
     data.evidence = evidence;
+    data.twin = twin;
+    renderScenarioButton();
     const m = params.get("m");
     const entry = compare && compare.runs.find((r) => r.strategy === m);
     await fetchRun(entry && entry.dir ? `${data.base}/${entry.dir}` : data.base);
@@ -187,6 +206,57 @@
     else url.searchParams.set("m", strategy);
     history.replaceState(null, "", url);
     if (keep) setPlaying(true);
+  }
+
+  async function switchScenario(id) {
+    $("modal").hidden = true;
+    const url = new URL(location.href);
+    url.searchParams.set("run", `runs/${id}`);
+    for (const k of ["m", "req", "t"]) url.searchParams.delete(k);
+    history.replaceState(null, "", url);
+    params.delete("m");
+    const keep = play.playing;
+    setPlaying(false);
+    select(null);
+    play.t = 0;
+    await openDemo(`runs/${id}`);
+    seek(Math.round(run.endMs * 0.3));
+    if (keep) setPlaying(true);
+  }
+
+  function renderScenarioButton() {
+    const b = $("scenario-btn");
+    b.hidden = !data.scenarios;
+    if (!data.scenarios) return;
+    $("scenario-name").textContent = data.scenario ? data.scenario.title[lang] : T.scenOwn;
+  }
+
+  async function openScenarios() {
+    const body = $("modal-body");
+    body.innerHTML = "";
+    $("modal-title").textContent = T.scenTitle;
+    const grid = el("div", "scen-grid");
+    body.append(el("p", "note", T.scenLead), grid);
+    $("modal").hidden = false;
+    const list = data.scenarios.scenarios;
+    const metas = await Promise.all(list.map((s) => fetchJson(`runs/${s.id}/compare.json`)));
+    list.forEach((s, k) => {
+      const meta = metas[k];
+      const card = el("button", `scen${data.scenario && data.scenario.id === s.id ? " on" : ""}`);
+      card.type = "button";
+      card.append(el("b", "", s.title[lang]), el("span", "", s.text[lang]));
+      if (meta) {
+        const best = meta.runs.find((r) => r.strategy === meta.proposed) || meta.runs[0];
+        card.append(el("small", "mono", T.scenMeta(meta.floors, meta.cars, meta.passengers, best.wait_s.mean.toFixed(1))));
+      }
+      if (s.id === data.scenarios.default) card.append(el("em", "tag", T.scenDefault));
+      card.addEventListener("click", () => switchScenario(s.id));
+      grid.append(card);
+    });
+  }
+
+  function single() {
+    return Boolean(comparable() && data.compare.runs.length === 1);
   }
 
   function comparable() {
@@ -227,7 +297,7 @@
   function renderMethods() {
     const nav = $("methods");
     nav.innerHTML = "";
-    nav.hidden = !comparable();
+    nav.hidden = !comparable() || single();
     if (nav.hidden) return;
     for (const r of data.compare.runs) {
       const b = el("button", "", methodName(r.strategy));
@@ -312,7 +382,11 @@
     $("metrics").classList.toggle("theirs", comparable() && run.strategy !== data.compare.proposed);
     $("m-total-sub").textContent = "";
     $("m-wait-sub").textContent = "";
-    if (comparable()) {
+    if (single() && data.twin) {
+      const t = data.twin.runs.find((r) => r.strategy === data.twin.proposed);
+      $("m-total-sub").textContent = T.vsTwin(t.total_s.mean.toFixed(1), data.twin.cars);
+      $("m-wait-sub").textContent = T.vsTwin(t.wait_s.mean.toFixed(1), data.twin.cars);
+    } else if (comparable()) {
       const proposed = data.compare.proposed;
       if (run.strategy === proposed) {
         const worst = data.compare.runs.filter((r) => r.strategy !== proposed)
@@ -539,7 +613,14 @@
   function renderCompare() {
     const pane = $("pane-compare");
     pane.innerHTML = "";
-    if (!comparable()) return;
+    if (!comparable()) {
+      pane.append(el("p", "lead", T.cmpNone));
+      return;
+    }
+    if (single()) {
+      renderSingle(pane);
+      return;
+    }
     const cmp = data.compare;
     const limit = L.nonStopMs(run.times, run.cars) / 1000;
     const runs = [...cmp.runs].sort((a, b) => a.total_s.mean - b.total_s.mean);
@@ -591,6 +672,28 @@
     }
   }
 
+  function renderSingle(pane) {
+    pane.append(el("p", "lead", T.singleLead), el("p", "", T.singleText));
+    const twin = data.twin;
+    if (!twin) return;
+    const ours = data.compare.runs[0];
+    const t = twin.runs.find((r) => r.strategy === twin.proposed);
+    const tbl = el("table", "tbl");
+    const head = el("tr");
+    T.singleCols.forEach((c, k) => head.append(el("th", k ? "n" : "", c)));
+    tbl.append(head);
+    for (const [name, r, cls] of [[T.singleOne, ours, "sel"], [T.singleTwin(twin.cars), t, "ours"]]) {
+      const tr = el("tr", cls);
+      tr.append(el("td", "", name), el("td", "n", `${r.total_s.mean.toFixed(1)} ${T.s}`), el("td", "n", `${r.wait_s.mean.toFixed(1)} ${T.s}`));
+      tbl.append(tr);
+    }
+    const go = el("button", "ghost", T.singleGo(twin.cars));
+    go.type = "button";
+    go.style.marginTop = "10px";
+    go.addEventListener("click", () => switchScenario(data.scenario.twin));
+    pane.append(tbl, go);
+  }
+
   function sci(p) {
     if (p >= 0.001) return p.toFixed(3);
     const e = Math.floor(Math.log10(p));
@@ -599,6 +702,7 @@
   }
 
   function openModal() {
+    $("modal-title").textContent = T.cmpFull;
     const body = $("modal-body");
     body.innerHTML = "";
     const cmp = data.compare;
@@ -747,7 +851,7 @@
     const sw = Math.max(18, Math.min(54, cw * 0.48));
     return {
       W, H, rtl, n, top, bottom, rowH, hi, numW, uB, uEnd, uRooms, roomsW, cw, sw,
-      s: Math.max(0.55, Math.min(1.15, rowH / 22)),
+      s: Math.max(0.55, Math.min(1.6, rowH / 22)),
       X: (u, w = 0) => (rtl ? W - u - w : u),
       dir: rtl ? 1 : -1, // real-x direction from the landing toward the shaft door
       yTop: (f) => top + (hi - f) * rowH,
@@ -798,7 +902,7 @@
         ctx.fillStyle = lit ? `rgba(45,212,191,${0.5 + 0.5 * st.door})` : "rgba(148,197,214,0.16)";
         ctx.fillRect(edge - 1, yTop(f) + rowH * 0.2, 2, rowH * 0.74);
       }
-      const cabTop = yTop(st.floor) + rowH - 2 - rowH * 0.85;
+      const cabTop = yTop(st.floor) + rowH - 2 - Math.min(rowH * 0.85, (sw - 8) * 1.5);
       ctx.strokeStyle = "rgba(159,179,191,0.6)";
       ctx.beginPath();
       ctx.moveTo(x + sw / 2, top - 4);
@@ -976,7 +1080,7 @@
   function drawCar(g, car, i, st, prev, focusCar, pulse) {
     const { X, rowH, yTop, sw, s } = g;
     const w = sw - 8;
-    const h = rowH * 0.85;
+    const h = Math.min(rowH * 0.85, w * 1.5);
     const x = X(g.shaftU(i) + 4, w);
     const y = yTop(st.floor) + rowH - 2 - h;
     const faded = ui.sel && focusCar !== car.id;
@@ -1564,6 +1668,7 @@
     tourStep();
   });
   $("tour-btn").addEventListener("click", startTour);
+  $("scenario-btn").addEventListener("click", openScenarios);
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
       $("modal").hidden = true;
@@ -1603,8 +1708,14 @@
   if (["why", "compare", "board"].includes(params.get("tab"))) showTab(params.get("tab"));
   const req = params.get("req");
   if (req) ui.sel = { kind: "p", id: req };
-  const demo = params.get("run") || (location.protocol === "file:" ? null : "runs/lunch-office");
-  if (demo) openDemo(demo);
-  else message(T.noRun);
+  (async () => {
+    if (location.protocol === "file:" && !params.get("run")) {
+      message(T.noRun);
+      return;
+    }
+    if (!params.get("run")) data.scenarios = await fetchJson("scenarios.json");
+    const first = data.scenarios ? `runs/${data.scenarios.default}` : "runs/lunch-office";
+    await openDemo(params.get("run") || first);
+  })();
   requestAnimationFrame(frame);
 })();

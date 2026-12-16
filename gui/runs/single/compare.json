@@ -1,0 +1,26 @@
+{
+ "compare_version": 1,
+ "proposed": "marginal_cost",
+ "requests_sha256": "75e5c2e3f5395fff9efda3e6dec7a5aa884cc4ad3c1e7b024eca06263eccff54",
+ "floors": 12,
+ "cars": 1,
+ "passengers": 83,
+ "runs": [
+  {
+   "strategy": "marginal_cost",
+   "delivered": 83,
+   "drained": true,
+   "total_s": {
+    "mean": 158.204,
+    "p95": 285.211,
+    "max": 316.207
+   },
+   "wait_s": {
+    "mean": 99.892,
+    "p95": 190.418,
+    "max": 226.584
+   },
+   "dir": ""
+  }
+ ]
+}

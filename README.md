@@ -38,11 +38,16 @@ One-click scripts arrive in card C11.
 `gui/index.html` replays a run from its `output.csv` and `trace.jsonl`. The page is in Hebrew by default, with an English toggle.
 - **The building:** cars, doors, occupancy, and waiting people coloured by how long they have waited.
 - **Explanations:** click a passenger or a car to see, in one sentence, why that elevator was chosen. Bars and the full cost table are one click further.
-- **Comparison:** the same lunch hour replays under each method, compared with each other and with the theoretical limit. An ESP32 tab shows the board parity.
+- **Scenarios:** eight precomputed runs (`gui/scenarios.json`), each replayed under every method:
+  - a 12-floor, 3-elevator office at lunch, which is where the page opens;
+  - the morning rush, the end of day, meetings between floors, and an elevator out of service;
+  - the 21-floor tower, a small 4-floor building, and a single elevator.
+- **Data:** `python scripts/gui_runs.py` regenerates every run with the real engine.
+- **Comparison:** the methods are compared with each other and with the theoretical limit. An ESP32 tab shows the board parity, and `output.csv` can be downloaded.
 - **Live demo:** [giladapel.github.io/I2SE-Ex3-SmartElevator](https://giladapel.github.io/I2SE-Ex3-SmartElevator/?run=runs/lunch-office&t=300), published from `main` by `.github/workflows/pages.yml`.
 - **Open it locally:** double-click `gui/index.html`, then drop in the two files from `results/runs/<name>/`.
 - **Link options:**
-  - `?run=<dir>&t=<seconds>` loads a run;
+  - `?run=runs/<scenario>&t=<seconds>` loads a scenario;
   - `&m=<strategy>` picks the method;
   - `&req=<id>` selects a passenger;
   - `&tab=compare|board` opens a tab;

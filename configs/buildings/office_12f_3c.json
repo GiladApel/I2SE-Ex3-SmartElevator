@@ -1,0 +1,75 @@
+{
+  "seed": 2026,
+  "building": {
+    "name": "Mid-size office (12 floors, 3 cars)",
+    "floors": {
+      "min": 0,
+      "max": 11
+    },
+    "metadata": {
+      "building_type": "office",
+      "lobby_floor": 0,
+      "occupants": 500,
+      "notes": "Viewer scenarios; same seed, floors and occupants as its 3-car/1-car twin, so both get the same requests"
+    },
+    "elevators": [
+      {
+        "id": "E1",
+        "floors": {
+          "min": 0,
+          "max": 11
+        },
+        "initial_floor": 0,
+        "max_weight_kg": 1000,
+        "max_persons": 13,
+        "door_open_s": 2.0,
+        "door_close_s": 2.5,
+        "max_speed_floors_per_s": 0.7,
+        "acceleration_floors_per_s2": 0.3,
+        "boarding_time_s": {
+          "mean": 1.2,
+          "std": 0.3,
+          "min": 0.5
+        }
+      },
+      {
+        "id": "E2",
+        "floors": {
+          "min": 0,
+          "max": 11
+        },
+        "initial_floor": 0,
+        "max_weight_kg": 1000,
+        "max_persons": 13,
+        "door_open_s": 2.0,
+        "door_close_s": 2.5,
+        "max_speed_floors_per_s": 0.7,
+        "acceleration_floors_per_s2": 0.3,
+        "boarding_time_s": {
+          "mean": 1.2,
+          "std": 0.3,
+          "min": 0.5
+        }
+      },
+      {
+        "id": "E3",
+        "floors": {
+          "min": 0,
+          "max": 11
+        },
+        "initial_floor": 0,
+        "max_weight_kg": 1000,
+        "max_persons": 13,
+        "door_open_s": 2.0,
+        "door_close_s": 2.5,
+        "max_speed_floors_per_s": 0.7,
+        "acceleration_floors_per_s2": 0.3,
+        "boarding_time_s": {
+          "mean": 1.2,
+          "std": 0.3,
+          "min": 0.5
+        }
+      }
+    ]
+  }
+}
