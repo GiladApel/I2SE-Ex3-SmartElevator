@@ -227,6 +227,7 @@ Each **card** is sized for one Claude Code session and follows the same loop:
   - 60x speed and step-to-next-event;
   - a share link (`car=` added).
   - QR code for the link: dropped (Gilad, 2026-12-16).
+- **Method names (PR #21):** First arrival (LOOK), Round robin and Nearest car, each with a one-line rule. Ours stays "Smart (ours)". On short screens the Methods tab fits without scrolling (the limit note moves to hover).
 - **Open.** Gilad may add his own design changes as a follow-up PR.
 - **Next.** C11, on hold until Gilad says to start.
 

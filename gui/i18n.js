@@ -23,7 +23,7 @@
       lobby: "לובי",
       floor: (f) => (f === 0 ? "לובי" : `קומה ${f}`),
       methods: {
-        marginal_cost: "עלות שולית (שלנו)",
+        marginal_cost: "חכם (שלנו)",
         look_eta: "הגעה ראשונה (LOOK)",
         round_robin: "סבב (Round robin)",
         nearest_car: "הקרובה ביותר",
@@ -168,7 +168,7 @@
       lobby: "Lobby",
       floor: (f) => (f === 0 ? "the lobby" : `floor ${f}`),
       methods: {
-        marginal_cost: "Marginal cost (ours)",
+        marginal_cost: "Smart (ours)",
         look_eta: "First arrival (LOOK)",
         round_robin: "Round robin",
         nearest_car: "Nearest car",
