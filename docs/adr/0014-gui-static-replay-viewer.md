@@ -44,6 +44,11 @@ Option 1.
   - **Elevators:** cabins have sliding door leaves, a lit interior while the doors are open, an occupancy bar, LED floor displays and a machine room. Door timing comes from the trace (`door_open_ms`, `door_close_ms`). Walking lengths are display-only wall-clock animations.
   - **Fit:** the page fits one screen from 1280×665 upward.
   - **Rendering cost:** large cards carry no `backdrop-filter`, because the per-frame canvas redraw would force a re-blur under it.
+- **Scenarios (2026-12-16):**
+  - **Manifest and script:** `gui/scenarios.json` lists the demo runs. `scripts/gui_runs.py` regenerates each one with `elevsim generate` and `elevsim simulate` for every strategy, and writes `compare.json` from the runs' `summary.json`. Rerunning it reproduces the committed files byte for byte.
+  - **Opening scenario:** a 12-floor, 3-car office (`configs/buildings/office_12f_3c.json`). With six shafts the people and doors are hard to read on a laptop screen; three cars still leave a real choice to explain.
+  - **One-car twin:** `office_12f_1c.json` shares the seed, floors and occupants with the 3-car building, so it gets the same requests. With one car there is no allocation, so its run uses only the proposed strategy, and the page compares it with the 3-car twin instead of other methods.
+  - **Guard:** a Node test checks every scenario. Its requests hash matches each trace, its car count matches, and each run's mean times equal `compare.json`.
 
 ## Consequences
 - The viewer opens with a double-click and can be hosted on Pages unchanged.

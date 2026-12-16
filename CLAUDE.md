@@ -16,7 +16,8 @@ Plan and decisions: `docs/PLAN.md`, `docs/ROADMAP.md`, `docs/adr/` (core: ADR-00
   - Hebrew RTL by default, with an English toggle (`gui/i18n.js`).
   - A building scene where callers walk to the landing of their assigned car.
   - Tabs: why this elevator, methods, ESP32.
-  - The method picker replays `gui/runs/lunch-office/methods/`.
+  - Eight scenarios come from `gui/scenarios.json` (`scripts/gui_runs.py`); the page opens on the 12-floor, 3-car office.
+  - The method picker replays each scenario's `methods/`.
   - The page fits one screen from 1280×665.
   - ROADMAP C10b and the ADR-0014 revisions have the details.
 - **Next:** Gilad may first send a design follow-up PR. C11 is on hold until he says to start it; then tag `v0.1.0` (target Dec 24). The real-board test waits for the hardware. Live in-browser simulation is the v0.2.0 headline (see ROADMAP).
@@ -57,6 +58,7 @@ ruff check . && ruff format --check .
 mypy                                                    # strict, src + tests (pyproject)
 pytest --cov=src                                        # fail_under = 85 (pyproject)
 node --test "gui/tests/*.test.js"                       # replay viewer logic (C10)
+python scripts/gui_runs.py [id ...]                      # regenerate the viewer's scenario runs (gui/scenarios.json)
 
 # run
 elevsim generate --config configs/buildings/example.config.json --n 200 --out data/requests/x.csv

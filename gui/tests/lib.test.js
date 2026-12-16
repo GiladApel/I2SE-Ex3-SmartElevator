@@ -242,3 +242,33 @@ test("queueOrder ranks callers per floor and car by call time", () => {
   ];
   assert.deepEqual(Object.fromEntries(L.queueOrder(w, 1000)), { a: 1, b: 0, c: 0 });
 });
+
+test("every scenario in scenarios.json is a real, consistent run set", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const crypto = require("node:crypto");
+  const gui = path.join(__dirname, "..");
+  const manifest = JSON.parse(fs.readFileSync(path.join(gui, "scenarios.json"), "utf-8"));
+  const ids = manifest.scenarios.map((s) => s.id);
+  assert.ok(ids.includes(manifest.default));
+  for (const sc of manifest.scenarios) {
+    assert.ok(sc.title.he && sc.title.en && sc.text.he && sc.text.en, sc.id);
+    if (sc.twin) assert.ok(ids.includes(sc.twin), sc.id);
+    const dir = path.join(gui, "runs", sc.id);
+    const cmp = JSON.parse(fs.readFileSync(path.join(dir, "compare.json"), "utf-8"));
+    const sha = crypto.createHash("sha256").update(fs.readFileSync(path.join(dir, "requests.csv"))).digest("hex");
+    assert.equal(cmp.requests_sha256, sha, sc.id);
+    assert.equal(cmp.runs.length, cmp.cars === 1 ? 1 : manifest.strategies.length, sc.id);
+    for (const r of cmp.runs) {
+      const runDir = path.join(dir, r.dir);
+      const trace = L.parseTrace(fs.readFileSync(path.join(runDir, "trace.jsonl"), "utf-8"));
+      const times = L.passengerTimes(L.parseCsv(fs.readFileSync(path.join(runDir, "output.csv"), "utf-8")));
+      assert.equal(trace.header.strategy, r.strategy, `${sc.id}/${r.strategy}`);
+      assert.equal(trace.header.requests_sha256, sha, `${sc.id}/${r.strategy}`);
+      assert.equal(trace.header.cars.length, cmp.cars, sc.id);
+      assert.equal(times.length, r.delivered, `${sc.id}/${r.strategy}`);
+      assert.equal(Math.round(L.mean(times.map((p) => p.total_ms))) / 1000, r.total_s.mean, `${sc.id}/${r.strategy}`);
+      assert.equal(Math.round(L.mean(times.map((p) => p.wait_ms))) / 1000, r.wait_s.mean, `${sc.id}/${r.strategy}`);
+    }
+  }
+});

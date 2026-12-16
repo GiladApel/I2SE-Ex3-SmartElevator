@@ -1,0 +1,103 @@
+{
+  "scenarios_version": 1,
+  "default": "office-lunch",
+  "proposed": "marginal_cost",
+  "strategies": ["marginal_cost", "look_eta", "round_robin", "nearest_car"],
+  "scenarios": [
+    {
+      "id": "office-lunch",
+      "building": "configs/buildings/office_12f_3c.json",
+      "traffic": "configs/traffic/lunch.json",
+      "load": 1.2,
+      "duration_s": 600,
+      "title": { "he": "משרד בשעת צהריים", "en": "Office at lunch" },
+      "text": {
+        "he": "אנשים יוצאים לאכול וחוזרים, וחלקם נוסעים בין קומות.",
+        "en": "People head out for lunch and come back; some ride between floors."
+      }
+    },
+    {
+      "id": "morning",
+      "building": "configs/buildings/office_12f_3c.json",
+      "traffic": "configs/traffic/up_peak.json",
+      "load": 1.0,
+      "duration_s": 600,
+      "title": { "he": "בוקר: כולם עולים", "en": "Morning rush" },
+      "text": {
+        "he": "כמעט כולם נכנסים בלובי ועולים לעבודה. הלובי הופך לצוואר הבקבוק.",
+        "en": "Almost everyone enters at the lobby and rides up to work. The lobby becomes the bottleneck."
+      }
+    },
+    {
+      "id": "evening",
+      "building": "configs/buildings/office_12f_3c.json",
+      "traffic": "configs/traffic/down_peak.json",
+      "load": 1.0,
+      "duration_s": 600,
+      "title": { "he": "סוף היום: כולם יורדים", "en": "End of day" },
+      "text": {
+        "he": "הקומות מתרוקנות לכיוון הלובי, ומעליות מלאות עוצרות בדרך למטה.",
+        "en": "Floors empty toward the lobby, and full cars stop on the way down."
+      }
+    },
+    {
+      "id": "meetings",
+      "building": "configs/buildings/office_12f_3c.json",
+      "traffic": "configs/traffic/inter_floor.json",
+      "load": 1.5,
+      "duration_s": 600,
+      "title": { "he": "ישיבות בין קומות", "en": "Meetings between floors" },
+      "text": {
+        "he": "רוב הנסיעות הן בין קומות, בלי הלובי. קריאות מגיעות מכל הבניין.",
+        "en": "Most trips go between floors, not the lobby. Calls come from all over the building."
+      }
+    },
+    {
+      "id": "outage",
+      "building": "configs/buildings/office_12f_3c.json",
+      "traffic": "configs/traffic/lunch.json",
+      "load": 1.2,
+      "duration_s": 900,
+      "outages": [{ "elevator_id": "E2", "start_s": 150, "end_s": 750 }],
+      "title": { "he": "מעלית בתקלה", "en": "Elevator out of service" },
+      "text": {
+        "he": "E2 מושבתת ל-10 דקות באמצע הצהריים. מי שבתוכה יורד בקומה הקרובה, והקריאות עוברות לשתי האחרות.",
+        "en": "E2 is out for 10 minutes mid-lunch. Its riders get off at the nearest floor and its calls move to the other two."
+      }
+    },
+    {
+      "id": "lunch-office",
+      "building": "configs/buildings/office_21f_6c.json",
+      "requests": "gui/runs/lunch-office/requests.csv",
+      "title": { "he": "מגדל בעומס כבד", "en": "Busy tower" },
+      "text": {
+        "he": "21 קומות ו-6 מעליות בשעת צהריים עמוסה. הכי הרבה החלטות, והכי קשה לנחש מי צריכה לנסוע.",
+        "en": "21 floors and 6 elevators in a busy lunch hour. The most decisions, and the hardest to guess."
+      }
+    },
+    {
+      "id": "small",
+      "building": "configs/buildings/hand_4x2.json",
+      "n": 30,
+      "duration_s": 180,
+      "title": { "he": "בניין קטן", "en": "Small building" },
+      "text": {
+        "he": "4 קומות ו-2 מעליות קטנות של 4 אנשים. מעט נוסעים, אז קל לעקוב אחרי כל החלטה.",
+        "en": "4 floors and 2 small elevators for 4 people each. Few riders, so every decision is easy to follow."
+      }
+    },
+    {
+      "id": "single",
+      "building": "configs/buildings/office_12f_1c.json",
+      "traffic": "configs/traffic/lunch.json",
+      "load": 1.2,
+      "duration_s": 600,
+      "twin": "office-lunch",
+      "title": { "he": "מעלית אחת", "en": "One elevator" },
+      "text": {
+        "he": "אותם אנשים כמו במשרד בשעת צהריים, עם מעלית אחת בלבד. אין מה לבחור, אז רואים כמה ההמתנה קופצת.",
+        "en": "The same people as the office lunch, with a single elevator. There is nothing to choose, so you see how far waiting jumps."
+      }
+    }
+  ]
+}

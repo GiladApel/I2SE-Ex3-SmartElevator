@@ -56,7 +56,11 @@
           <h2 id="scene-title" data-t="sceneTitle"></h2>
           <p id="scene-sub" class="sub"></p>
         </div>
-        <label class="toggle"><input id="layers" type="checkbox"><i></i><span data-t="layers"></span></label>
+        <div class="head-actions">
+          <button id="scenario-btn" class="ghost scen-btn" type="button" hidden><span data-t="scenLabel"></span><b id="scenario-name"></b><span aria-hidden="true">▾</span></button>
+          <a id="download" class="ghost mono" hidden>⤓ output.csv</a>
+          <label class="toggle"><input id="layers" type="checkbox"><i></i><span data-t="layers"></span></label>
+        </div>
       </div>
       <div class="stage" id="stage">
         <canvas id="view" aria-label="Building"></canvas>
@@ -101,7 +105,7 @@
 
   <div id="modal" class="modal" hidden>
     <div class="modal-card card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-      <div class="card-head"><h2 id="modal-title" data-t="cmpFull"></h2><button id="modal-close" class="ghost" type="button" data-t="close"></button></div>
+      <div class="card-head"><h2 id="modal-title"></h2><button id="modal-close" class="ghost" type="button" data-t="close"></button></div>
       <div id="modal-body"></div>
     </div>
   </div>

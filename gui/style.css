@@ -22,6 +22,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 
 html { background: var(--bg); }
 
@@ -191,7 +192,7 @@ h2, h3 { margin: 0; font-weight: 500; }
   display: grid;
   grid-template-columns: 7fr 5fr;
   gap: 12px;
-  min-height: 360px;
+  min-height: 240px;
   height: calc(100vh - 64px - 4px - 96px - 12px - 12px - 84px - 12px);
 }
 .scene { display: flex; flex-direction: column; padding: 10px 14px 8px; }
@@ -229,6 +230,30 @@ h2, h3 { margin: 0; font-weight: 500; }
 .pill { width: 16px; height: 8px; border-radius: 4px; display: inline-block; }
 .pill.out { background: repeating-linear-gradient(90deg, var(--bad) 0 3px, transparent 3px 5px); }
 
+.head-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.head-actions .ghost { height: 28px; padding: 0 12px; font-size: 12px; text-decoration: none; }
+.scen-btn { gap: 6px; }
+.scen-btn b { color: var(--ink); font-weight: 500; }
+.scen-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 10px; }
+.scen {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  text-align: start;
+  transition: border-color 150ms var(--ease), background 150ms var(--ease);
+}
+.scen:hover { border-color: rgba(45, 212, 191, 0.35); }
+.scen.on { border-color: var(--accent); background: rgba(45, 212, 191, 0.08); }
+.scen b { font-size: 15px; font-weight: 500; color: var(--ink); }
+.scen span { color: var(--ink-2); font-size: 13px; line-height: 1.4; }
+.scen small { color: var(--muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.scen .tag { position: absolute; top: 10px; inset-inline-end: 10px; margin: 0; }
+.modal-card { max-height: calc(100vh - 32px); overflow: auto; }
 .toggle { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-2); font-size: 13px; cursor: pointer; white-space: nowrap; }
 .toggle input { display: none; }
 .toggle i {
