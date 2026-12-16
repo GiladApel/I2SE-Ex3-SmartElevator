@@ -1,0 +1,170 @@
+"""`elevsim report`: marker-bounded sections, existing files only, deterministic, up to date."""
+
+from __future__ import annotations
+
+import json
+import re
+import shutil
+from pathlib import Path
+
+import pytest
+
+from elevsim.cli import EXIT_CHECK_FAILED, EXIT_OK, main
+from elevsim.provenance import core_hash
+from elevsim.report import EVIDENCE, README, render, stale, write
+from elevsim.report.chart import grouped_bars
+from elevsim.report.data import parity_files, profile_means
+from elevsim.report.evidence import build_evidence
+from elevsim.report.markers import begin, end, replace_section
+from elevsim.report.scenarios import build_all
+from elevsim.report.sections import CHART, DELIVERABLES, deliverables
+from tests.helpers import REPO
+
+DOC = f"intro\n{begin('a')}\nold\n{end('a')}\nmiddle\n{begin('b')}\n{end('b')}\ntail\n"
+
+
+def test_replace_section_changes_only_the_text_between_markers() -> None:
+    out = replace_section(DOC, "a", "new\n")
+    assert out == DOC.replace("\nold\n", "\nnew\n")
+    assert replace_section(out, "a", "new") == out
+    assert replace_section(DOC, "b", "x").endswith(f"{begin('b')}\nx\n{end('b')}\ntail\n")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "no markers",
+        f"{begin('a')}\n{end('a')}\n{begin('a')}\n{end('a')}",
+        f"{end('a')}\n{begin('a')}",
+    ],
+    ids=["missing", "duplicated", "reversed"],
+)
+def test_replace_section_rejects_bad_markers(text: str) -> None:
+    with pytest.raises(ValueError, match="section 'a'"):
+        replace_section(text, "a", "x")
+
+
+def test_deliverables_map_links_only_existing_files() -> None:
+    table = deliverables(REPO)
+    links = re.findall(r"\]\(([^)#]+)[^)]*\)", table)
+    local = [link for link in links if not link.startswith("https://")]
+    assert local
+    assert all((REPO / link).exists() for link in local)
+    assert len(table.splitlines()) == 2 + len(DELIVERABLES)
+
+
+def test_deliverables_map_refuses_a_missing_file(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="does not exist"):
+        deliverables(tmp_path)
+
+
+def test_report_is_deterministic() -> None:
+    assert render(REPO, core_hash()) == render(REPO, core_hash())
+
+
+def test_committed_generated_files_are_up_to_date() -> None:
+    """Every number in the README, evidence.json and the chart comes from result files."""
+    for rel, text in render(REPO, core_hash()).items():
+        assert (REPO / rel).read_text(encoding="utf-8") == text, f"run `elevsim report`: {rel}"
+
+
+def test_results_were_computed_with_the_current_core() -> None:
+    assert stale(REPO, core_hash()) == []
+    assert stale(REPO, "0" * 64) != []
+
+
+def test_evidence_counts_baselines_only_and_skips_the_reference_target() -> None:
+    ev = build_evidence(REPO)
+    assert {v["strategy"] for v in ev["experiment"]["versus"]} == {
+        "look_eta",
+        "nearest_car",
+        "round_robin",
+    }
+    assert ev["board"]
+    assert all(b["target"] != "local" for b in ev["board"])
+    assert [b["source"] for b in ev["board"]] == sorted(
+        (b["source"] for b in ev["board"]), key=parity_files(REPO).index
+    )
+
+
+def test_parity_files_put_subfolders_last() -> None:
+    files = parity_files(REPO)
+    depth = [f.count("/") for f in files]
+    assert depth == sorted(depth)
+
+
+def test_profile_means_use_only_cells_where_every_strategy_drained() -> None:
+    def row(k: str, strategy: str, drained: str, mean: str) -> dict[str, str]:
+        return {"profile": "lunch", "load": "1.0", "k": k, "strategy": strategy} | {
+            "drained": drained,
+            "total_mean": mean,
+        }
+
+    rows = [
+        row("0", "a", "true", "10"),
+        row("0", "b", "true", "20"),
+        row("1", "a", "true", "30"),
+        row("1", "b", "false", "999"),
+    ]
+    assert profile_means(rows) == {"lunch": {"a": 10.0, "b": 20.0}}
+
+
+def test_chart_draws_one_bar_per_value_and_caps_the_series() -> None:
+    svg = grouped_bars("t", ["g1", "g2"], ["s1", "s2", "s3"], [[1, 2, 3], [4, 5, 6]], "s")
+    assert svg.count("<path ") == 6
+    assert svg == grouped_bars("t", ["g1", "g2"], ["s1", "s2", "s3"], [[1, 2, 3], [4, 5, 6]], "s")
+    with pytest.raises(ValueError, match="at most"):
+        grouped_bars("t", ["g"], list("abcde"), [[1, 2, 3, 4, 5]], "s")
+
+
+def test_scenario_runs_are_byte_reproducible(tmp_path: Path) -> None:
+    gui = tmp_path / "gui"
+    gui.mkdir()
+    shutil.copyfile(REPO / "gui" / "scenarios.json", gui / "scenarios.json")
+    (line,) = build_all(REPO, gui, ["small"])
+    assert line.startswith("small: 4 run(s)")
+    for rel in ["compare.json", "requests.csv", "output.csv", "methods/look_eta/trace.jsonl"]:
+        assert (gui / "runs" / "small" / rel).read_bytes() == (
+            REPO / "gui" / "runs" / "small" / rel
+        ).read_bytes(), rel
+    with pytest.raises(ValueError, match="unknown scenario"):
+        build_all(REPO, gui, ["nope"])
+
+
+def _copy_tree_for_report(dst: Path) -> None:
+    for rel in [README, EVIDENCE, CHART, "gui/scenarios.json", "results"]:
+        src = REPO / rel
+        (dst / rel).parent.mkdir(parents=True, exist_ok=True)
+        if src.is_dir():
+            shutil.copytree(src, dst / rel)
+        else:
+            shutil.copyfile(src, dst / rel)
+    for runs in (REPO / "gui" / "runs").iterdir():
+        (dst / "gui" / "runs" / runs.name).mkdir(parents=True)
+        shutil.copyfile(runs / "compare.json", dst / "gui" / "runs" / runs.name / "compare.json")
+    for _, links, _ in DELIVERABLES:
+        for _, target in links:
+            path = target.split("#")[0]
+            if not path or (dst / path).exists():
+                continue
+            if (REPO / path).is_dir():
+                (dst / path).mkdir(parents=True)
+            else:
+                (dst / path).parent.mkdir(parents=True, exist_ok=True)
+                (dst / path).write_text("", encoding="utf-8")
+
+
+def test_cli_check_fails_on_a_stale_file_and_write_fixes_it(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _copy_tree_for_report(tmp_path)
+    ev = json.loads((tmp_path / EVIDENCE).read_text(encoding="utf-8"))
+    ev["experiment"]["cells"] = 1
+    (tmp_path / EVIDENCE).write_text(json.dumps(ev), encoding="utf-8")
+
+    assert main(["report", "--check", "--root", str(tmp_path)]) == EXIT_CHECK_FAILED
+    assert f"out of date: {EVIDENCE}" in capsys.readouterr().out
+    assert main(["report", "--root", str(tmp_path)]) == EXIT_OK
+    assert main(["report", "--check", "--root", str(tmp_path)]) == EXIT_OK
+    assert "report: up to date" in capsys.readouterr().out
+    assert write(tmp_path, core_hash(), check=True) == []

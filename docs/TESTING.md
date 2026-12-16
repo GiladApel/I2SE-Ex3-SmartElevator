@@ -18,6 +18,7 @@ Rule: **every change comes with tests, written first (TDD).** No module is merge
 | Hardware | `tests/hardware/` (`-m hardware`) | Parity on the real board over USB and WiFi; round-trip timing | manual, when the board is present |
 | Mutation | `mutmut` on `src/elevcore` | Score published in §6 | manual + weekly CI (Linux) |
 | GUI | `gui/tests/*.test.js` (`node --test`) | CSV parsing, position interpolation | every push |
+| Report | `tests/unit/test_report.py` | `elevsim report` replaces only the text between markers; the deliverables map links existing files only; the output is deterministic; the committed README sections, `gui/evidence.json` and the chart equal a fresh render; the experiment results carry the current core hash; the viewer runs rebuild byte for byte | every push |
 
 ## 2. Invariants, checked on every output
 `elevsim.check.check_run` implements these. It runs **at the end of every CLI run**, not only in tests, and the CLI exits non-zero with the first violation.

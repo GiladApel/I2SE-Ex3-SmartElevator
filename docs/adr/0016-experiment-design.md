@@ -30,6 +30,7 @@ Averages alone hide variance. The evaluation must show where the gain comes from
   - Fixed by bounding it to one wasted stop (ALGORITHM §5). The numbers in this section are from the fixed core.
 - Ablation `no_capacity_filter`, fixed core: 65 of 80 cells are identical, the mean is a draw (won 9, lost 6, p = 0.61), and the filter helps the tail (p95 won 11, lost 4). At 200% load it won 9 of 10 non-tied p95 cells (p = 0.021).
 - `outage`: `marginal_cost` won 10 of 10 against every baseline; the capacity-filter ablation is a draw.
+- Rerun on 2026-12-16 with the current core (`79fdc6dc`, after C9): every cell is identical; only the core hash and the wall time changed. The README tables are generated from these files by `elevsim report`.
 - NFR-03: 1,000 runs × 502 requests in 38.8 s with 16 worker processes (`pytest -m slow tests/perf`).
 
 ## Consequences

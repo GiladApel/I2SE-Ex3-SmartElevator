@@ -13,6 +13,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
+from elevsim import REPO_ROOT
 from elevsim.alloc import CORE_STRATEGIES, STRATEGIES, LinkConfig, RemoteAllocator, make_allocator
 from elevsim.carmodel import CarStatic
 from elevsim.check import check_run
@@ -37,6 +38,9 @@ from elevsim.gen import generate_uniform
 from elevsim.metrics import passenger_times, summarize
 from elevsim.parity import capture, open_target, query, report, to_markdown
 from elevsim.provenance import core_hash, sha256_file
+from elevsim.report import stale
+from elevsim.report import write as write_report
+from elevsim.report.scenarios import build_all
 from elevsim.runconfig import load_run_config, resolve_outages
 from elevsim.sim.engine import Limits, Simulator, build_cars
 from elevsim.traffic import generate, load_profile
@@ -302,6 +306,23 @@ def _cmd_metrics(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _cmd_report(args: argparse.Namespace) -> int:
+    root: Path = args.root
+    if args.scenarios is not None:
+        for line in build_all(root, root / "gui", args.scenarios):
+            print(line)
+    current = core_hash()
+    for rel in stale(root, current):
+        print(f"warning: {rel} was computed with an older core; rerun elevsim compare")
+    changed = write_report(root, current, args.check)
+    for rel in changed:
+        print(f"{'out of date' if args.check else 'wrote'}: {rel}")
+    if args.check and changed:
+        return EXIT_CHECK_FAILED
+    print(f"report: {'up to date' if not changed else f'{len(changed)} file(s) written'}")
+    return EXIT_OK
+
+
 def _report_check(violations: Sequence[object]) -> int:
     if violations:
         print(f"check: FAIL ({len(violations)} violations); first: {violations[0]}")
@@ -363,6 +384,14 @@ def build_parser() -> argparse.ArgumentParser:
     e.add_argument("--jobs", type=int, help="worker processes (default: CPU count)")
     e.add_argument("--out", type=Path, help="default: results/experiments/<name>")
     e.set_defaults(func=_cmd_compare)
+
+    r = sub.add_parser("report", help="rebuild README sections, evidence.json and the chart")
+    r.add_argument("--check", action="store_true", help="fail if a generated file is stale")
+    r.add_argument(
+        "--scenarios", nargs="*", metavar="ID", help="first rebuild the viewer runs (all if none)"
+    )
+    r.add_argument("--root", type=Path, default=REPO_ROOT, help=argparse.SUPPRESS)
+    r.set_defaults(func=_cmd_report)
 
     for name, func, helptext in (
         ("check", _cmd_check, "run the invariant checker on an output.csv"),
