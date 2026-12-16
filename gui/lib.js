@@ -232,6 +232,32 @@
     return out;
   }
 
+  // Nearest-rank 95th percentile, as elevsim.metrics.stats_s.
+  function p95(values) {
+    if (!values.length) return 0;
+    const s = [...values].sort((a, b) => a - b);
+    return s[Math.max(0, Math.ceil(0.95 * s.length) - 1)];
+  }
+
+  // The car's planned stops and load at t (from the last trace record), and stops made so far.
+  function carStatusAt(car, t) {
+    const i = lastAt(car.events, t);
+    let stops = 0;
+    for (let k = 0; k <= i; k++) if (car.events[k].event === "doors_opened") stops += 1;
+    const state = i >= 0 ? car.events[i].state : null;
+    return { queue: state && state.queue ? state.queue : [], load_kg: state ? state.load_kg || 0 : 0, stops };
+  }
+
+  function nextEventMs(rows, cars, t) {
+    let best = null;
+    for (const r of rows) if (r.time_ms > t && (best === null || r.time_ms < best)) best = r.time_ms;
+    for (const car of cars) {
+      const i = lastAt(car.events, t) + 1;
+      if (i < car.events.length && (best === null || car.events[i].t_ms < best)) best = car.events[i].t_ms;
+    }
+    return best;
+  }
+
   function mean(values) {
     return values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0;
   }
@@ -337,6 +363,7 @@
   return {
     parseCsv, parseTrace, travelS, travelMs, positionAt, buildCars, carStateAt,
     passengerIntervals, waitingAt, runEndMs, passengerTimes, mean, nonStopMs, decisionIndex,
-    explainDecision, callsPerBin, waitingSeries, outages, waitTone, dropoffs, queueOrder,
+    explainDecision, callsPerBin, waitingSeries, outages, waitTone, dropoffs, queueOrder, p95,
+    carStatusAt, nextEventMs,
   };
 });

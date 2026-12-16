@@ -10,6 +10,7 @@
    "strategy": "marginal_cost",
    "delivered": 83,
    "drained": true,
+   "stops": 68,
    "total_s": {
     "mean": 158.204,
     "p95": 285.211,

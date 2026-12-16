@@ -97,6 +97,7 @@ def build(sc: dict[str, Any], manifest: dict[str, Any], tmp: Path) -> None:
                 "strategy": strategy,
                 "delivered": summary["counts"]["delivered"],
                 "drained": summary["drained"],
+                "stops": summary["counts"]["stops"],
                 "total_s": summary["metrics_s"]["total"],
                 "wait_s": summary["metrics_s"]["wait"],
                 "dir": "" if dest == out else f"methods/{strategy}",

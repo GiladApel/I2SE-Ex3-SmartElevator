@@ -272,3 +272,52 @@ test("every scenario in scenarios.json is a real, consistent run set", () => {
     }
   }
 });
+
+test("carStatusAt reads the planned queue, load and stops so far from the trace", () => {
+  const s = (persons, queue, kg) => ({ persons, queue, load_kg: kg });
+  const records = [
+    { type: "car_event", t_ms: 0, elevator_id: "A", event: "depart", state: s(0, [3, 1], 0), from_floor: 0, to_floor: 3, depart_ms: 0 },
+    { type: "car_event", t_ms: 4000, elevator_id: "A", event: "arrive", state: s(1, [3, 1], 75) },
+    { type: "car_event", t_ms: 5000, elevator_id: "A", event: "doors_opened", state: s(0, [1], 0) },
+  ];
+  const [car] = L.buildCars(HEADER, records);
+  assert.deepEqual(L.carStatusAt(car, 100), { queue: [3, 1], load_kg: 0, stops: 0 });
+  assert.deepEqual(L.carStatusAt(car, 6000), { queue: [1], load_kg: 0, stops: 1 });
+  assert.deepEqual(L.carStatusAt(car, -1), { queue: [], load_kg: 0, stops: 0 });
+});
+
+test("nextEventMs steps to the next row or car event strictly after t", () => {
+  const rows = L.parseCsv(CSV);
+  const [car] = L.buildCars(HEADER, [ev(2500, "doors_opened")]);
+  assert.equal(L.nextEventMs(rows, [car], 0), 1000);
+  assert.equal(L.nextEventMs(rows, [car], 1000), 2500);
+  assert.equal(L.nextEventMs(rows, [car], 20000), null);
+});
+
+test("p95 is nearest-rank, as elevsim.metrics", () => {
+  assert.equal(L.p95([]), 0);
+  assert.equal(L.p95([5]), 5);
+  const v = Array.from({ length: 40 }, (_, i) => i + 1);
+  assert.equal(L.p95(v), 38);
+});
+
+test("shipped runs: p95 and per-car stops match compare.json", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const gui = path.join(__dirname, "..");
+  const manifest = JSON.parse(fs.readFileSync(path.join(gui, "scenarios.json"), "utf-8"));
+  for (const sc of manifest.scenarios) {
+    const dir = path.join(gui, "runs", sc.id);
+    const cmp = JSON.parse(fs.readFileSync(path.join(dir, "compare.json"), "utf-8"));
+    for (const r of cmp.runs) {
+      const runDir = path.join(dir, r.dir);
+      const trace = L.parseTrace(fs.readFileSync(path.join(runDir, "trace.jsonl"), "utf-8"));
+      const cars = L.buildCars(trace.header, trace.records);
+      const times = L.passengerTimes(L.parseCsv(fs.readFileSync(path.join(runDir, "output.csv"), "utf-8")));
+      const stops = cars.reduce((n, c) => n + L.carStatusAt(c, Infinity).stops, 0);
+      assert.equal(stops, r.stops, `${sc.id}/${r.strategy}`);
+      assert.equal(L.p95(times.map((p) => p.total_ms)) / 1000, r.total_s.p95, `${sc.id}/${r.strategy}`);
+      assert.equal(L.p95(times.map((p) => p.wait_ms)) / 1000, r.wait_s.p95, `${sc.id}/${r.strategy}`);
+    }
+  }
+});

@@ -20,6 +20,7 @@
     </div>
     <nav id="methods" class="seg" aria-label="Method"></nav>
     <div class="actions">
+      <button id="share-btn" class="ghost" type="button" data-t="share"></button>
       <button id="tour-btn" class="ghost" type="button" data-t="tour"></button>
       <label class="ghost pick"><span data-t="load"></span><input id="files" type="file" accept=".csv,.jsonl" multiple></label>
       <button id="lang" class="ghost lang" type="button"></button>
@@ -31,6 +32,7 @@
       <h2><span data-t="hero"></span><button class="info" type="button" data-info="heroInfo">i</button></h2>
       <div class="num"><b id="m-total">–</b><span class="unit" data-t="s"></span></div>
       <p id="m-total-sub" class="sub"></p>
+      <div class="mini-stats"><span><b id="m-p95">–</b><small data-t="p95Label"></small></span><span><b id="m-stops">–</b><small data-t="stopsLabel"></small></span></div>
     </article>
     <article class="card metric" style="--i:1">
       <h2><span data-t="wait"></span><button class="info" type="button" data-info="waitInfo">i</button></h2>
@@ -66,6 +68,7 @@
         <canvas id="view" aria-label="Building"></canvas>
         <p id="message" role="status"></p>
       </div>
+      <div class="carbar" id="carbar"></div>
       <ul class="legend" id="legend"></ul>
     </section>
 
@@ -92,6 +95,7 @@
       <button id="play" class="play" type="button" disabled>
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path id="play-icon" d="M8 5v14l11-7z" fill="currentColor"/></svg>
       </button>
+      <button id="step" class="ghost step" type="button" disabled><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 5v14l9-7zM16 5h2v14h-2z" fill="currentColor"/></svg></button>
       <div class="seg small" id="speed" role="group"></div>
       <output id="clock" class="mono" dir="ltr">00:00</output>
     </div>
