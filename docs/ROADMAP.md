@@ -226,7 +226,7 @@ Each **card** is sized for one Claude Code session and follows the same loop:
   - p95 and stops in the metrics and the comparison;
   - 60x speed and step-to-next-event;
   - a share link (`car=` added).
-  - The QR code for the link waits on Gilad's choice: include a small MIT library, or write our own encoder.
+  - QR code for the link: dropped (Gilad, 2026-12-16).
 - **Open.** Gilad may add his own design changes as a follow-up PR.
 - **Next.** C11, on hold until Gilad says to start.
 
