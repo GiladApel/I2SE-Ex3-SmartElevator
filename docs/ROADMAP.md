@@ -242,7 +242,8 @@ Each **card** is sized for one Claude Code session and follows the same loop:
   - Tests (`tests/unit/test_report.py`): marker-only replacement, existing files only, deterministic, committed files equal a fresh render, results carry the current core hash.
   - `phase1`, `outage` and the parity reports were rerun on the current core (after C9). Every experiment cell is identical; parity has 0 mismatches.
   - `scripts/{setup,demo,test}.{bat,sh}`; `python -m elevsim`; README with a live link and screenshot at the top; `CHANGELOG.md`; version 0.1.0.
-  - PR #23. The tag `v0.1.0` waits for Gilad's OK.
+  - PR #23. The tag `v0.1.0` goes on right before Gilad submits, on the version he submits (his call, 2026-12-16).
+  - `scripts/screenshots.py`: the viewer at both review sizes in Hebrew and English, in one command.
 - **Next.** HW (when the board is present), otherwise C12.
 
 ### HW — Real board (does not block any other card)
