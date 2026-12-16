@@ -7,13 +7,25 @@ Destination-dispatch elevator allocation. The project has three parts:
 
 Plan and decisions: `docs/PLAN.md`, `docs/ROADMAP.md`, `docs/adr/` (core: ADR-0003).
 
-## Resume here (status 2026-12-15)
-- **Done:** Step 0 and Step 1 docs (PR #1), C1–C10 (PRs #2–#13). Option B: the core is in C++ (ADR-0003).
+## Resume here (status 2026-12-16)
+- **Done:** Step 0 and Step 1 docs (PR #1), C1–C10 (PRs #2–#13), Pages (PR #14), C10b viewer redesign (PRs #15, #16). Option B: the core is in C++ (ADR-0003).
 - **GUI hosting:** GitHub Pages, published from `main` by `.github/workflows/pages.yml`: https://giladapel.github.io/I2SE-Ex3-SmartElevator/?run=runs/lunch-office
 - **Wokwi:** 126 of 150 calls matched with 0 mismatches, then the VS Code port forward stopped connecting (docs/FLASHING.md §6). Treat Wokwi as a demo aid, not a parity target.
 - Gilad fills `firmware/include/secrets.h` himself: never ask for WiFi credentials in chat.
-- **C10b (viewer redesign, "Glass Shaft"):** Hebrew RTL default + English toggle, building scene, why/compare/ESP32 tabs (ROADMAP C10b, ADR-0014 revision). Live in-browser simulation is deferred to v0.2.0.
-- **Next:** C11, then tag `v0.1.0` (target Dec 24). The real-board test waits for the hardware.
+- **Viewer (C10b, "Glass Shaft", live on Pages):**
+  - Hebrew RTL by default, with an English toggle (`gui/i18n.js`).
+  - A building scene where callers walk to the landing of their assigned car.
+  - Tabs: why this elevator, methods, ESP32.
+  - The method picker replays `gui/runs/lunch-office/methods/`.
+  - The page fits one screen from 1280×665.
+  - ROADMAP C10b and the ADR-0014 revisions have the details.
+- **Next:** Gilad may first send a design follow-up PR. C11 is on hold until he says to start it; then tag `v0.1.0` (target Dec 24). The real-board test waits for the hardware. Live in-browser simulation is the v0.2.0 headline (see ROADMAP).
+- **GUI PRs:**
+  - Before merging, send Gilad rendered screenshots at 1280×665 and 1366×768, in Hebrew and English, and wait for his OK. This replaces the auto-merge rule for GUI PRs only.
+  - Capture method: headless Chrome with `--force-prefers-reduced-motion --virtual-time-budget=8000 --screenshot`, served from `gui/` by `python -m http.server`. Otherwise the virtual clock can freeze the entry animation mid-way.
+  - Useful URL parameters: `?tour=0&t=<s>&req=<id>&m=<strategy>&tab=compare|board&lang=en`.
+- **Docs and commits** state our own reasoning only. Never add provenance or comparison notes about outside work.
+- **Internal design specs** stay out of the repo, in the chat or a scratch folder only.
 - **Local toolchain (Windows, user scope):**
   - llvm-mingw clang 23 at `%LOCALAPPDATA%\Microsoft\WinGet\Packages\MartinStorsjo.LLVM-MinGW.UCRT_Microsoft.Winget.Source_8wekyb3d8bbwe\llvm-mingw-20261202-ucrt-x86_64\bin`. It is on the user PATH for new shells; in Git Bash prepend it and `.venv/Scripts`, and set `CXX=clang++`.
   - CMake, Ninja, PlatformIO, clang-format 19.1.7 and gcovr are in `.venv`.

@@ -15,7 +15,7 @@ Each **card** is sized for one Claude Code session and follows the same loop:
 | Sprint | Dates | Goal | Cards | Release |
 |---|---|---|---|---|
 | 1 | Dec 15–18 | Repository, plan, walking skeleton, C++ core spike, routing in the core | Step 0, Step 1, C1 ✅, C2 ✅, C3 ✅ | — |
-| 2 | Dec 19–24 | Engine, allocation, checker, failures, experiments, hardware path, GUI, results | C4 ✅, C5 ✅, C6 ✅, C7 ✅, C8 ✅, C9 ✅, C10 ✅, C10b, C11 | **`v0.1.0` (Phase 1)** |
+| 2 | Dec 19–24 | Engine, allocation, checker, failures, experiments, hardware path, GUI, results | C4 ✅, C5 ✅, C6 ✅, C7 ✅, C8 ✅, C9 ✅, C10 ✅, C10b ✅, C11 | **`v0.1.0` (Phase 1)** |
 | HW | when the board arrives | Real board over USB and WiFi | HW | patch tag |
 | 3 | Dec 25–31 [ASSUMPTION] | Quality and explanation | C12–C14 | `v0.2.0` (Phase 2) |
 | 4 | Jan 1–7 [ASSUMPTION] | Capacity and what-if, optional items | C15–C17 | `v0.3.0` (Phase 3) |
@@ -196,7 +196,7 @@ Each **card** is sized for one Claude Code session and follows the same loop:
 - **DoD.** Card DoD; a screenshot in the README; Node tests in CI.
 - **Next.** C10b.
 
-### C10b — Viewer redesign ("Glass Shaft")
+### C10b — Viewer redesign ("Glass Shaft") ✅ (PRs #15, #16)
 - **Goal.** Make the viewer a product page: one building scene as the centre, a glass card system, four large metrics, and a plain-language explanation next to every number.
 - **Delivered.**
   - **Language:** Hebrew (RTL) by default, with an English toggle (`gui/i18n.js`).
@@ -211,8 +211,12 @@ Each **card** is sized for one Claude Code session and follows the same loop:
     - People walk to the assigned car's landing, queue there, board and alight.
     - Cabins have doors, a lit interior, LED displays and a machine room.
     - The page fits one screen from 1280×665 and opens mid-run, playing at 1x.
-- **Tests first.** `node --test`: passenger metrics equal `summary.json` to the millisecond for every shipped run; decision explanations, timeline series and outage spans.
-- **Next.** C11.
+- **Tests first.** `node --test`: passenger metrics equal `summary.json` to the millisecond for every shipped run; decision explanations, timeline series and outage spans. Scene v2 added drop-offs and queue order (16 tests).
+- **Rounds.**
+  - PR #15 delivered the product layout.
+  - PR #16 (scene v2) delivered walking passengers, real cabins and the one-screen layout. It also fixed a negative count-up and dropped `backdrop-filter` from the large cards for speed.
+- **Open.** Gilad may add his own design changes as a follow-up PR.
+- **Next.** C11, on hold until Gilad says to start.
 
 ### C11 — Results pipeline, scripts, README, release
 - **Goal.** `elevsim report` regenerates the viewer's `compare.json` and `evidence.json`, the tables, charts, README generated sections and deliverables map. The one-click scripts build the C++ core as part of setup. Final README. Tag **`v0.1.0`**.
@@ -232,6 +236,17 @@ Each **card** is sized for one Claude Code session and follows the same loop:
 ### C12 — Full GUI and `explain`
 - **Goal.** A per-car timeline. Selecting a passenger shows their decision trace. `elevsim explain <run> <request_id>` prints the same table.
 - **Next.** C13.
+
+### Live in-browser simulation (v0.2.0 headline; decided 2026-12-15)
+- **Goal.** Run the simulation live in the viewer, so a visitor can add a passenger or break an elevator mid-run.
+  - Adding a passenger is a new call event; breaking an elevator is an outage start with evacuation.
+  - An interactive session exports its requests and outages, so `elevsim simulate` reproduces it on the PC.
+- **Approach.**
+  - Compile the C++ core to WebAssembly with Emscripten (not installed yet).
+  - Port the engine loop (`sim/engine.py`, about 520 lines) plus the boarding random stream (MT19937 + Python `gauss`) to JavaScript.
+  - An ADR covers the duplicated engine loop.
+- **Parity.** The WASM core must pass the golden vectors in Node CI. The JS engine must write byte-identical `output.csv` to Python on hand_4x2, the contract example, and overload and outage runs.
+- **Estimate.** About 2.5–3 sessions: core about 0.5–1, engine and parity about 1.5 (the risk is float and `gauss` parity), controls about 0.5.
 
 ### C13 — Evaluation across profiles and loads
 - **Goal.** The full paired grid (4 profiles × 4 loads × R seeds) plus failure cells. Win-count and ablation tables, tail metrics, and the trade-off discussion in the README conclusion. Recheck the references.
