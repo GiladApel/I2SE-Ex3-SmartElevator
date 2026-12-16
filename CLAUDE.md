@@ -8,7 +8,7 @@ Destination-dispatch elevator allocation. The project has three parts:
 Plan and decisions: `docs/PLAN.md`, `docs/ROADMAP.md`, `docs/adr/` (core: ADR-0003).
 
 ## Resume here (status 2026-12-16)
-- **Done:** Step 0 and Step 1 docs (PR #1), C1–C10 (PRs #2–#13), Pages (PR #14), C10b viewer redesign (PRs #15, #16), scenario picker (#18), viewer extras (#19), method names (#21), C11 results pipeline/scripts/README/release notes (this PR, see ROADMAP C11). The viewer design work is closed. Option B: the core is in C++ (ADR-0003).
+- **Done:** Step 0 and Step 1 docs (PR #1), C1–C10 (PRs #2–#13), Pages (PR #14), C10b viewer redesign (PRs #15, #16), scenario picker (#18), viewer extras (#19), method names (#21), C11 results pipeline, scripts, README and release notes (#23). The viewer design work is closed. Option B: the core is in C++ (ADR-0003).
 - **GUI hosting:** GitHub Pages, published from `main` by `.github/workflows/pages.yml`: https://giladapel.github.io/I2SE-Ex3-SmartElevator/?run=runs/lunch-office
 - **Wokwi:** 126 of 150 calls matched with 0 mismatches, then the VS Code port forward stopped connecting (docs/FLASHING.md §6). Treat Wokwi as a demo aid, not a parity target.
 - Gilad fills `firmware/include/secrets.h` himself: never ask for WiFi credentials in chat.
