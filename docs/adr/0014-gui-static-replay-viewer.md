@@ -39,6 +39,11 @@ Option 1.
   - A Node test recomputes each run's mean times from its `output.csv` and requires them to equal `compare.json`, so the page cannot drift from the runs.
 - **Dependency:** web fonts (Rubik, JetBrains Mono) load from Google Fonts. Without a network the page falls back to system fonts. There is still no build step and no script dependency.
 - **Motion:** car positions are still display-only interpolation. Animations respect `prefers-reduced-motion`.
+- **Scene v2 (2026-12-16):**
+  - **People:** they are drawn as pictograms. A caller walks from the floor's entrance to the landing of the car assigned to them, so the allocation is visible as a place in a queue. They then walk into the cabin when the doors open, and walk out at their floor.
+  - **Elevators:** cabins have sliding door leaves, a lit interior while the doors are open, an occupancy bar, LED floor displays and a machine room. Door timing comes from the trace (`door_open_ms`, `door_close_ms`). Walking lengths are display-only wall-clock animations.
+  - **Fit:** the page fits one screen from 1280×665 upward.
+  - **Rendering cost:** large cards carry no `backdrop-filter`, because the per-frame canvas redraw would force a re-blur under it.
 
 ## Consequences
 - The viewer opens with a double-click and can be hosted on Pages unchanged.

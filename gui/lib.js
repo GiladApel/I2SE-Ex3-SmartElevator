@@ -174,7 +174,31 @@
       out.push({
         id, base: m[1], floor: ev.ASSIGN.floor, dst: ev.ASSIGN.dst, car: ev.ASSIGN.elevator_id,
         call: ((byId.get(m[1]) || ev).ASSIGN || ev.ASSIGN).time_ms, from: ev.ASSIGN.time_ms, to: end,
+        picked: Boolean(ev.PICKUP),
       });
+    }
+    return out;
+  }
+
+  function dropoffs(rows) {
+    return rows
+      .filter((r) => r.event === "DROPOFF")
+      .map((r) => ({ id: r.request_id, base: baseId(r.request_id), floor: r.floor, car: r.elevator_id, t: r.time_ms }));
+  }
+
+  // Place in line at time t (0 = at the door), per floor and assigned car, by call time.
+  function queueOrder(intervals, t) {
+    const groups = new Map();
+    for (const w of intervals) {
+      if (!(w.from <= t && t < w.to)) continue;
+      const k = `${w.floor}|${w.car}`;
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(w);
+    }
+    const out = new Map();
+    for (const list of groups.values()) {
+      list.sort((x, y) => x.call - y.call || x.from - y.from);
+      list.forEach((w, i) => out.set(w.id, i));
     }
     return out;
   }
@@ -313,6 +337,6 @@
   return {
     parseCsv, parseTrace, travelS, travelMs, positionAt, buildCars, carStateAt,
     passengerIntervals, waitingAt, runEndMs, passengerTimes, mean, nonStopMs, decisionIndex,
-    explainDecision, callsPerBin, waitingSeries, outages, waitTone,
+    explainDecision, callsPerBin, waitingSeries, outages, waitTone, dropoffs, queueOrder,
   };
 });

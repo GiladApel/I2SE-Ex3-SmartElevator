@@ -207,6 +207,10 @@ Each **card** is sized for one Claude Code session and follows the same loop:
   - **Bottom strip:** a timeline of calls per minute, waiting people and faults.
   - **First visit:** a three-step tour.
   - **Data:** `compare.json` and `evidence.json` are copied from our own result files (ADR-0014). C11's `elevsim report` regenerates them.
+  - **Scene v2:**
+    - People walk to the assigned car's landing, queue there, board and alight.
+    - Cabins have doors, a lit interior, LED displays and a machine room.
+    - The page fits one screen from 1280×665 and opens mid-run, playing at 1x.
 - **Tests first.** `node --test`: passenger metrics equal `summary.json` to the millisecond for every shipped run; decision explanations, timeline series and outage spans.
 - **Next.** C11.
 
