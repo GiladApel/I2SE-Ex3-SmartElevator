@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -44,12 +45,16 @@ def test_replace_section_rejects_bad_markers(text: str) -> None:
         replace_section(text, "a", "x")
 
 
-def test_deliverables_map_links_only_existing_files() -> None:
+def test_deliverables_map_links_only_files_in_git() -> None:
     table = deliverables(REPO)
     links = re.findall(r"\]\(([^)#]+)[^)]*\)", table)
     local = [link for link in links if not link.startswith("https://")]
     assert local
-    assert all((REPO / link).exists() for link in local)
+    tracked = subprocess.run(
+        ["git", "ls-files"], cwd=REPO, capture_output=True, text=True, check=True
+    ).stdout.splitlines()
+    for link in local:
+        assert any(f == link or f.startswith(link.rstrip("/") + "/") for f in tracked), link
     assert len(table.splitlines()) == 2 + len(DELIVERABLES)
 
 

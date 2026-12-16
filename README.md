@@ -21,7 +21,7 @@ Destination-dispatch elevator allocation. An event-driven PC simulator runs a ma
 | 7 | Request list + generator | [gen.py](src/elevsim/gen.py), [traffic profiles](configs/traffic), [request files](data/requests) | `elevsim generate …` |
 | 8 | Simulation + GUI | [engine](src/elevsim/sim), [replay viewer](gui), [live demo](https://giladapel.github.io/I2SE-Ex3-SmartElevator/) | `scripts/demo` |
 | 9 | Testing strategy | [TESTING](docs/TESTING.md), [tests](tests) | `scripts/test` |
-| 10 | Simulator output | [runs](results/runs), [experiments](results/experiments) | `elevsim simulate …` / `elevsim check …` |
+| 10 | Simulator output | [sample output.csv](gui/runs/office-lunch/output.csv), [experiments](results/experiments) | `elevsim simulate …` / `elevsim check …` |
 | 11 | ESP32 + WiFi | [firmware](firmware), [transports](src/elevsim/transport), [FLASHING](docs/FLASHING.md), [parity reports](results/parity) | `elevsim parity …` |
 | 12 | Conclusion | [Results](#results), [Conclusion](#conclusion) | `elevsim report` |
 <!-- END GENERATED:deliverables -->

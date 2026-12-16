@@ -74,7 +74,10 @@ DELIVERABLES: list[tuple[str, list[tuple[str, str]], str]] = [
     ),
     (
         "Simulator output",
-        [("runs", "results/runs"), ("experiments", "results/experiments")],
+        [
+            ("sample output.csv", "gui/runs/office-lunch/output.csv"),
+            ("experiments", "results/experiments"),
+        ],
         "`elevsim simulate …` / `elevsim check …`",
     ),
     (
