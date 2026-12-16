@@ -253,9 +253,14 @@ Each **card** is sized for one Claude Code session and follows the same loop:
 
 ## Phase 2
 
-### C12 — Full GUI and `explain`
+### C12 — Full GUI and `explain` ✅
 - **Goal.** A per-car timeline. Selecting a passenger shows their decision trace. `elevsim explain <run> <request_id>` prints the same table.
-- **Next.** C13.
+- **Done.**
+  - A Timeline tab with a floor-over-time chart: one line per car, door stops and outages, the selected car or passenger highlighted, click to seek.
+  - The passenger's journey (call, boarding, bounce and retry, arrival) under the explanation.
+  - `elevsim explain RUN ID`: the same journey and cost table, plus the predicted against the actual dropoff.
+  - Tests: Python and Node pinned to the same facts (ADR-0014, C12 revision).
+- **Next.** The live in-browser simulation, then C13.
 
 ### Live in-browser simulation (v0.2.0 headline; decided 2026-12-15)
 - **Goal.** Run the simulation live in the viewer, so a visitor can add a passenger or break an elevator mid-run.

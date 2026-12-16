@@ -317,7 +317,9 @@ h2, h3 { margin: 0; font-weight: 500; }
 .side { display: flex; flex-direction: column; min-height: 0; padding: 10px 12px 8px; }
 .tabs { display: flex; gap: 4px; padding: 3px; border-radius: 14px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); }
 .tabs button {
-  flex: 1;
+  flex: 1 1 auto;
+  padding: 0 8px;
+  white-space: nowrap;
   height: 30px;
   border: 0;
   border-radius: 11px;
@@ -329,6 +331,22 @@ h2, h3 { margin: 0; font-weight: 500; }
 .tabs button[aria-selected="true"] { background: rgba(45, 212, 191, 0.14); color: var(--ink); box-shadow: inset 0 0 0 1px rgba(45, 212, 191, 0.3); }
 .panes { flex: 1; overflow: auto; padding: 12px 4px 6px; min-height: 0; scrollbar-width: thin; scrollbar-color: rgba(148, 197, 214, 0.25) transparent; }
 .pane { animation: fade 200ms var(--ease); }
+#pane-timeline:not([hidden]) { display: flex; flex-direction: column; height: 100%; }
+#pane-timeline .kicker { margin-bottom: 6px; }
+#tl { flex: 1; width: 100%; min-height: 160px; cursor: crosshair; }
+
+.journey { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 10px 0 4px; padding: 0; list-style: none; }
+.journey li { display: inline-flex; }
+.journey li + li::before { content: "›"; margin-inline-end: 4px; color: var(--muted); }
+[dir="rtl"] .journey li + li::before { content: "‹"; }
+.journey button {
+  display: inline-flex; gap: 6px; align-items: baseline; padding: 3px 8px; border-radius: 999px;
+  border: 1px solid var(--line); background: rgba(255, 255, 255, 0.03); color: var(--ink); font-size: 12px;
+}
+.journey button:hover { border-color: rgba(45, 212, 191, 0.5); }
+.journey button.now { border-color: rgba(45, 212, 191, 0.6); background: rgba(45, 212, 191, 0.12); }
+.journey button.bounce { border-color: rgba(242, 98, 107, 0.5); }
+.journey time { font-family: var(--mono); color: var(--ink-2); font-size: 11px; }
 @keyframes fade { from { opacity: 0; transform: translateY(4px); } }
 
 .empty { display: grid; justify-items: center; gap: 14px; padding: 28px 12px; text-align: center; color: var(--ink-2); font-size: 15px; }

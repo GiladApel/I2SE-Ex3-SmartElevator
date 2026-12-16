@@ -53,6 +53,10 @@ Option 1.
     - Stops count the `doors_opened` records, which is the engine's own definition. p95 is nearest-rank, as in `elevsim.metrics`.
     - `compare.json` carries each run's `stops`, and a Node test ties both to the files.
   - **Guard:** a Node test checks every scenario. Its requests hash matches each trace, its car count matches, and each run's mean times equal `compare.json`.
+- **Revision (C12, 2026-12-16): journey, per-car timeline, `elevsim explain`.**
+  - **Journey:** `lib.journey` follows a passenger across bounces and retries, from `output.csv` and the trace's `bounce` records. The "why" pane lists the steps; each seeks to its time.
+  - **Timeline tab:** a space-time chart (floor over time), a 3-minute window around the playhead, with the future dimmed. Cars are neutral lines with direct labels at the playhead, so no per-car colour is needed. Only the selected car turns accent; a selected passenger adds their wait (dashed) and ride. Tracks are sampled every 500 ms once per run (`lib.carTrack`).
+  - **CLI:** `elevsim explain` (`src/elevsim/explain.py`) prints the same journey and the same cost table. Python and Node tests pin both to the same facts (R17 in `outage`, R41 in `office-lunch`).
 
 ## Consequences
 - The viewer opens with a double-click and can be hosted on Pages unchanged.

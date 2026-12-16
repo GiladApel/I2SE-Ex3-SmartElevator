@@ -42,7 +42,7 @@ DELIVERABLES: list[tuple[str, list[tuple[str, str]], str]] = [
     (
         "Allocation method",
         [("ALGORITHM", "docs/ALGORITHM.md"), ("C++ core", "core")],
-        "viewer: click a passenger",
+        "`elevsim explain RUN R41`",
     ),
     (
         "Simulation JSON (class contract)",

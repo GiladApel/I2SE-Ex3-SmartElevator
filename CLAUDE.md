@@ -27,7 +27,7 @@ Plan and decisions: `docs/PLAN.md`, `docs/ROADMAP.md`, `docs/adr/` (core: ADR-00
     - Each has a one-line rule.
   - The page fits one screen from 1280×665.
   - ROADMAP C10b and the ADR-0014 revisions have the details.
-- **Next:** tag `v0.1.0` right before Gilad submits, on the exact version he submits, and only on his word (he is not submitting yet, 2026-12-16). Meanwhile: HW when the board arrives, otherwise C12. The real-board test waits for the hardware. Live in-browser simulation is the v0.2.0 headline (see ROADMAP).
+- **Next:** tag `v0.1.0` right before Gilad submits, on the exact version he submits, and only on his word (he is not submitting yet, 2026-12-16). Meanwhile: HW when the board arrives; C12 (Timeline tab, journey, `elevsim explain`) is done; next is the live in-browser simulation, then C13. The real-board test waits for the hardware. Live in-browser simulation is the v0.2.0 headline (see ROADMAP).
 - **Results are generated.** README results/hardware/conclusion, `docs/img/results-phase1.svg` and `gui/evidence.json` come from `elevsim report`; `tests/unit/test_report.py` fails if they are stale or if `results/experiments/*` carry an older core hash. After a core change: rerun `elevsim compare` for `phase1` and `outage` (about 2 minutes), the `elevsim parity` reports, `elevsim report --scenarios`, then `elevsim report`.
 - **GUI PRs:**
   - Before merging, send Gilad rendered screenshots at 1280×665 and 1366×768, in Hebrew and English, and wait for his OK. This replaces the auto-merge rule for GUI PRs only.
@@ -79,6 +79,7 @@ pytest -m slow tests/perf                               # NFR-03 benchmark (opt-
 elevsim simulate --config C --requests R --remote mock --out results/runs/hil   # or tcp:HOST, serial:COM5
 elevsim parity --config C --requests R --targets local,loopback,host,mock     # -> results/parity/
 elevsim board serve-mock --port 4242    # / elevsim board ping tcp:elevcore.local
+elevsim explain results/runs/x R41                     # one passenger's journey and cost table (C12)
 elevsim report [--check]                                # README generated sections, results chart, gui/evidence.json (C11)
 scripts/setup.bat | scripts/demo.bat | scripts/test.bat # one-click (.sh on Linux); python -m elevsim works too
 python scripts/screenshots.py                           # viewer at 1280x665 + 1366x768, he + en (GUI PRs)

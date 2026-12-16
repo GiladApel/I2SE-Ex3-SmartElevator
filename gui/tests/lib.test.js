@@ -2,6 +2,8 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 const L = require("../lib.js");
 
 const CSV = [
@@ -320,4 +322,51 @@ test("shipped runs: p95 and per-car stops match compare.json", () => {
       assert.equal(L.p95(times.map((p) => p.wait_ms)) / 1000, r.wait_s.p95, `${sc.id}/${r.strategy}`);
     }
   }
+});
+
+test("journey follows a bounce to the retry, as elevsim explain does", () => {
+  const dir = path.join(__dirname, "..", "runs", "outage");
+  const rows = L.parseCsv(fs.readFileSync(path.join(dir, "output.csv"), "utf8"));
+  const { records } = L.parseTrace(fs.readFileSync(path.join(dir, "trace.jsonl"), "utf8"));
+  const steps = L.journey(rows, records, "R17");
+  assert.deepEqual(steps.map((s) => [s.kind, s.t, s.car, s.floor]), [
+    ["call", 114737, "E2", 0],
+    ["pickup", 132721, "E2", 0],
+    ["bounce", 154367, "E2", 3],
+    ["retry", 154367, "E1", 3],
+    ["pickup", 170004, "E1", 3],
+    ["dropoff", 182747, "E1", 6],
+  ]);
+  assert.equal(steps[2].reason, "outage_evacuated");
+  assert.deepEqual(L.journey(rows, records, "R17-retry1"), steps);
+  assert.deepEqual(L.journey(rows, records, "nope"), []);
+});
+
+test("explainDecision gives the table elevsim explain prints (R41, office at lunch)", () => {
+  const dir = path.join(__dirname, "..", "runs", "office-lunch");
+  const { records } = L.parseTrace(fs.readFileSync(path.join(dir, "trace.jsonl"), "utf8"));
+  const x = L.explainDecision(L.decisionIndex(records).get("R41"));
+  assert.deepEqual(x.rows.map((r) => [r.id, r.chosen, r.pickup_ms - x.t_ms, r.cost_ms]), [
+    ["E1", true, 744, 22834],
+    ["E2", false, 17293, 38183],
+    ["E3", false, 23809, 45899],
+  ]);
+  assert.equal(x.saved_ms, 38183 - 22834);
+});
+
+test("carTrack samples the car's floor and lists its door-open stops", () => {
+  const car = L.buildCars(HEADER, [
+    ev(0, "depart", { from_floor: 0, to_floor: 2, depart_ms: 0 }),
+    ev(3000, "arrive", { floor: 2 }),
+    { ...ev(4000, "doors_opened"), state: { persons: 0, floor: 2 } },
+    ev(6000, "dwell_done"),
+    ev(7000, "doors_closed"),
+  ])[0];
+  const tr = L.carTrack(car, 8000, 1000);
+  assert.equal(tr.floors.length, 9);
+  assert.equal(tr.floors[0], 0);
+  assert.equal(tr.floors[8], 2);
+  assert.deepEqual(tr.stops, [{ from: 3000, to: 7000, floor: 2 }]);
+  assert.equal(L.trackFloorAt(tr, 8000), 2);
+  assert.ok(L.trackFloorAt(tr, 1500) > 0 && L.trackFloorAt(tr, 1500) < 2);
 });

@@ -9,6 +9,9 @@
   const ctx = canvas.getContext("2d");
   const chart = $("chart");
   const cctx = chart.getContext("2d");
+  const tl = $("tl");
+  const tctx = tl.getContext("2d");
+  const TABS = ["why", "timeline", "compare", "board"];
   const params = new URLSearchParams(location.search);
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -25,11 +28,12 @@
 
   const run = {
     rows: [], times: [], intervals: [], drops: [], decisions: new Map(), header: null, cars: [], floors: [],
+    records: [], tracks: [],
     endMs: 0, strategy: "", bins: [], series: [], outages: [], callsByFloor: {}, example: null,
   };
   const data = { base: null, compare: null, evidence: null, scenarios: null, scenario: null, twin: null, csvUrl: null };
   const play = { t: 0, playing: false, speed: 5, last: 0 };
-  const ui = { sel: null, tab: "why", layers: false, hits: [], dirty: true, whyKey: "", logKey: "", hover: null };
+  const ui = { sel: null, tab: "why", layers: false, hits: [], dirty: true, whyKey: "", logKey: "", hover: null, tlHover: null };
 
   // ---------- text ----------
   function lookup(key) {
@@ -107,6 +111,7 @@
     run.intervals = L.passengerIntervals(run.rows);
     run.drops = L.dropoffs(run.rows);
     run.decisions = L.decisionIndex(trace.records);
+    run.records = trace.records;
     run.endMs = L.runEndMs(run.rows, trace.records);
     const all = run.cars.flatMap((c) => c.floors);
     const lo = Math.min(...all);
@@ -115,6 +120,7 @@
     run.bins = L.callsPerBin(run.times, run.endMs, 60000);
     run.series = L.waitingSeries(run.intervals, run.endMs, 5000);
     run.outages = L.outages(run.cars);
+    run.tracks = run.cars.map((c) => L.carTrack(c, run.endMs, 500));
     run.callsByFloor = {};
     for (const p of run.times) run.callsByFloor[p.src] = (run.callsByFloor[p.src] || 0) + 1;
     run.example = pickExample();
@@ -288,6 +294,7 @@
     if (run.cars.length && (ui.dirty || play.playing || (ui.sel && !reduced))) {
       drawScene(now);
       drawChart();
+      if (ui.tab === "timeline") drawTimeline();
       live();
       ui.dirty = false;
     }
@@ -338,6 +345,18 @@
       if (color) sw.style.background = color;
       li.append(sw, label);
       ul.append(li);
+    }
+    const tlLegend = $("tl-legend");
+    tlLegend.innerHTML = "";
+    for (const [cls, color, label] of [
+      ["pill", "rgba(148,164,174,0.8)", T.tlLegend.car], ["pill", C.good, T.tlLegend.stop],
+      ["pill", C.wait, T.tlLegend.wait], ["pill", C.accent2, T.tlLegend.ride], ["pill", C.bad, T.tlLegend.out],
+    ]) {
+      const li = el("li");
+      const sw = el("i", cls);
+      sw.style.background = color;
+      li.append(sw, label);
+      tlLegend.append(li);
     }
     const cl = $("chart-legend");
     cl.innerHTML = "";
@@ -662,6 +681,7 @@
       bars.append(b);
     }
     pane.append(bars, el("p", "caption", T.barsCaption));
+    pane.append(journeyList(d));
 
     const det = el("details", "tech");
     det.append(el("summary", "", T.tech));
@@ -679,6 +699,28 @@
     }
     det.append(tbl, el("p", "note", T.techNote));
     pane.append(det);
+  }
+
+  function journeyList(d) {
+    const ul = el("ol", "journey");
+    ul.title = T.journeyHint;
+    for (const s of L.journey(run.rows, run.records, d.request_id)) {
+      const label = s.kind === "bounce" ? T.journey.bounce(s.car, T.bounceWhy[s.reason] || s.reason) : T.journey[s.kind](s.car);
+      const b = el("button", s.kind === "bounce" ? "bounce" : "");
+      if ((s.kind === "call" || s.kind === "retry") && s.id === d.request_id) b.classList.add("now");
+      b.type = "button";
+      const time = el("time", "", clock(s.t));
+      time.dir = "ltr";
+      b.append(time, el("span", "", label));
+      b.addEventListener("click", () => {
+        setPlaying(false);
+        seek(s.t + 1);
+      });
+      const li = el("li");
+      li.append(b);
+      ul.append(li);
+    }
+    return ul;
   }
 
   // ---------- comparison ----------
@@ -1619,12 +1661,239 @@
     $("handle-label").textContent = clock(play.t);
   }
 
+  // ---------- per-car timeline (space-time chart) ----------
+  const TL_SPAN = 180000;
+
+  function tlGeometry(W, H) {
+    const rtl = T.dir === "rtl";
+    const span = Math.min(TL_SPAN, Math.max(1, run.endMs));
+    const t0 = Math.max(0, Math.min(play.t - span * 0.65, run.endMs - span));
+    const gutter = 30;
+    const top = 8;
+    const bottom = H - 18;
+    const left = rtl ? 4 : gutter;
+    const right = rtl ? W - gutter : W - 4;
+    const lo = run.floors[0];
+    const hi = run.floors[run.floors.length - 1];
+    const X = (t) => {
+      const k = (t - t0) / span;
+      return rtl ? right - k * (right - left) : left + k * (right - left);
+    };
+    const T_ = (x) => t0 + (rtl ? (right - x) / (right - left) : (x - left) / (right - left)) * span;
+    const Y = (f) => bottom - ((f - lo) / Math.max(1, hi - lo)) * (bottom - top);
+    const F = (y) => lo + ((bottom - y) / (bottom - top)) * Math.max(1, hi - lo);
+    return { rtl, span, t0, t1: t0 + span, left, right, top, bottom, X, T: T_, Y, F, gutter };
+  }
+
+  function tlPath(g, track, from, to) {
+    tctx.beginPath();
+    const a = Math.max(from, g.t0);
+    const b = Math.min(to, g.t1);
+    for (let t = a, first = true; t <= b + 1; t += track.step, first = false) {
+      const tt = Math.min(t, b);
+      const x = g.X(tt);
+      const y = g.Y(L.trackFloorAt(track, tt));
+      if (first) tctx.moveTo(x, y);
+      else tctx.lineTo(x, y);
+    }
+  }
+
+  function tlFocus() {
+    const sel = ui.sel;
+    if (!sel) return { car: null, steps: [] };
+    if (sel.kind === "car") return { car: sel.id, steps: [] };
+    return { car: null, steps: L.journey(run.rows, run.records, sel.id) };
+  }
+
+  function drawTimeline() {
+    if (!run.tracks.length) return;
+    const [W, H] = sizeCanvas(tl, tctx);
+    const g = tlGeometry(W, H);
+    const focus = tlFocus();
+    const now = g.X(play.t);
+
+    // floors and time grid
+    const every = Math.max(1, Math.ceil(13 / ((g.bottom - g.top) / Math.max(1, run.floors.length - 1))));
+    tctx.font = "11px 'JetBrains Mono', ui-monospace, monospace";
+    tctx.direction = "ltr";
+    tctx.textBaseline = "middle";
+    tctx.textAlign = g.rtl ? "left" : "right";
+    for (const f of run.floors) {
+      const y = g.Y(f);
+      tctx.strokeStyle = "rgba(148,197,214,0.07)";
+      tctx.lineWidth = 1;
+      tctx.beginPath();
+      tctx.moveTo(g.left, y);
+      tctx.lineTo(g.right, y);
+      tctx.stroke();
+      if ((f - run.floors[0]) % every === 0) {
+        tctx.fillStyle = C.muted;
+        tctx.fillText(f === run.floors[0] ? T.lobby[0] : String(f), g.rtl ? g.right + 6 : g.left - 6, y);
+      }
+    }
+    tctx.textAlign = "center";
+    tctx.textBaseline = "alphabetic";
+    for (let s = Math.ceil(g.t0 / 30000) * 30000; s <= g.t1; s += 30000) {
+      tctx.fillStyle = C.muted;
+      tctx.fillText(clock(s), g.X(s), H - 4);
+    }
+
+    // still to come: dimmer
+    const drawLayer = (alpha) => {
+      tctx.globalAlpha = alpha;
+      run.cars.forEach((car, i) => {
+        const tr = run.tracks[i];
+        const hot = focus.car === car.id;
+        for (const s of tr.stops) {
+          if (s.to < g.t0 || s.from > g.t1) continue;
+          tctx.strokeStyle = hot ? C.good : "rgba(74,222,128,0.3)";
+          tctx.lineWidth = hot ? 5 : 3;
+          tctx.lineCap = "round";
+          tctx.beginPath();
+          tctx.moveTo(g.X(Math.max(s.from, g.t0)), g.Y(s.floor));
+          tctx.lineTo(g.X(Math.min(s.to, g.t1)), g.Y(s.floor));
+          tctx.stroke();
+        }
+        tlPath(g, tr, g.t0, g.t1);
+        tctx.strokeStyle = hot ? C.accent : "rgba(148,164,174,0.55)";
+        tctx.lineWidth = hot ? 2.5 : 1.5;
+        tctx.lineCap = "round";
+        tctx.lineJoin = "round";
+        tctx.stroke();
+        for (const o of run.outages) {
+          if (o.car !== car.id || o.to < g.t0 || o.from > g.t1) continue;
+          tlPath(g, tr, o.from, Math.min(o.to, run.endMs));
+          tctx.strokeStyle = C.bad;
+          tctx.setLineDash([4, 4]);
+          tctx.lineWidth = 3;
+          tctx.stroke();
+          tctx.setLineDash([]);
+        }
+      });
+      // the selected passenger: waiting (dashed) and riding (bright, on the car's line)
+      const st = focus.steps;
+      for (let k = 0; k < st.length; k++) {
+        const s = st[k];
+        const next = st[k + 1];
+        if ((s.kind === "call" || s.kind === "retry") && next) {
+          tctx.strokeStyle = C.wait;
+          tctx.lineWidth = 2;
+          tctx.setLineDash([5, 4]);
+          tctx.beginPath();
+          tctx.moveTo(g.X(Math.max(s.t, g.t0)), g.Y(s.floor));
+          tctx.lineTo(g.X(Math.min(next.t, g.t1)), g.Y(s.floor));
+          tctx.stroke();
+          tctx.setLineDash([]);
+        }
+        if (s.kind === "pickup" && next) {
+          tlPath(g, run.tracks[run.cars.findIndex((c) => c.id === s.car)], s.t, next.t);
+          tctx.strokeStyle = C.accent2;
+          tctx.lineWidth = 4;
+          tctx.stroke();
+        }
+      }
+      for (const s of st) {
+        if (s.t < g.t0 || s.t > g.t1) continue;
+        const color = { call: C.wait, retry: C.wait, pickup: C.accent2, bounce: C.bad, dropoff: C.good }[s.kind];
+        tctx.fillStyle = color;
+        tctx.beginPath();
+        tctx.arc(g.X(s.t), g.Y(s.floor), 4, 0, Math.PI * 2);
+        tctx.fill();
+      }
+      tctx.globalAlpha = 1;
+    };
+    tctx.save();
+    tctx.beginPath();
+    if (g.rtl) tctx.rect(now, 0, W - now, H);
+    else tctx.rect(0, 0, now, H);
+    tctx.clip();
+    drawLayer(1);
+    tctx.restore();
+    tctx.save();
+    tctx.beginPath();
+    if (g.rtl) tctx.rect(0, 0, now, H);
+    else tctx.rect(now, 0, W - now, H);
+    tctx.clip();
+    drawLayer(0.35);
+    tctx.restore();
+
+    // playhead and direct car labels
+    tctx.strokeStyle = "rgba(232,241,242,0.5)";
+    tctx.lineWidth = 1;
+    tctx.beginPath();
+    tctx.moveTo(now, g.top);
+    tctx.lineTo(now, g.bottom);
+    tctx.stroke();
+    const labels = run.cars
+      .map((car, i) => ({ id: car.id, y: g.Y(L.trackFloorAt(run.tracks[i], play.t)), hot: focus.car === car.id }))
+      .sort((a, b) => a.y - b.y);
+    for (let i = 1; i < labels.length; i++) labels[i].y = Math.max(labels[i].y, labels[i - 1].y + 12);
+    tctx.font = "600 11px 'JetBrains Mono', ui-monospace, monospace";
+    tctx.textBaseline = "middle";
+    tctx.textAlign = g.rtl ? "right" : "left";
+    for (const l of labels) {
+      tctx.fillStyle = l.hot ? C.accent : C.ink2;
+      tctx.fillText(l.id, now + (g.rtl ? -6 : 6), Math.min(g.bottom, Math.max(g.top + 4, l.y)));
+    }
+
+    // hover read-out
+    const h = ui.tlHover;
+    if (h) {
+      const text = T.tlTip(h.car, floorName(h.floor), clock(h.t));
+      tctx.font = "12px Heebo, Inter, system-ui, sans-serif";
+      tctx.direction = T.dir;
+      const w = tctx.measureText(text).width + 12;
+      const x = Math.max(2, Math.min(W - w - 2, h.x + 10));
+      const y = Math.max(2, h.y - 26);
+      tctx.fillStyle = "rgba(8,17,23,0.92)";
+      rr(tctx, x, y, w, 20, 6);
+      tctx.fill();
+      tctx.fillStyle = C.ink;
+      tctx.textAlign = T.dir === "rtl" ? "right" : "left";
+      tctx.fillText(text, T.dir === "rtl" ? x + w - 6 : x + 6, y + 10);
+      tctx.direction = "ltr";
+    }
+  }
+
+  function tlHit(ev) {
+    const r = tl.getBoundingClientRect();
+    const g = tlGeometry(r.width, r.height);
+    const x = ev.clientX - r.left;
+    const y = ev.clientY - r.top;
+    const t = Math.max(0, Math.min(run.endMs, g.T(x)));
+    const f = g.F(y);
+    let best = null;
+    run.cars.forEach((car, i) => {
+      const d = Math.abs(L.trackFloorAt(run.tracks[i], t) - f);
+      if (d <= 0.7 && (!best || d < best.d)) best = { car: car.id, d, floor: Math.round(L.trackFloorAt(run.tracks[i], t)) };
+    });
+    return { t, x, y, best };
+  }
+
+  tl.addEventListener("mousemove", (ev) => {
+    if (!run.tracks.length) return;
+    const h = tlHit(ev);
+    ui.tlHover = h.best ? { car: h.best.car, floor: h.best.floor, t: h.t, x: h.x, y: h.y } : null;
+    ui.dirty = true;
+  });
+  tl.addEventListener("mouseleave", () => {
+    ui.tlHover = null;
+    ui.dirty = true;
+  });
+  tl.addEventListener("click", (ev) => {
+    if (!run.tracks.length) return;
+    const h = tlHit(ev);
+    setPlaying(false);
+    seek(h.t);
+    if (h.best) select({ kind: "car", id: h.best.car });
+  });
+
   // ---------- selection, hit testing ----------
   function select(sel) {
     ui.sel = sel;
     ui.whyKey = "";
     ui.dirty = true;
-    if (sel) showTab("why");
+    if (sel && ui.tab !== "timeline") showTab("why");
   }
 
   function hitAt(ev) {
@@ -1638,7 +1907,8 @@
   function showTab(name) {
     ui.tab = name;
     for (const b of document.querySelectorAll("[data-tab]")) b.setAttribute("aria-selected", String(b.dataset.tab === name));
-    for (const p of ["why", "compare", "board"]) $(`pane-${p}`).hidden = p !== name;
+    for (const p of TABS) $(`pane-${p}`).hidden = p !== name;
+    ui.dirty = true;
   }
 
   // ---------- tour and tips ----------
@@ -1804,7 +2074,7 @@
     renderSpeed();
   }
   if (window.innerHeight < 800) document.querySelector(".log").open = false;
-  if (["why", "compare", "board"].includes(params.get("tab"))) showTab(params.get("tab"));
+  if (TABS.includes(params.get("tab"))) showTab(params.get("tab"));
   const req = params.get("req");
   if (req) ui.sel = { kind: "p", id: req };
   else if (params.get("car")) ui.sel = { kind: "car", id: params.get("car") };

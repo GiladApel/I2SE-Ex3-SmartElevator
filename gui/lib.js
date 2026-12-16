@@ -308,6 +308,58 @@
     };
   }
 
+  // One passenger across the retry chain, in time order (elevsim.explain.journey):
+  // call, pickup, bounce, retry, ..., dropoff.
+  function journey(rows, records, id) {
+    const base = baseId(id);
+    const byId = new Map();
+    for (const r of rows) {
+      if (!byId.has(r.request_id)) byId.set(r.request_id, {});
+      byId.get(r.request_id)[r.event] = r;
+    }
+    if (!byId.has(base)) return [];
+    const bounces = new Map();
+    for (const r of records) if (r.type === "bounce") bounces.set(r.request_id, r);
+    const steps = [];
+    let rid = base;
+    while (rid) {
+      const ev = byId.get(rid) || {};
+      const step = (kind, r) => steps.push({ kind, t: r.time_ms, id: rid, car: r.elevator_id, floor: r.floor });
+      if (ev.ASSIGN) step(rid === base ? "call" : "retry", ev.ASSIGN);
+      if (ev.PICKUP) step("pickup", ev.PICKUP);
+      const b = bounces.get(rid);
+      if (b) steps.push({ kind: "bounce", t: b.t_ms, id: rid, car: b.elevator_id, floor: b.floor, reason: b.reason });
+      if (ev.DROPOFF) step("dropoff", ev.DROPOFF);
+      rid = b ? b.retry_request_id : null;
+    }
+    return steps;
+  }
+
+  // A car's path for the space-time chart: its floor every stepMs, the door-open stops and the
+  // out-of-service spans.
+  function carTrack(car, endMs, stepMs) {
+    const floors = [];
+    for (let t = 0; t <= endMs; t += stepMs) floors.push(carStateAt(car, t).floor);
+    const stops = [];
+    let open = null;
+    for (const e of car.events) {
+      if (e.event === "doors_opened" && open === null) open = { from: e.t_ms - car.door_open_ms, floor: e.state.floor };
+      if (e.event === "doors_closed" && open !== null) {
+        stops.push({ ...open, to: e.t_ms });
+        open = null;
+      }
+    }
+    if (open !== null) stops.push({ ...open, to: endMs });
+    return { step: stepMs, floors, stops };
+  }
+
+  function trackFloorAt(track, t) {
+    const x = Math.max(0, t / track.step);
+    const i = Math.min(track.floors.length - 1, Math.floor(x));
+    const j = Math.min(track.floors.length - 1, i + 1);
+    return track.floors[i] + (track.floors[j] - track.floors[i]) * (x - i);
+  }
+
   function callsPerBin(times, endMs, binMs) {
     const bins = new Array(Math.max(1, Math.ceil(endMs / binMs))).fill(0);
     for (const p of times) bins[Math.min(bins.length - 1, Math.floor(p.call_ms / binMs))] += 1;
@@ -364,6 +416,6 @@
     parseCsv, parseTrace, travelS, travelMs, positionAt, buildCars, carStateAt,
     passengerIntervals, waitingAt, runEndMs, passengerTimes, mean, nonStopMs, decisionIndex,
     explainDecision, callsPerBin, waitingSeries, outages, waitTone, dropoffs, queueOrder, p95,
-    carStatusAt, nextEventMs,
+    carStatusAt, nextEventMs, journey, carTrack, trackFloorAt,
   };
 });

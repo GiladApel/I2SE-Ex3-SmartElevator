@@ -372,7 +372,7 @@ sequenceDiagram
 | `elevsim simulate --run RUNCFG` or `--config C --requests F --strategy S [--remote URI] --out DIR` | Run; writes `output.csv`, `trace.jsonl`, `summary.json`; **runs the checker** |
 | `elevsim check --config C --requests F --output F` | Invariant checker alone |
 | `elevsim metrics DIR` | Metrics from a run directory |
-| `elevsim explain DIR REQUEST_ID` | Decision trace for one passenger |
+| `elevsim explain DIR REQUEST_ID` | One passenger's journey (call, pickup, bounce, retry, dropoff) and the cost table of each decision, as the viewer shows it |
 | `elevsim compare --experiment E [--jobs J] [--out DIR]` | Paired runs, win counts, sign test, ablation; exits 1 on a checker violation |
 | `elevsim parity --config C --requests F [--strategy S] --targets local,loopback,host,mock[,serial:COM5][,tcp:HOST]` | Equivalence report → `results/parity/` (Markdown + JSON, `summary.schema.json#/$defs/Parity`); exits 1 unless every target answers every call identically |
 | `elevsim board serve-mock [--port 4242]` / `elevsim board ping URI` | Mock board / link check (protocol version, core hash match, round trip) |

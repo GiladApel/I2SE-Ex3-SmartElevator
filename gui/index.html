@@ -75,11 +75,17 @@
     <aside class="card side" style="--i:5">
       <div class="tabs" role="tablist">
         <button role="tab" data-tab="why" aria-selected="true" data-t="tabs.why"></button>
+        <button role="tab" data-tab="timeline" aria-selected="false" data-t="tabs.timeline"></button>
         <button role="tab" data-tab="compare" aria-selected="false" data-t="tabs.compare"></button>
         <button role="tab" data-tab="board" aria-selected="false" data-t="tabs.board"></button>
       </div>
       <div class="panes">
         <div class="pane" id="pane-why" role="tabpanel"></div>
+        <div class="pane" id="pane-timeline" role="tabpanel" hidden>
+          <p class="kicker" data-t="tlHead"></p>
+          <canvas id="tl" aria-hidden="true"></canvas>
+          <ul class="legend" id="tl-legend"></ul>
+        </div>
         <div class="pane" id="pane-compare" role="tabpanel" hidden></div>
         <div class="pane" id="pane-board" role="tabpanel" hidden></div>
       </div>
