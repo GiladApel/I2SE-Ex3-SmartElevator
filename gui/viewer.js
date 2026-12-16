@@ -24,7 +24,7 @@
   let T = TEXT[lang];
 
   const run = {
-    rows: [], times: [], intervals: [], decisions: new Map(), header: null, cars: [], floors: [],
+    rows: [], times: [], intervals: [], drops: [], decisions: new Map(), header: null, cars: [], floors: [],
     endMs: 0, strategy: "", bins: [], series: [], outages: [], callsByFloor: {}, example: null,
   };
   const data = { base: null, compare: null, evidence: null };
@@ -96,6 +96,7 @@
     run.rows = csv || [];
     run.times = L.passengerTimes(run.rows);
     run.intervals = L.passengerIntervals(run.rows);
+    run.drops = L.dropoffs(run.rows);
     run.decisions = L.decisionIndex(trace.records);
     run.endMs = L.runEndMs(run.rows, trace.records);
     const all = run.cars.flatMap((c) => c.floors);
@@ -115,6 +116,10 @@
     renderMethods();
     renderStatic();
     seek(Math.min(play.t, run.endMs));
+    if (ui.autoplay) {
+      ui.autoplay = false;
+      setPlaying(true);
+    }
     maybeTour();
   }
 
@@ -205,7 +210,7 @@
 
   function frame(now) {
     if (play.playing) {
-      seek(play.t + (now - play.last) * play.speed);
+      seek(play.t + Math.max(0, now - play.last) * play.speed);
       if (play.t >= run.endMs) setPlaying(false);
     }
     play.last = now;
@@ -286,7 +291,7 @@
     const start = performance.now();
     const step = (now) => {
       if (node._v !== value) return;
-      const k = Math.min(1, (now - start) / 400);
+      const k = Math.max(0, Math.min(1, (now - start) / 400));
       const e = 1 - Math.pow(1 - k, 3);
       node.textContent = (from + (value - from) * e).toFixed(digits);
       if (k < 1) requestAnimationFrame(step);
@@ -575,13 +580,14 @@
 
     const ev = data.evidence && data.evidence.experiment;
     if (ev) {
-      const wins = el("div", "wins");
+      const line = el("div", "winline");
+      line.append(el("span", "", T.cmpWinsShort(ev.cells)));
       for (const v of ev.versus) {
-        const w = el("div", "win");
-        w.append(el("b", "", `${v.won}/${ev.cells}`), el("span", "", T.cmpWins(v.won, ev.cells, methodName(v.strategy))));
-        wins.append(w);
+        const chip = el("span", "chip");
+        chip.append(el("b", "", `${v.won}/${ev.cells}`), ` ${methodName(v.strategy)}`);
+        line.append(chip);
       }
-      pane.append(wins);
+      pane.append(line);
     }
   }
 
@@ -598,7 +604,7 @@
     const cmp = data.compare;
     const tbl = el("table", "tbl");
     const head = el("tr");
-    for (const c of T.cmpFullCols) head.append(el("th", "", c));
+    T.cmpFullCols.forEach((c, k) => head.append(el("th", k ? "n" : "", c)));
     tbl.append(head);
     for (const r of [...cmp.runs].sort((a, b) => a.total_s.mean - b.total_s.mean)) {
       const tr = el("tr", r.strategy === cmp.proposed ? "ours" : "");
@@ -618,16 +624,19 @@
       const wins = el("div", "wins");
       for (const v of ev.versus) {
         const w = el("div", "win");
-        const txt = el("span", "", T.cmpWins(v.won, ev.cells, methodName(v.strategy)));
-        const pv = el("small", "note", ` · ${T.cmpP} `);
-        const num = el("bdi", "", `p = ${sci(v.p_value)}`);
-        num.dir = "ltr";
-        pv.append(num);
-        txt.append(pv);
-        w.append(el("b", "", `${v.won}/${ev.cells}`), txt);
+        w.append(el("b", "", `${v.won}/${ev.cells}`), el("span", "", T.cmpWins(v.won, ev.cells, methodName(v.strategy))));
         wins.append(w);
       }
-      body.append(wins, el("p", "note", T.cmpWinsNote));
+      const det = el("details", "tech");
+      det.append(el("summary", "", T.tech));
+      for (const v of ev.versus) {
+        const line = el("p", "note", `${methodName(v.strategy)} · ${T.cmpP} `);
+        const num = el("bdi", "", `p = ${sci(v.p_value)}`);
+        num.dir = "ltr";
+        line.append(num);
+        det.append(line);
+      }
+      body.append(wins, el("p", "note", T.cmpWinsNote), det);
     }
     $("modal").hidden = false;
     $("modal-close").focus();
@@ -654,21 +663,25 @@
     const tiles = el("div", "tiles");
     const tile = (cls, v, label) => {
       const t = el("div", `tile ${cls}`);
-      t.append(el("b", "", v), el("span", "", label));
+      const b = el("b");
+      const iso = el("bdi", "", v);
+      iso.dir = "ltr";
+      b.append(iso);
+      t.append(b, el("span", "", label));
       tiles.append(t);
     };
     tile("", answered.toLocaleString(lang === "he" ? "he-IL" : "en-US"), T.boardSame);
     tile("good", String(diff), T.boardDiff);
     if (kinds.tcp && kinds.tcp.compute) tile("", T.boardMs((kinds.tcp.compute / 1000).toFixed(1)), T.boardCompute);
     pane.append(tiles);
-    const rows = el("div", "rows");
+    const rows = el("table", "tbl targets");
     for (const k of ["loopback", "host", "mock", "tcp"]) {
       const g = kinds[k];
       if (!g) continue;
-      const r = el("div", "row");
-      const name = el("span", "", T.boardRows[k]);
-      if (g.answered < g.compared) name.append(el("small", "", T.boardTimeouts(g.compared - g.answered)));
-      r.append(name, el("span", "ok", `✓ ${T.boardAnswered(g.answered.toLocaleString(), g.compared.toLocaleString())}`));
+      const r = el("tr");
+      const name = el("td", "", T.boardRows[k]);
+      if (g.answered < g.compared) name.append(el("small", "", ` · ${T.boardTimeouts(g.compared - g.answered)}`));
+      r.append(name, el("td", "n ok", `✓ ${T.boardAnswered(g.answered.toLocaleString(), g.compared.toLocaleString())}`));
       rows.append(r);
     }
     pane.append(rows);
@@ -691,7 +704,7 @@
 
   function rr(c, x, y, w, h, r) {
     c.beginPath();
-    c.roundRect(x, y, w, h, Math.min(r, h / 2, w / 2));
+    c.roundRect(x, y, w, h, Math.max(0, Math.min(r, h / 2, w / 2)));
   }
 
   function hash(a, b) {
@@ -700,247 +713,557 @@
     return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
   }
 
-  function drawScene(now) {
-    const [W, H] = sizeCanvas(canvas, ctx);
-    ui.hits = [];
+  function idNum(id) {
+    const m = /(\d+)/.exec(id);
+    return m ? Number(m[1]) : 0;
+  }
+
+  const SKIN = {
+    fresh: ["#2DD4BF", "#7DEBDD"],
+    long: ["#F5B544", "#F9D38C"],
+    late: ["#F2626B", "#F7A0A5"],
+    out: ["#4ADE80", "#9AF0B8"],
+  };
+  const METAL = "#9FB3BF";
+
+  // Sim-time length of a display animation: a fixed wall-clock length at the current speed.
+  function animMs(wallMs) {
+    return reduced ? 0 : wallMs * Math.max(1, play.speed);
+  }
+
+  function layout(W, H) {
     const rtl = T.dir === "rtl";
     const n = run.floors.length;
-    const top = 30;
-    const bottom = 14;
+    const top = H < 360 ? 48 : 54;
+    const bottom = H < 360 ? 18 : 22;
     const rowH = (H - top - bottom) / n;
-    const lo = run.floors[0];
     const hi = run.floors[n - 1];
-    const yOf = (f) => top + (hi - f) * rowH; // top edge of a floor row
-    // Logical layout from the reading side: numbers, waiting zone, call lamps, shafts, offices.
-    const numW = 34;
-    const waitW = Math.max(70, Math.min(124, W * 0.13));
-    const lampW = 16;
-    const facadeMin = 90;
-    const sw = Math.max(30, Math.min(70, (W - 16 - numW - waitW - lampW - facadeMin - 26) / run.cars.length));
-    const u0 = 10;
-    const uWait = u0 + numW + 6;
-    const uLamp = uWait + waitW;
-    const uShaft = uLamp + lampW;
-    const uFacade = uShaft + sw * run.cars.length + 6;
-    const uEnd = W - 30;
-    const X = (u, w = 0) => (rtl ? W - u - w : u);
+    const numW = 26;
+    const uB = 8 + numW + 6;
+    const roomsW = Math.max(54, Math.min(118, W * 0.14));
+    const uEnd = W - 10;
+    const uRooms = uEnd - roomsW;
+    const cw = (uRooms - uB - 4) / run.cars.length;
+    const sw = Math.max(18, Math.min(54, cw * 0.48));
+    return {
+      W, H, rtl, n, top, bottom, rowH, hi, numW, uB, uEnd, uRooms, roomsW, cw, sw,
+      s: Math.max(0.55, Math.min(1.15, rowH / 22)),
+      X: (u, w = 0) => (rtl ? W - u - w : u),
+      dir: rtl ? 1 : -1, // real-x direction from the landing toward the shaft door
+      yTop: (f) => top + (hi - f) * rowH,
+      shaftU: (i) => uB + i * cw,
+      landU: (i) => uB + i * cw + sw + 2,
+    };
+  }
+
+  function drawScene(now) {
+    const [W, H] = sizeCanvas(canvas, ctx);
+    const g = layout(W, H);
+    const { X, rowH, top, yTop, sw, s } = g;
+    ui.hits = [];
+    ui.pos = new Map();
     const sel = ui.sel;
     const focusCar = sel && sel.kind === "car" ? sel.id : sel && sel.kind === "p" ? selectedCar() : null;
     const pulse = reduced ? 0.5 : (Math.sin(now / 318) + 1) / 2;
+    const lowest = run.floors[0];
+    const ground = top + g.n * rowH;
+    const states = run.cars.map((c) => L.carStateAt(c, play.t));
+    const prevs = run.cars.map((c) => L.carStateAt(c, Math.max(0, play.t - 250)));
 
-    // tower body with a side face for depth
-    const towerX = X(uWait - 4, uEnd - uWait + 4);
-    const towerW = uEnd - uWait + 4;
-    const depth = 18;
-    ctx.fillStyle = "rgba(148,197,214,0.035)";
-    ctx.beginPath();
-    const farX = rtl ? towerX : towerX + towerW;
-    const dx = rtl ? -depth : depth;
-    ctx.moveTo(farX, top - 6);
-    ctx.lineTo(farX + dx, top - 6 - depth * 0.6);
-    ctx.lineTo(farX + dx, H - bottom - depth * 0.6);
-    ctx.lineTo(farX, H - bottom);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = "rgba(148,197,214,0.06)";
-    ctx.beginPath();
-    ctx.moveTo(towerX, top - 6);
-    ctx.lineTo(towerX + towerW, top - 6);
-    ctx.lineTo(towerX + towerW + (rtl ? 0 : dx), top - 6 - depth * 0.6);
-    ctx.lineTo(towerX + (rtl ? dx : 0), top - 6 - depth * 0.6);
-    ctx.closePath();
-    ctx.fill();
-    const body = ctx.createLinearGradient(0, top, 0, H);
-    body.addColorStop(0, "rgba(45,212,191,0.06)");
-    body.addColorStop(1, "rgba(148,197,214,0.025)");
-    ctx.fillStyle = body;
-    rr(ctx, towerX, top - 6, towerW, H - bottom - top + 6, 6);
-    ctx.fill();
-    ctx.strokeStyle = C.glassLine;
-    ctx.lineWidth = 1;
-    ctx.stroke();
+    drawEnvelope(g, ground, now);
 
-    // floor slabs, numbers, lit offices, load layer
-    const fW = uEnd - uFacade - 8;
-    const cols = Math.max(1, Math.floor(fW / 22));
-    const winW = fW / cols - 6;
-    const maxCalls = Math.max(1, ...Object.values(run.callsByFloor));
-    const epoch = Math.floor(play.t / 45000);
-    ctx.textBaseline = "middle";
-    ctx.textAlign = "center";
-    for (const f of run.floors) {
-      const y = yOf(f);
-      ctx.fillStyle = "rgba(148,197,214,0.12)";
-      ctx.fillRect(towerX, y + rowH - 1, towerW, 1);
-      const cx = X(u0 + numW / 2);
-      ctx.strokeStyle = "rgba(148,197,214,0.22)";
+    // shafts: glass tube, rails, a landing door frame per floor, cable
+    run.cars.forEach((car, i) => {
+      const st = states[i];
+      const x = X(g.shaftU(i), sw);
+      ctx.globalAlpha = focusCar && focusCar !== car.id ? 0.35 : 1;
+      ctx.fillStyle = C.glass;
+      rr(ctx, x, top - 2, sw, g.n * rowH + 2, 5);
+      ctx.fill();
+      ctx.strokeStyle = C.glassLine;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = "rgba(148,197,214,0.15)";
+      ctx.fillRect(x + 2.5, top, 1, g.n * rowH);
+      ctx.fillRect(x + sw - 3.5, top, 1, g.n * rowH);
+      const standing = st.mode !== "moving" ? Math.round(st.floor) : null;
+      const edge = g.rtl ? x : x + sw; // the landing side of the shaft
+      for (const f of run.floors) {
+        if (!car.floors.includes(f)) {
+          ctx.fillStyle = "rgba(0,0,0,0.3)";
+          ctx.fillRect(x, yTop(f), sw, rowH);
+          continue;
+        }
+        const lit = f === standing && st.mode !== "out";
+        ctx.fillStyle = lit ? `rgba(45,212,191,${0.5 + 0.5 * st.door})` : "rgba(148,197,214,0.16)";
+        ctx.fillRect(edge - 1, yTop(f) + rowH * 0.2, 2, rowH * 0.74);
+      }
+      const cabTop = yTop(st.floor) + rowH - 2 - rowH * 0.85;
+      ctx.strokeStyle = "rgba(159,179,191,0.6)";
       ctx.beginPath();
-      ctx.arc(cx, y + rowH / 2, Math.min(10, rowH / 2 - 1), 0, Math.PI * 2);
+      ctx.moveTo(x + sw / 2, top - 4);
+      ctx.lineTo(x + sw / 2, cabTop);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    });
+
+    drawMachineRoom(g, states);
+    drawPeople(g, now, focusCar, pulse);
+    if (sel && sel.kind === "p") drawPath(g, states);
+
+    run.cars.forEach((car, i) => drawCar(g, car, i, states[i], prevs[i], focusCar, pulse));
+
+    // floor numbers and car names
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    for (const f of run.floors) {
+      const cy = yTop(f) + rowH / 2;
+      const cx = X(8 + g.numW / 2);
+      const r = Math.min(10, rowH / 2 - 1);
+      ctx.strokeStyle = "rgba(148,197,214,0.25)";
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
       ctx.stroke();
       ctx.fillStyle = C.ink2;
-      ctx.font = `500 ${rowH < 20 ? 10 : 12}px Rubik, system-ui, sans-serif`;
-      ctx.fillText(f === 0 ? T.lobby[0] : String(f), cx, y + rowH / 2 + 0.5);
-      for (let c = 0; c < cols; c++) {
-        const lit = hash(f * 31 + c, epoch + (c % 3)) < 0.3;
-        const warm = hash(c, f) < 0.6;
-        ctx.fillStyle = lit ? (warm ? "rgba(245,181,68,0.16)" : "rgba(45,212,191,0.12)") : "rgba(255,255,255,0.018)";
-        rr(ctx, X(uFacade + 4 + c * (winW + 6), winW), y + rowH * 0.22, winW, rowH * 0.56, 2);
-        ctx.fill();
+      ctx.font = `500 ${rowH < 17 ? 9 : 11}px Rubik, system-ui, sans-serif`;
+      ctx.fillText(f === lowest ? T.lobby[0] : String(f), cx, cy + 0.5);
+    }
+    ctx.font = "500 10px 'JetBrains Mono', monospace";
+    run.cars.forEach((car, i) => {
+      ctx.fillStyle = focusCar === car.id ? C.accent : C.muted;
+      ctx.fillText(car.id, X(g.shaftU(i) + sw / 2), ground + 12);
+    });
+  }
+
+  function drawEnvelope(g, ground, now) {
+    const { X, rowH, top, yTop, W } = g;
+    const bx = X(g.uB - 4, g.uEnd - g.uB + 4);
+    const bw = g.uEnd - g.uB + 4;
+    // ground and horizon glow
+    const glow = ctx.createLinearGradient(0, ground, 0, g.H);
+    glow.addColorStop(0, "rgba(45,212,191,0.10)");
+    glow.addColorStop(1, "rgba(45,212,191,0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, ground, W, g.H - ground);
+    ctx.fillStyle = "rgba(148,197,214,0.35)";
+    ctx.fillRect(0, ground, W, 1.5);
+    // body
+    const body = ctx.createLinearGradient(0, top, 0, ground);
+    body.addColorStop(0, "rgba(45,212,191,0.07)");
+    body.addColorStop(1, "rgba(148,197,214,0.035)");
+    ctx.fillStyle = body;
+    ctx.fillRect(bx, top - 4, bw, ground - top + 4);
+    ctx.strokeStyle = "rgba(148,197,214,0.3)";
+    ctx.strokeRect(bx + 0.5, top - 4 + 0.5, bw - 1, ground - top + 3);
+    // roof slab and railing over the rooms
+    ctx.fillStyle = "rgba(148,197,214,0.35)";
+    ctx.fillRect(bx, top - 6, bw, 2.5);
+    const rx = X(g.uRooms, g.roomsW);
+    ctx.fillStyle = "rgba(148,197,214,0.28)";
+    ctx.fillRect(rx, top - 13, g.roomsW, 1);
+    for (let px = 0; px <= g.roomsW; px += 7) ctx.fillRect(rx + px, top - 13, 1, 7);
+    // slabs
+    for (const f of run.floors) {
+      ctx.fillStyle = "rgba(148,197,214,0.22)";
+      ctx.fillRect(bx, yTop(f) + rowH - 2, bw, 2);
+    }
+    // rooms: lit windows, lobby with glass doors
+    const lowest = run.floors[0];
+    const cols = Math.max(2, Math.floor((g.roomsW - 8) / 14));
+    const ww = (g.roomsW - 8) / cols - 4;
+    const epoch = Math.floor(play.t / 45000);
+    const maxCalls = Math.max(1, ...Object.values(run.callsByFloor));
+    for (const f of run.floors) {
+      const y = yTop(f);
+      if (f === lowest) {
+        drawLobby(g, y);
+      } else {
+        for (let c = 0; c < cols; c++) {
+          const r = hash(f * 31 + c, epoch + (c % 3));
+          const lit = r < 0.52;
+          const warm = hash(c + 7, f) < 0.6;
+          ctx.fillStyle = lit ? (warm ? "rgba(255,214,140,0.42)" : "rgba(45,212,191,0.32)") : "rgba(255,255,255,0.05)";
+          rr(ctx, X(g.uRooms + 6 + c * (ww + 4), ww), y + rowH * 0.18, ww, rowH * 0.58, 1.5);
+          ctx.fill();
+        }
       }
       if (ui.layers) {
         const k = run.callsByFloor[f] || 0;
         if (k) {
-          const w = (fW * k) / maxCalls;
-          const g = ctx.createLinearGradient(X(uFacade, 0), 0, X(uFacade + w, 0), 0);
-          g.addColorStop(0, "rgba(245,181,68,0.45)");
-          g.addColorStop(1, "rgba(245,181,68,0.08)");
-          ctx.fillStyle = g;
-          rr(ctx, X(uFacade + 2, w), y + rowH * 0.18, w, rowH * 0.64, 3);
+          const w = ((g.roomsW - 8) * k) / maxCalls;
+          ctx.fillStyle = "rgba(245,181,68,0.55)";
+          rr(ctx, X(g.uRooms + 4, w), y + rowH * 0.3, w, rowH * 0.4, 2);
           ctx.fill();
           ctx.fillStyle = C.ink;
-          ctx.font = "500 11px 'JetBrains Mono', monospace";
-          ctx.textAlign = rtl ? "right" : "left";
-          ctx.fillText(String(k), X(uFacade + 8), y + rowH / 2);
+          ctx.font = "500 10px 'JetBrains Mono', monospace";
           ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(String(k), X(g.uRooms + 4 + w + 10), y + rowH / 2);
         }
       }
     }
+  }
 
-    // shafts
+  function drawLobby(g, y) {
+    const { X, rowH } = g;
+    const x = X(g.uRooms + 2, g.roomsW - 2);
+    ctx.fillStyle = "rgba(45,212,191,0.12)";
+    ctx.fillRect(x, y + 2, g.roomsW - 2, rowH - 4);
+    ctx.fillStyle = "rgba(148,197,214,0.5)";
+    ctx.fillRect(x, y + 1, g.roomsW - 2, 1.5);
+    const dw = Math.max(6, Math.min(12, rowH * 0.45));
+    for (let k = 0; k < 2; k++) {
+      const dx = X(g.uEnd - 4 - (k + 1) * (dw + 1), dw);
+      ctx.fillStyle = "rgba(125,235,221,0.22)";
+      ctx.fillRect(dx, y + rowH * 0.18, dw, rowH * 0.78);
+      ctx.strokeStyle = "rgba(125,235,221,0.75)";
+      ctx.strokeRect(dx + 0.5, y + rowH * 0.18 + 0.5, dw - 1, rowH * 0.78 - 2);
+    }
+  }
+
+  function drawMachineRoom(g, states) {
+    const { X, top, sw, cw } = g;
+    const mx = X(g.uB, g.uRooms - g.uB - 4);
+    const mw = g.uRooms - g.uB - 4;
+    ctx.fillStyle = "#0D1920";
+    rr(ctx, mx, top - 26, mw, 20, 4);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(148,197,214,0.3)";
+    ctx.stroke();
     run.cars.forEach((car, i) => {
-      const x = X(uShaft + i * sw + 3, sw - 6);
-      ctx.globalAlpha = focusCar && focusCar !== car.id ? 0.35 : 1;
-      ctx.fillStyle = C.glass;
-      rr(ctx, x, top - 2, sw - 6, n * rowH + 2, 8);
-      ctx.fill();
-      ctx.strokeStyle = C.glassLine;
+      const st = states[i];
+      const cx = X(g.shaftU(i) + sw / 2);
+      const cy = top - 16;
+      const r = Math.min(6, sw / 4);
+      ctx.strokeStyle = METAL;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
       ctx.stroke();
-      for (const f of run.floors) {
-        if (!car.floors.includes(f)) {
-          ctx.fillStyle = "rgba(0,0,0,0.3)";
-          ctx.fillRect(x, yOf(f), sw - 6, rowH);
-        }
+      const a = -st.floor * 1.6;
+      ctx.beginPath();
+      for (let k = 0; k < 3; k++) {
+        const t = a + (k * Math.PI * 2) / 3;
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(t) * r, cy + Math.sin(t) * r);
       }
-      ctx.fillStyle = C.ink2;
-      ctx.font = "500 11px 'JetBrains Mono', monospace";
-      ctx.fillText(car.id, x + (sw - 6) / 2, top - 16);
-      ctx.globalAlpha = 1;
+      ctx.stroke();
+      ctx.lineWidth = 1;
+      // LED floor display above the machine room
+      const lw = Math.min(cw - 6, 38);
+      const lx = cx - lw / 2;
+      const ly = top - 46;
+      ctx.fillStyle = "#04110F";
+      rr(ctx, lx, ly, lw, 15, 3);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(45,212,191,0.35)";
+      ctx.stroke();
+      const f = Math.round(st.floor);
+      const arrow = st.mode === "moving" ? (carTargetOf(car, st) > st.floor ? "▲" : "▼") : "";
+      ctx.fillStyle = st.mode === "out" ? C.bad : C.accent;
+      ctx.font = "500 10px 'JetBrains Mono', monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(`${f === run.floors[0] ? T.lobby[0] : f}${arrow ? " " + arrow : ""}`, cx, ly + 8);
     });
+  }
 
-    // waiting people and call lamps
-    const waiting = {};
-    for (const w of run.intervals) {
-      if (w.from <= play.t && play.t < w.to) (waiting[w.floor] = waiting[w.floor] || []).push(w);
-    }
-    const fit = Math.max(1, Math.floor((waitW - 12) / 11));
-    for (const f of run.floors) {
-      const list = (waiting[f] || []).sort((a, b) => a.call - b.call);
-      const y = yOf(f) + rowH / 2;
-      const up = list.some((w) => w.dst > f);
-      const down = list.some((w) => w.dst < f);
-      const lx = X(uLamp + lampW / 2);
-      for (const [on, dir] of [[up, -1], [down, 1]]) {
-        const yy = y + dir * 4;
-        ctx.fillStyle = on ? C.accent : "rgba(148,197,214,0.14)";
-        ctx.beginPath();
-        ctx.moveTo(lx, yy + dir * 3);
-        ctx.lineTo(lx - 3.5, yy - dir * 2);
-        ctx.lineTo(lx + 3.5, yy - dir * 2);
-        ctx.closePath();
-        ctx.fill();
-      }
-      list.slice(0, fit).forEach((w, j) => {
-        const cx = X(uLamp - 8 - j * 11);
-        const chosen = sel && sel.kind === "p" && sel.id === w.base;
-        const mine = focusCar && w.car === focusCar;
-        ctx.globalAlpha = sel && !chosen && !mine ? 0.35 : 1;
-        const color = TONE[L.waitTone(play.t - w.call)];
-        ctx.fillStyle = color;
-        ctx.shadowColor = color;
-        ctx.shadowBlur = 6;
-        ctx.beginPath();
-        ctx.arc(cx, y, 4, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.shadowBlur = 0;
-        ctx.globalAlpha = 1;
-        if (chosen) halo(cx, y, 9 + pulse * 4, pulse);
-        ui.hits.push({ kind: "p", id: w.base, x: cx - 7, y: y - 8, w: 14, h: 16 });
-      });
-      if (list.length > fit) {
-        ctx.fillStyle = C.ink2;
-        ctx.font = "500 10px 'JetBrains Mono', monospace";
-        ctx.fillText(`+${list.length - fit}`, X(uLamp - 8 - fit * 11 + 2), y);
-      }
-    }
+  function carTargetOf(car) {
+    const t = carTarget(car);
+    return t === null ? 0 : t;
+  }
 
-    // path of the selected passenger: from where they are to their destination
-    if (sel && sel.kind === "p") drawPath(X, uShaft, sw, yOf, rowH);
-
-    // cars
-    run.cars.forEach((car, i) => {
-      const s = L.carStateAt(car, play.t);
-      const prev = L.carStateAt(car, Math.max(0, play.t - 200));
-      const w = sw - 12;
-      const h = Math.max(10, rowH - 4);
-      const x = X(uShaft + i * sw + 6, w);
-      const y = yOf(s.floor) + (rowH - h) / 2;
-      const faded = sel && focusCar !== car.id;
-      ctx.globalAlpha = faded ? 0.35 : 1;
-      const color = s.mode === "moving" ? C.accent : s.mode === "out" ? C.bad : s.mode === "idle" ? C.neutral : C.good;
-      if (s.mode === "moving") {
-        const dir = Math.sign(s.floor - prev.floor) || 1;
-        const len = rowH * 1.8;
-        const ty = dir > 0 ? y + h : y - len;
-        const g = ctx.createLinearGradient(0, dir > 0 ? y + h : y, 0, dir > 0 ? y + h + len : y - len);
-        g.addColorStop(0, "rgba(45,212,191,0.32)");
-        g.addColorStop(1, "rgba(45,212,191,0)");
-        ctx.fillStyle = g;
-        rr(ctx, x + 3, ty, w - 6, len, 3);
-        ctx.fill();
-      }
-      ctx.shadowColor = color;
-      ctx.shadowBlur = s.mode === "moving" ? 16 : 6;
-      const bodyG = ctx.createLinearGradient(0, y, 0, y + h);
-      bodyG.addColorStop(0, "#22343e");
-      bodyG.addColorStop(1, "#16232b");
-      ctx.fillStyle = bodyG;
-      rr(ctx, x, y, w, h, 6);
-      ctx.fill();
-      ctx.shadowBlur = 0;
-      if (s.door > 0) {
-        const inner = w - 6;
-        ctx.fillStyle = "rgba(232,241,242,0.55)";
-        rr(ctx, x + 3, y + 4, inner, h - 6, 2);
-        ctx.fill();
-        const half = (inner / 2) * (1 - s.door);
-        ctx.fillStyle = "#1c2c35";
-        ctx.fillRect(x + 3, y + 4, half, h - 6);
-        ctx.fillRect(x + 3 + inner - half, y + 4, half, h - 6);
-      }
-      ctx.strokeStyle = s.mode === "out" ? C.bad : "rgba(255,255,255,0.18)";
-      ctx.setLineDash(s.mode === "out" ? [3, 2] : []);
-      rr(ctx, x, y, w, h, 6);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.fillStyle = color;
-      rr(ctx, x + 4, y + 1.5, w - 8, 2.5, 1.25);
-      ctx.fill();
-      if (w >= 30 && h >= 14) {
-        ctx.fillStyle = s.door > 0.5 ? "#071318" : C.ink;
-        ctx.font = `500 ${h >= 18 ? 10 : 9}px 'JetBrains Mono', monospace`;
-        ctx.fillText(`${s.persons}/${car.capacity}`, x + w / 2, y + h / 2 + 2);
-      }
-      if (s.mode === "out") wrench(x + w / 2, y - 9);
-      ctx.globalAlpha = 1;
-      if (focusCar === car.id) {
-        ctx.strokeStyle = `rgba(45,212,191,${0.35 + 0.5 * pulse})`;
-        ctx.lineWidth = 2;
-        rr(ctx, x - 3 - pulse * 2, y - 3 - pulse * 2, w + 6 + pulse * 4, h + 6 + pulse * 4, 9);
+  function drawCar(g, car, i, st, prev, focusCar, pulse) {
+    const { X, rowH, yTop, sw, s } = g;
+    const w = sw - 8;
+    const h = rowH * 0.85;
+    const x = X(g.shaftU(i) + 4, w);
+    const y = yTop(st.floor) + rowH - 2 - h;
+    const faded = ui.sel && focusCar !== car.id;
+    const out = st.mode === "out";
+    const speed = Math.abs(st.floor - prev.floor) / 0.25;
+    ctx.globalAlpha = faded ? 0.35 : 1;
+    if (st.mode === "moving") {
+      const dir = Math.sign(st.floor - prev.floor) || 1;
+      const len = rowH * 0.7;
+      const ty = dir > 0 ? y + h : y - len;
+      const tg = ctx.createLinearGradient(0, dir > 0 ? y + h : y, 0, dir > 0 ? y + h + len : y - len);
+      tg.addColorStop(0, "rgba(45,212,191,0.18)");
+      tg.addColorStop(1, "rgba(45,212,191,0)");
+      ctx.fillStyle = tg;
+      ctx.fillRect(x + 2, ty, w - 4, len);
+      if (speed > 0.45 && !reduced) {
+        ctx.strokeStyle = "rgba(159,179,191,0.22)";
+        rr(ctx, x, y - 1.5 * dir, w, h, 4);
         ctx.stroke();
-        ctx.lineWidth = 1;
+        rr(ctx, x, y - 3 * dir, w, h, 4);
+        ctx.stroke();
       }
-      ui.hits.push({ kind: "car", id: car.id, x: X(uShaft + i * sw, sw), y, w: sw, h });
-    });
+    }
+    // interior: warm light when the doors are open
+    const inner = { x: x + 2, y: y + 2, w: w - 4, h: h - 4 };
+    ctx.fillStyle = out ? "#2A3338" : "#16222A";
+    rr(ctx, x, y, w, h, 4);
+    ctx.fill();
+    if (st.door > 0 && !out) {
+      ctx.fillStyle = `rgba(255,227,168,${0.55 * Math.min(1, st.door * 1.5)})`;
+      ctx.fillRect(inner.x, inner.y, inner.w, inner.h);
+      if (st.door > 0.25 && st.persons > 0) drawHeads(inner, st.persons, s);
+    }
+    // door leaves sliding sideways from a center seam
+    const half = (inner.w / 2) * (1 - (out ? 0 : st.door));
+    if (half > 0.3) {
+      const lg = ctx.createLinearGradient(0, inner.y, 0, inner.y + inner.h);
+      lg.addColorStop(0, out ? "#5A6168" : "#5B6B76");
+      lg.addColorStop(1, out ? "#3B4045" : "#3A4750");
+      ctx.fillStyle = lg;
+      ctx.fillRect(inner.x, inner.y, half, inner.h);
+      ctx.fillRect(inner.x + inner.w - half, inner.y, half, inner.h);
+      if (out) hazard(inner);
+      ctx.fillStyle = "rgba(6,16,20,0.8)";
+      if (half >= inner.w / 2 - 0.5) ctx.fillRect(inner.x + inner.w / 2 - 0.5, inner.y, 1, inner.h);
+    }
+    // occupancy bar
+    const fill = Math.min(1, st.persons / car.capacity);
+    if (fill > 0) {
+      ctx.fillStyle = fill > 0.8 ? C.wait : C.accent;
+      ctx.fillRect(inner.x + 1, y + h - 3.5, (inner.w - 2) * fill, 1.6);
+    }
+    // metal frame with a top highlight; arrow in the top strip while moving
+    ctx.strokeStyle = out ? "#6B7780" : METAL;
+    ctx.lineWidth = 2;
+    rr(ctx, x, y, w, h, 4);
+    ctx.stroke();
+    ctx.lineWidth = 1;
+    ctx.fillStyle = "#D6E2E8";
+    ctx.fillRect(x + 3, y + 0.5, w - 6, 1);
+    if (st.mode === "moving" && h > 9) {
+      const up = st.floor > prev.floor;
+      const ax = x + w / 2;
+      const ay = y + 3.2;
+      ctx.fillStyle = C.accent;
+      ctx.beginPath();
+      ctx.moveTo(ax, up ? ay - 1.6 : ay + 1.6);
+      ctx.lineTo(ax - 2.2, up ? ay + 1.2 : ay - 1.2);
+      ctx.lineTo(ax + 2.2, up ? ay + 1.2 : ay - 1.2);
+      ctx.closePath();
+      ctx.fill();
+    }
+    if (out) wrench(x + w / 2, y - 7);
+    ctx.globalAlpha = 1;
+    if (focusCar === car.id) {
+      ctx.strokeStyle = `rgba(45,212,191,${0.35 + 0.5 * pulse})`;
+      ctx.lineWidth = 2;
+      rr(ctx, x - 3 - pulse * 2, y - 3 - pulse * 2, w + 6 + pulse * 4, h + 6 + pulse * 4, 7);
+      ctx.stroke();
+      ctx.lineWidth = 1;
+    }
+    ui.hits.push({ kind: "car", id: car.id, x: X(g.shaftU(i), sw), y: y - 2, w: sw, h: h + 4 });
+  }
+
+  function drawHeads(inner, persons, s) {
+    const r = Math.max(1.3, 1.9 * s);
+    const per = Math.max(1, Math.floor(inner.w / (2 * r + 1.5)));
+    const shown = Math.min(persons, 6, per * 2);
+    ctx.fillStyle = "#3A2A12";
+    for (let k = 0; k < shown; k++) {
+      const row = Math.floor(k / per);
+      const col = k % per;
+      const cx = inner.x + 1.5 + r + col * (2 * r + 1.5);
+      const cy = inner.y + inner.h * (row ? 0.62 : 0.34);
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (persons > shown) {
+      ctx.fillStyle = "#3A2A12";
+      ctx.font = `700 ${Math.max(7, Math.round(8 * s))}px Rubik, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(`+${persons - shown}`, inner.x + inner.w / 2, inner.y + inner.h * 0.86);
+    }
+  }
+
+  function hazard(inner) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(inner.x, inner.y, inner.w, inner.h);
+    ctx.clip();
+    for (let k = -inner.h; k < inner.w + inner.h; k += 6) {
+      ctx.fillStyle = (k / 6) % 2 === 0 ? "rgba(242,98,107,0.85)" : "rgba(245,181,68,0.85)";
+      ctx.beginPath();
+      ctx.moveTo(inner.x + k, inner.y + inner.h);
+      ctx.lineTo(inner.x + k + 3, inner.y + inner.h);
+      ctx.lineTo(inner.x + k + 3 + inner.h, inner.y);
+      ctx.lineTo(inner.x + k + inner.h, inner.y);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // ---------- people ----------
+  function personSize(g, id) {
+    return Math.max(11 + (idNum(id) % 3), g.s * (12 + (idNum(id) % 4)));
+  }
+
+  function drawPeople(g, now, focusCar, pulse) {
+    const { X, rowH, yTop, sw } = g;
+    const t = play.t;
+    const order = L.queueOrder(run.intervals, t);
+    const counts = new Map();
+    for (const w of run.intervals) {
+      if (w.from <= t && t < w.to) counts.set(`${w.floor}|${w.car}`, (counts.get(`${w.floor}|${w.car}`) || 0) + 1);
+    }
+    const lowest = run.floors[0];
+    const pw = Math.max(7, 8 * g.s);
+    const gap = 3;
+    const slotX = (i, k) => X(g.landU(i) + 2 + k * (pw + gap) + pw / 2);
+    const entranceX = (f) => X(f === lowest ? g.uEnd - 2 : g.uRooms + 4);
+    const walk = animMs(600);
+    const board = animMs(300);
+    const alight = animMs(400);
+    const legs = reduced ? 0 : Math.floor(now / 167) % 2;
+    const chips = new Map();
+
+    for (const w of run.intervals) {
+      if (t < w.from) continue;
+      const i = run.cars.findIndex((c) => c.id === w.car);
+      if (i < 0) continue;
+      const feet = yTop(w.floor) + rowH - 2;
+      const h = personSize(g, w.base);
+      let x;
+      let moving = false;
+      let alpha = 1;
+      if (t >= w.to) {
+        if (!w.picked || t >= w.to + board) continue;
+        const k = board ? (t - w.to) / board : 1;
+        const from = slotX(i, 0);
+        const to = X(g.shaftU(i) + sw / 2);
+        x = from + (to - from) * k;
+        alpha = 1 - k * 0.6;
+        moving = true;
+      } else {
+        const k = order.get(w.id) || 0;
+        if (k >= 4) {
+          chips.set(`${w.floor}|${w.car}`, { i, f: w.floor, n: counts.get(`${w.floor}|${w.car}`) - 4 });
+          continue;
+        }
+        const dur = Math.min(walk, (w.to - w.from) * 0.5);
+        const target = slotX(i, k);
+        if (dur > 0 && t < w.from + dur) {
+          const e = (t - w.from) / dur;
+          const start = entranceX(w.floor);
+          x = start + (target - start) * e;
+          moving = true;
+        } else {
+          x = target + (reduced ? 0 : Math.sin(now / 318 + idNum(w.base)) * 0.5);
+        }
+      }
+      const waited = t - w.call;
+      const tone = L.waitTone(waited);
+      const chosen = ui.sel && ui.sel.kind === "p" && ui.sel.id === w.base;
+      const mine = focusCar && w.car === focusCar;
+      ctx.globalAlpha = alpha * (ui.sel && !chosen && !mine ? 0.35 : 1);
+      drawPerson(x, feet, h, SKIN[tone], idNum(w.base) % 3, moving ? legs : -1, g.dir, chosen);
+      if (waited > 90000 && t < w.to) bang(x, feet - h - 4 * g.s);
+      ctx.globalAlpha = 1;
+      if (chosen) halo(x, feet - h / 2, h * 0.75 + pulse * 3, pulse);
+      ui.pos.set(w.base, { x, y: feet - h / 2 });
+      ui.hits.push({ kind: "p", id: w.base, w: Math.max(20, h), h: Math.max(24, h + 4), x: x - Math.max(20, h) / 2, y: feet - Math.max(24, h + 4) + 2, data: w });
+    }
+
+    for (const c of chips.values()) {
+      const x = slotX(c.i, 4);
+      const y = yTop(c.f) + rowH / 2;
+      const label = `+${c.n}`;
+      ctx.font = `600 ${Math.max(8, Math.round(9 * g.s))}px Rubik, sans-serif`;
+      const tw = ctx.measureText(label).width + 6;
+      ctx.fillStyle = "rgba(245,181,68,0.2)";
+      rr(ctx, x - tw / 2, y - 6, tw, 12, 6);
+      ctx.fill();
+      ctx.fillStyle = C.wait;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, x, y + 0.5);
+    }
+
+    // walking out at the destination, fading to green
+    if (alight > 0) {
+      for (const d of run.drops) {
+        if (t < d.t || t >= d.t + alight) continue;
+        const i = run.cars.findIndex((c) => c.id === d.car);
+        if (i < 0) continue;
+        const k = (t - d.t) / alight;
+        const from = X(g.shaftU(i) + sw / 2);
+        const to = from - g.dir * (g.cw * 0.9);
+        ctx.globalAlpha = (1 - k) * (ui.sel && ui.sel.id !== d.base ? 0.35 : 1);
+        drawPerson(from + (to - from) * k, yTop(d.floor) + rowH - 2, personSize(g, d.base), SKIN.out, idNum(d.base) % 3, legs, -g.dir, false);
+        ctx.globalAlpha = 1;
+      }
+    }
+  }
+
+  // A flat signage pictogram: head, trapezoid body, two legs; variant 0 bag, 1 coat, 2 backpack.
+  function drawPerson(x, feet, h, colors, variant, legPhase, face, selected) {
+    const k = h / 14;
+    const bw = 6 * k;
+    const bh = 7 * k;
+    const lh = 4 * k;
+    const lw = 1.6 * k;
+    const hr = 2.5 * k;
+    const hip = feet - lh;
+    const sh = hip - bh;
+    const headY = sh - hr - 0.5 * k;
+    const [body, head] = colors;
+    ctx.lineWidth = selected ? 1.4 : 1;
+    ctx.strokeStyle = selected ? "#FFFFFF" : "#061014";
+    ctx.lineJoin = "round";
+    const spread = legPhase === 1 ? 1.3 * k : legPhase === 0 ? 0.2 * k : 0.6 * k;
+    ctx.fillStyle = body;
+    ctx.fillRect(x - spread - lw, hip - 0.5, lw, lh + 0.5);
+    ctx.fillRect(x + spread, hip - 0.5, lw, lh + 0.5);
+    if (variant === 2) {
+      ctx.fillStyle = head;
+      rr(ctx, x - face * (bw / 2 + 1.4 * k) - 1.6 * k, sh + 1 * k, 3.2 * k, 4.6 * k, 1);
+      ctx.fill();
+      ctx.stroke();
+    }
+    const low = variant === 1 ? hip + 1.8 * k : hip;
+    ctx.fillStyle = body;
+    ctx.beginPath();
+    ctx.moveTo(x - bw / 2, sh + 0.8 * k);
+    ctx.quadraticCurveTo(x - bw / 2, sh, x - bw / 2 + 0.8 * k, sh);
+    ctx.lineTo(x + bw / 2 - 0.8 * k, sh);
+    ctx.quadraticCurveTo(x + bw / 2, sh, x + bw / 2, sh + 0.8 * k);
+    ctx.lineTo(x + bw * 0.36, low);
+    ctx.lineTo(x - bw * 0.36, low);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    if (variant === 0) {
+      ctx.fillStyle = head;
+      rr(ctx, x + face * (bw / 2 - 0.2 * k), hip - 2.4 * k, 2.4 * k * face, 2.6 * k, 0.8);
+      ctx.fill();
+    }
+    ctx.fillStyle = head;
+    ctx.beginPath();
+    ctx.arc(x, headY, hr, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.lineWidth = 1;
+  }
+
+  function bang(x, y) {
+    ctx.fillStyle = "#FFFFFF";
+    ctx.beginPath();
+    ctx.arc(x, y, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = C.bad;
+    ctx.font = "700 7px Rubik, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("!", x, y + 0.5);
   }
 
   function selectedCar() {
@@ -952,24 +1275,25 @@
     return car;
   }
 
-  function drawPath(X, uShaft, sw, yOf, rowH) {
+  function drawPath(g, states) {
+    const { X, rowH, yTop, sw } = g;
     const base = ui.sel.id;
     const p = run.times.find((x) => x.id === base);
     const car = selectedCar();
     const i = run.cars.findIndex((c) => c.id === car);
     if (!p || i < 0 || play.t >= p.dropoff_ms) return;
-    const cx = X(uShaft + i * sw + sw / 2);
+    const cx = X(g.shaftU(i) + sw / 2);
     const riding = play.t >= p.pickup_ms;
-    const fromY = riding ? yOf(L.carStateAt(run.cars[i], play.t).floor) + rowH / 2 : yOf(p.src) + rowH / 2;
-    const toY = yOf(p.dst) + rowH / 2;
+    const fromY = riding ? yTop(states[i].floor) + rowH / 2 : yTop(p.src) + rowH / 2;
+    const toY = yTop(p.dst) + rowH / 2;
     ctx.strokeStyle = "rgba(45,212,191,0.85)";
     ctx.setLineDash([4, 4]);
     ctx.lineDashOffset = reduced ? 0 : -performance.now() / 60;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    if (!riding) {
-      const px = X(uShaft - 22);
-      ctx.moveTo(px, fromY);
+    const at = ui.pos.get(base);
+    if (!riding && at) {
+      ctx.moveTo(at.x, fromY);
       ctx.lineTo(cx, fromY);
     } else {
       ctx.moveTo(cx, fromY);
@@ -989,7 +1313,7 @@
   }
 
   function halo(x, y, r, a) {
-    ctx.strokeStyle = `rgba(45,212,191,${0.3 + 0.6 * (1 - a)})`;
+    ctx.strokeStyle = `rgba(255,255,255,${0.25 + 0.5 * (1 - a)})`;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
@@ -1006,6 +1330,18 @@
     ctx.lineTo(x + 4, y + 4);
     ctx.stroke();
     ctx.lineWidth = 1;
+  }
+
+  function hoverText(h) {
+    if (h.kind === "p") {
+      const w = h.data;
+      return T.hoverP(h.id, floorName(w.floor), floorName(w.dst), Math.max(0, Math.round((play.t - w.call) / 1000)));
+    }
+    const car = run.cars.find((c) => c.id === h.id);
+    const st = L.carStateAt(car, play.t);
+    const target = st.mode === "moving" ? carTarget(car) : null;
+    const where = st.mode === "out" ? T.carOut : target !== null ? T.carMoving(floorName(target)) : floorName(Math.round(st.floor));
+    return T.whyCar(car.id, where, st.persons, car.capacity);
   }
 
   // ---------- timeline ----------
@@ -1148,6 +1484,7 @@
 
   function showTip(btn) {
     const tip = $("tip");
+    delete tip.dataset.scene;
     tip.textContent = T[btn.dataset.info];
     tip.hidden = false;
     const r = btn.getBoundingClientRect();
@@ -1197,7 +1534,23 @@
     const h = hitAt(e);
     select(h ? { kind: h.kind, id: h.id } : null);
   });
-  canvas.addEventListener("mousemove", (e) => canvas.classList.toggle("hot", Boolean(hitAt(e))));
+  canvas.addEventListener("mousemove", (e) => {
+    const h = hitAt(e);
+    canvas.classList.toggle("hot", Boolean(h));
+    const tip = $("tip");
+    if (!h) {
+      if (tip.dataset.scene) tip.hidden = true;
+      return;
+    }
+    tip.dataset.scene = "1";
+    tip.textContent = hoverText(h);
+    tip.hidden = false;
+    tip.style.left = `${Math.min(window.innerWidth - tip.offsetWidth - 8, e.clientX + 14)}px`;
+    tip.style.top = `${e.clientY + 16}px`;
+  });
+  canvas.addEventListener("mouseleave", () => {
+    if ($("tip").dataset.scene) $("tip").hidden = true;
+  });
   $("modal-close").addEventListener("click", () => ($("modal").hidden = true));
   $("modal").addEventListener("click", (e) => {
     if (e.target === $("modal")) $("modal").hidden = true;
@@ -1238,7 +1591,15 @@
   });
 
   applyText();
-  play.t = Number(params.get("t") || 0) * 1000;
+  // Open mid-run, quietly playing, so the building is never empty on arrival.
+  play.t = (params.has("t") ? Number(params.get("t")) : 300) * 1000;
+  const autoplay = !params.has("t") && !params.has("req") && !reduced;
+  if (autoplay) {
+    play.speed = 1;
+    ui.autoplay = true;
+    renderSpeed();
+  }
+  if (window.innerHeight < 800) document.querySelector(".log").open = false;
   if (["why", "compare", "board"].includes(params.get("tab"))) showTab(params.get("tab"));
   const req = params.get("req");
   if (req) ui.sel = { kind: "p", id: req };

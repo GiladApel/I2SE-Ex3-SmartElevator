@@ -219,3 +219,26 @@ test("the demo run's numbers match its summary.json to the millisecond", () => {
     assert.equal(Math.round(L.mean(p2.map((p) => p.total_ms))) / 1000, r.total_s.mean);
   }
 });
+
+test("intervals say whether the wait ended in a boarding; dropoffs list the walk-outs", () => {
+  const rows = L.parseCsv(CSV);
+  const byId = Object.fromEntries(L.passengerIntervals(rows).map((w) => [w.id, w]));
+  assert.equal(byId.R1.picked, true);
+  assert.equal(byId.R3.picked, false); // bounced: the wait ends at the retry's ASSIGN
+  assert.equal(byId.R3.to, 9250);
+  assert.equal(byId["R3-retry1"].picked, true);
+  assert.deepEqual(L.dropoffs(rows), [
+    { id: "R1", base: "R1", floor: 3, car: "A", t: 8000 },
+    { id: "R3-retry1", base: "R3", floor: 0, car: "B", t: 20000 },
+  ]);
+});
+
+test("queueOrder ranks callers per floor and car by call time", () => {
+  const w = [
+    { id: "a", floor: 2, car: "E1", call: 500, from: 900, to: 5000 },
+    { id: "b", floor: 2, car: "E1", call: 100, from: 100, to: 5000 },
+    { id: "c", floor: 2, car: "E2", call: 50, from: 50, to: 5000 },
+    { id: "d", floor: 3, car: "E1", call: 0, from: 0, to: 800 },
+  ];
+  assert.deepEqual(Object.fromEntries(L.queueOrder(w, 1000)), { a: 1, b: 0, c: 0 });
+});
