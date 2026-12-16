@@ -27,11 +27,11 @@ Plan and decisions: `docs/PLAN.md`, `docs/ROADMAP.md`, `docs/adr/` (core: ADR-00
     - Each has a one-line rule.
   - The page fits one screen from 1280×665.
   - ROADMAP C10b and the ADR-0014 revisions have the details.
-- **Next:** tag `v0.1.0` only after Gilad's OK (target Dec 24); then HW when the board arrives, otherwise C12. The real-board test waits for the hardware. Live in-browser simulation is the v0.2.0 headline (see ROADMAP).
+- **Next:** tag `v0.1.0` right before Gilad submits, on the exact version he submits, and only on his word (he is not submitting yet, 2026-12-16). Meanwhile: HW when the board arrives, otherwise C12. The real-board test waits for the hardware. Live in-browser simulation is the v0.2.0 headline (see ROADMAP).
 - **Results are generated.** README results/hardware/conclusion, `docs/img/results-phase1.svg` and `gui/evidence.json` come from `elevsim report`; `tests/unit/test_report.py` fails if they are stale or if `results/experiments/*` carry an older core hash. After a core change: rerun `elevsim compare` for `phase1` and `outage` (about 2 minutes), the `elevsim parity` reports, `elevsim report --scenarios`, then `elevsim report`.
 - **GUI PRs:**
   - Before merging, send Gilad rendered screenshots at 1280×665 and 1366×768, in Hebrew and English, and wait for his OK. This replaces the auto-merge rule for GUI PRs only.
-  - Capture method: headless Chrome with `--force-prefers-reduced-motion --virtual-time-budget=8000 --screenshot`, served from `gui/` by `python -m http.server`. Otherwise the virtual clock can freeze the entry animation mid-way.
+  - Capture: `python scripts/screenshots.py [--query "run=runs/<id>&t=<s>&req=<id>"] [--out DIR]` writes all four (both sizes, he/en) to `build/screenshots/`. It serves `gui/` and runs headless Chrome with `--force-prefers-reduced-motion --virtual-time-budget=9000`; without them the virtual clock can freeze the entry animation mid-way. `CHROME` overrides the browser path.
   - Useful URL parameters: `?tour=0&run=runs/<scenario>&t=<s>&req=<id>|car=<id>&m=<strategy>&tab=compare|board&lang=en`.
   - Do not commit third-party code into the repo without Gilad's explicit OK. Auto mode blocked a vendored QR library, and Gilad then dropped the QR code.
 - **Docs and commits** state our own reasoning only. Never add provenance or comparison notes about outside work.
@@ -81,6 +81,7 @@ elevsim parity --config C --requests R --targets local,loopback,host,mock     # 
 elevsim board serve-mock --port 4242    # / elevsim board ping tcp:elevcore.local
 elevsim report [--check]                                # README generated sections, results chart, gui/evidence.json (C11)
 scripts/setup.bat | scripts/demo.bat | scripts/test.bat # one-click (.sh on Linux); python -m elevsim works too
+python scripts/screenshots.py                           # viewer at 1280x665 + 1366x768, he + en (GUI PRs)
 
 # board (C9/HW)
 scripts/flash.bat COM5      # or scripts/flash.sh /dev/ttyUSB0  (pio run -t upload)
