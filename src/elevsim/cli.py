@@ -34,6 +34,7 @@ from elevsim.experiments.paired import (
     run_cells,
     write_results,
 )
+from elevsim.explain import format_explain, load_run
 from elevsim.gen import generate_uniform
 from elevsim.metrics import passenger_times, summarize
 from elevsim.parity import capture, open_target, query, report, to_markdown
@@ -306,6 +307,11 @@ def _cmd_metrics(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _cmd_explain(args: argparse.Namespace) -> int:
+    print(format_explain(load_run(args.run), args.request_id))
+    return EXIT_OK
+
+
 def _cmd_report(args: argparse.Namespace) -> int:
     root: Path = args.root
     if args.scenarios is not None:
@@ -384,6 +390,11 @@ def build_parser() -> argparse.ArgumentParser:
     e.add_argument("--jobs", type=int, help="worker processes (default: CPU count)")
     e.add_argument("--out", type=Path, help="default: results/experiments/<name>")
     e.set_defaults(func=_cmd_compare)
+
+    x = sub.add_parser("explain", help="a passenger's journey and the table behind each choice")
+    x.add_argument("run", type=Path, help="run folder with output.csv and trace.jsonl")
+    x.add_argument("request_id", help="e.g. R41 (a retry id explains the whole passenger)")
+    x.set_defaults(func=_cmd_explain)
 
     r = sub.add_parser("report", help="rebuild README sections, evidence.json and the chart")
     r.add_argument("--check", action="store_true", help="fail if a generated file is stale")

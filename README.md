@@ -16,7 +16,7 @@ Destination-dispatch elevator allocation. An event-driven PC simulator runs a ma
 | 2 | Optimization problem | [SRS §2](docs/SRS.md#2-the-optimization-problem) | — |
 | 3 | High-level design | [DESIGN §1–3](docs/DESIGN.md) | — |
 | 4 | Low-level design | [DESIGN §5](docs/DESIGN.md#5-low-level-design), [src/elevsim](src/elevsim) | — |
-| 5 | Allocation method | [ALGORITHM](docs/ALGORITHM.md), [C++ core](core) | viewer: click a passenger |
+| 5 | Allocation method | [ALGORITHM](docs/ALGORITHM.md), [C++ core](core) | `elevsim explain RUN R41` |
 | 6 | Simulation JSON (class contract) | [CONTRACT](docs/CONTRACT.md), [schema](schemas/elevator-contract.schema.json), [buildings](configs/buildings) | `elevsim validate --config CONFIG` |
 | 7 | Request list + generator | [gen.py](src/elevsim/gen.py), [traffic profiles](configs/traffic), [request files](data/requests) | `elevsim generate …` |
 | 8 | Simulation + GUI | [engine](src/elevsim/sim), [replay viewer](gui), [live demo](https://giladapel.github.io/I2SE-Ex3-SmartElevator/) | `scripts/demo` |
@@ -40,6 +40,8 @@ Prerequisites: Python 3.12+, and a C++17 compiler for the shared core. On Window
 `gui/index.html` replays a run from its `output.csv` and `trace.jsonl`. The page is in Hebrew by default, with an English toggle.
 - **The building:** cars, doors, occupancy, and waiting people coloured by how long they have waited.
 - **Explanations:** click a passenger or a car to see, in one sentence, why that elevator was chosen. Bars and the full cost table are one click further.
+- **Journey:** under the explanation, the passenger's steps (called, boarded, a bounce and the retry, arrived), each a click away. `elevsim explain <run folder> <request id>` prints the same journey and cost table in the terminal.
+- **Timeline tab:** floor over time with one line per elevator, its door stops and outages. The selected car is highlighted, and so are the selected passenger's wait and ride. Click to jump to that moment.
 - **Scenarios:** eight precomputed runs (`gui/scenarios.json`), each replayed under every method:
   - a 12-floor, 3-elevator office at lunch, which is where the page opens;
   - the morning rush, the end of day, meetings between floors, and an elevator out of service;
