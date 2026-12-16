@@ -57,6 +57,12 @@ Option 1.
   - **Journey:** `lib.journey` follows a passenger across bounces and retries, from `output.csv` and the trace's `bounce` records. The "why" pane lists the steps; each seeks to its time.
   - **Timeline tab:** a space-time chart (floor over time), a 3-minute window around the playhead, with the future dimmed. Cars are neutral lines with direct labels at the playhead, so no per-car colour is needed. Only the selected car turns accent; a selected passenger adds their wait (dashed) and ride. Tracks are sampled every 500 ms once per run (`lib.carTrack`).
   - **CLI:** `elevsim explain` (`src/elevsim/explain.py`) prints the same journey and the same cost table. Python and Node tests pin both to the same facts (R17 in `outage`, R41 in `office-lunch`).
+  - **Review fixes (2026-12-16):**
+    - A journey step keeps that passenger selected.
+    - An out-of-service car shows no next stops; the trace keeps its last plan, so `carStatusAt` reports `out` and drops the queue. The "why" header says it is out of service.
+    - Timeline cars get their own hue when there are at most three (blue, magenta, yellow): validated for colour-blind readers on the panel surface. More cars stay neutral with direct labels. The passenger's wait and ride are white; doors open thicken the car's own line; an outage is a faint red band.
+    - The side panel has a fixed width (`clamp(420px, 36vw, 540px)`), so it no longer changes with the tab or text. The building header puts the floors and cars line under the title.
+    - Axis labels stay inside the chart. The chart legend fades under the time bubble. An inline favicon removes the only console error (a 404).
 
 ## Consequences
 - The viewer opens with a double-click and can be hosted on Pages unchanged.

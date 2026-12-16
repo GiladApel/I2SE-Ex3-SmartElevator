@@ -21,6 +21,9 @@
     glass: "rgba(148,197,214,0.08)", glassLine: "rgba(148,197,214,0.18)",
   };
   const TONE = { fresh: C.accent, long: C.wait, late: C.bad };
+  // Timeline: up to three cars get their own hue (validated for colour-blind readers on the panel
+  // surface); more cars stay neutral and rely on the direct labels.
+  const CAR_HUES = ["#338ced", "#e24d8b", "#d28e05"];
 
   let lang = params.get("lang") || localStorage.getItem("liftwise.lang") || "he";
   if (!TEXT[lang]) lang = "he";
@@ -121,6 +124,7 @@
     run.series = L.waitingSeries(run.intervals, run.endMs, 5000);
     run.outages = L.outages(run.cars);
     run.tracks = run.cars.map((c) => L.carTrack(c, run.endMs, 500));
+    renderTlLegend();
     run.callsByFloor = {};
     for (const p of run.times) run.callsByFloor[p.src] = (run.callsByFloor[p.src] || 0) + 1;
     run.example = pickExample();
@@ -332,6 +336,22 @@
     }
   }
 
+  function renderTlLegend() {
+    const tlLegend = $("tl-legend");
+    tlLegend.innerHTML = "";
+    const tlItems = run.cars.length <= CAR_HUES.length
+      ? run.cars.map((c, i) => ["pill", carColor(i), c.id])
+      : [["pill", carColor(0), T.tlLegend.car]];
+    tlItems.push(["pill thick", C.ink2, T.tlLegend.stop], ["pill dash", C.ink, T.tlLegend.wait], ["pill", C.ink, T.tlLegend.ride], ["pill band", "rgba(242,98,107,0.45)", T.tlLegend.out]);
+    for (const [cls, color, label] of tlItems) {
+      const li = el("li");
+      const sw = el("i", cls);
+      sw.style.background = color;
+      li.append(sw, label);
+      tlLegend.append(li);
+    }
+  }
+
   function renderLegends() {
     const items = [
       ["dot", C.accent, T.legend.fresh], ["dot", C.wait, T.legend.long], ["dot", C.bad, T.legend.late],
@@ -346,18 +366,7 @@
       li.append(sw, label);
       ul.append(li);
     }
-    const tlLegend = $("tl-legend");
-    tlLegend.innerHTML = "";
-    for (const [cls, color, label] of [
-      ["pill", "rgba(148,164,174,0.8)", T.tlLegend.car], ["pill", C.good, T.tlLegend.stop],
-      ["pill", C.wait, T.tlLegend.wait], ["pill", C.accent2, T.tlLegend.ride], ["pill", C.bad, T.tlLegend.out],
-    ]) {
-      const li = el("li");
-      const sw = el("i", cls);
-      sw.style.background = color;
-      li.append(sw, label);
-      tlLegend.append(li);
-    }
+    renderTlLegend();
     const cl = $("chart-legend");
     cl.innerHTML = "";
     for (const [cls, color, label] of [["pill", C.accent, T.calls], ["pill", C.wait, T.waitingLine], ["dot", C.bad, T.outage]]) {
@@ -458,14 +467,15 @@
       const f = Math.round(st.floor);
       return { car, st, info, arrow, label: f === run.floors[0] ? T.lobby[0] : String(f) };
     });
-    const key = `${lang}|${ui.sel ? ui.sel.id : ""}|` + parts.map((p) => `${p.label}${p.arrow}${p.st.mode}${p.st.persons}${p.info.queue.join(",")}${p.info.stops}`).join("|");
+    const key = `${lang}|${ui.sel ? ui.sel.id : ""}|` + parts.map((p) => `${p.label}${p.arrow}${p.st.mode}${p.info.out}${p.st.persons}${p.info.queue.join(",")}${p.info.stops}`).join("|");
     if (key === ui.barKey) return;
     ui.barKey = key;
     const bar = $("carbar");
     bar.innerHTML = "";
     bar.style.gridTemplateColumns = `repeat(${run.cars.length}, minmax(0, 1fr))`;
     for (const p of parts) {
-      const chip = el("button", `cb ${p.st.mode === "opening" || p.st.mode === "closing" ? "open" : p.st.mode}${ui.sel && ui.sel.kind === "car" && ui.sel.id === p.car.id ? " on" : ""}`);
+      const mode = p.info.out ? "out" : p.st.mode === "opening" || p.st.mode === "closing" ? "open" : p.st.mode;
+      const chip = el("button", `cb ${mode}${ui.sel && ui.sel.kind === "car" && ui.sel.id === p.car.id ? " on" : ""}`);
       chip.type = "button";
       const next = p.info.queue.slice(0, 3).map((f) => (f === run.floors[0] ? T.lobby[0] : f)).join("·");
       chip.append(el("b", "mono", p.car.id), el("span", "mono fl", `${p.label}${p.arrow}`), el("span", "mono", `${p.st.persons}/${p.car.capacity}`));
@@ -596,7 +606,8 @@
       const s = L.carStateAt(car, play.t);
       decision = carDecision(sel.id);
       const target = s.mode === "moving" ? carTarget(car) : null;
-      const where = s.mode === "out" ? T.carOut : target !== null ? T.carMoving(floorName(target)) : floorName(Math.round(s.floor));
+      const out = L.carStatusAt(car, play.t).out;
+      const where = out ? `${T.carOut} · ${floorName(Math.round(s.floor))}` : target !== null ? T.carMoving(floorName(target)) : floorName(Math.round(s.floor));
       carLine = T.whyCar(car.id, where, s.persons, car.capacity);
       key = `${lang}|${run.strategy}|c|${carLine}|${decision ? decision.request_id : ""}`;
     }
@@ -705,7 +716,7 @@
     const ul = el("ol", "journey");
     ul.title = T.journeyHint;
     for (const s of L.journey(run.rows, run.records, d.request_id)) {
-      const label = s.kind === "bounce" ? T.journey.bounce(s.car, T.bounceWhy[s.reason] || s.reason) : T.journey[s.kind](s.car);
+      const label = s.kind === "bounce" ? T.journey.bounce(s.car, floorName(s.floor), T.bounceWhy[s.reason] || s.reason) : T.journey[s.kind](s.car);
       const b = el("button", s.kind === "bounce" ? "bounce" : "");
       if ((s.kind === "call" || s.kind === "retry") && s.id === d.request_id) b.classList.add("now");
       b.type = "button";
@@ -715,6 +726,7 @@
       b.addEventListener("click", () => {
         setPlaying(false);
         seek(s.t + 1);
+        if (!ui.sel || ui.sel.kind !== "p" || ui.sel.id !== L.baseId(d.request_id)) select({ kind: "p", id: L.baseId(d.request_id) });
       });
       const li = el("li");
       li.append(b);
@@ -1645,9 +1657,10 @@
     cctx.fillStyle = C.muted;
     cctx.font = "500 10px 'JetBrains Mono', monospace";
     cctx.textBaseline = "top";
+    cctx.textAlign = "center";
     for (let t = 0; t <= end; t += 120000) {
-      cctx.textAlign = t === 0 ? (rtl ? "right" : "left") : "center";
-      cctx.fillText(clock(t), X(t), 6 + plotH + 3);
+      const half = cctx.measureText(clock(t)).width / 2 + 1;
+      cctx.fillText(clock(t), Math.max(half, Math.min(W - half, X(t))), 6 + plotH + 3);
     }
     for (const o of run.outages) {
       cctx.fillStyle = C.bad;
@@ -1659,6 +1672,10 @@
     $("handle").style.left = `${hx}px`;
     $("handle").style.bottom = `${axis}px`;
     $("handle-label").textContent = clock(play.t);
+    const lr = $("chart-legend").getBoundingClientRect();
+    const hr = $("handle-label").getBoundingClientRect();
+    const covered = hr.left < lr.right + 6 && hr.right > lr.left - 6 && hr.top < lr.bottom + 4 && hr.bottom > lr.top - 4;
+    $("chart-legend").classList.toggle("covered", covered);
   }
 
   // ---------- per-car timeline (space-time chart) ----------
@@ -1670,7 +1687,7 @@
     const t0 = Math.max(0, Math.min(play.t - span * 0.65, run.endMs - span));
     const gutter = 30;
     const top = 8;
-    const bottom = H - 18;
+    const bottom = H - 24;
     const left = rtl ? 4 : gutter;
     const right = rtl ? W - gutter : W - 4;
     const lo = run.floors[0];
@@ -1696,6 +1713,10 @@
       if (first) tctx.moveTo(x, y);
       else tctx.lineTo(x, y);
     }
+  }
+
+  function carColor(i) {
+    return run.cars.length <= CAR_HUES.length ? CAR_HUES[i] : "rgba(148,164,174,0.7)";
   }
 
   function tlFocus() {
@@ -1734,49 +1755,53 @@
     tctx.textAlign = "center";
     tctx.textBaseline = "alphabetic";
     for (let s = Math.ceil(g.t0 / 30000) * 30000; s <= g.t1; s += 30000) {
+      const x = g.X(s);
+      const half = tctx.measureText(clock(s)).width / 2;
+      if (x - half < g.left || x + half > g.right) continue;
       tctx.fillStyle = C.muted;
-      tctx.fillText(clock(s), g.X(s), H - 4);
+      tctx.fillText(clock(s), x, H - 5);
     }
 
     // still to come: dimmer
     const drawLayer = (alpha) => {
       tctx.globalAlpha = alpha;
+      tctx.lineCap = "round";
+      tctx.lineJoin = "round";
       run.cars.forEach((car, i) => {
         const tr = run.tracks[i];
-        const hot = focus.car === car.id;
+        const color = carColor(i);
+        const dim = focus.car !== null && focus.car !== car.id;
+        tctx.globalAlpha = alpha * (dim ? 0.35 : 1);
+        for (const o of run.outages) {
+          if (o.car !== car.id || o.to < g.t0 || o.from > g.t1) continue;
+          tlPath(g, tr, o.from, Math.min(o.to, run.endMs));
+          tctx.strokeStyle = "rgba(242,98,107,0.28)";
+          tctx.lineWidth = 12;
+          tctx.stroke();
+        }
+        tlPath(g, tr, g.t0, g.t1);
+        tctx.strokeStyle = color;
+        tctx.lineWidth = focus.car === car.id ? 2.75 : 1.75;
+        tctx.stroke();
+        // doors open: the same line, drawn thick where the car stands with its doors open
         for (const s of tr.stops) {
           if (s.to < g.t0 || s.from > g.t1) continue;
-          tctx.strokeStyle = hot ? C.good : "rgba(74,222,128,0.3)";
-          tctx.lineWidth = hot ? 5 : 3;
-          tctx.lineCap = "round";
+          tctx.strokeStyle = color;
+          tctx.lineWidth = 6;
           tctx.beginPath();
           tctx.moveTo(g.X(Math.max(s.from, g.t0)), g.Y(s.floor));
           tctx.lineTo(g.X(Math.min(s.to, g.t1)), g.Y(s.floor));
           tctx.stroke();
         }
-        tlPath(g, tr, g.t0, g.t1);
-        tctx.strokeStyle = hot ? C.accent : "rgba(148,164,174,0.55)";
-        tctx.lineWidth = hot ? 2.5 : 1.5;
-        tctx.lineCap = "round";
-        tctx.lineJoin = "round";
-        tctx.stroke();
-        for (const o of run.outages) {
-          if (o.car !== car.id || o.to < g.t0 || o.from > g.t1) continue;
-          tlPath(g, tr, o.from, Math.min(o.to, run.endMs));
-          tctx.strokeStyle = C.bad;
-          tctx.setLineDash([4, 4]);
-          tctx.lineWidth = 3;
-          tctx.stroke();
-          tctx.setLineDash([]);
-        }
       });
-      // the selected passenger: waiting (dashed) and riding (bright, on the car's line)
+      tctx.globalAlpha = alpha;
+      // the selected passenger, in white: waiting dashed, riding solid on the car's line
       const st = focus.steps;
       for (let k = 0; k < st.length; k++) {
         const s = st[k];
         const next = st[k + 1];
         if ((s.kind === "call" || s.kind === "retry") && next) {
-          tctx.strokeStyle = C.wait;
+          tctx.strokeStyle = C.ink;
           tctx.lineWidth = 2;
           tctx.setLineDash([5, 4]);
           tctx.beginPath();
@@ -1786,19 +1811,26 @@
           tctx.setLineDash([]);
         }
         if (s.kind === "pickup" && next) {
-          tlPath(g, run.tracks[run.cars.findIndex((c) => c.id === s.car)], s.t, next.t);
-          tctx.strokeStyle = C.accent2;
-          tctx.lineWidth = 4;
+          const tr = run.tracks[run.cars.findIndex((c) => c.id === s.car)];
+          tlPath(g, tr, s.t, next.t);
+          tctx.strokeStyle = "#0f161c";
+          tctx.lineWidth = 7;
+          tctx.stroke();
+          tlPath(g, tr, s.t, next.t);
+          tctx.strokeStyle = C.ink;
+          tctx.lineWidth = 3.5;
           tctx.stroke();
         }
       }
       for (const s of st) {
         if (s.t < g.t0 || s.t > g.t1) continue;
-        const color = { call: C.wait, retry: C.wait, pickup: C.accent2, bounce: C.bad, dropoff: C.good }[s.kind];
-        tctx.fillStyle = color;
+        tctx.fillStyle = s.kind === "bounce" ? C.bad : C.ink;
+        tctx.strokeStyle = "#0f161c";
+        tctx.lineWidth = 2;
         tctx.beginPath();
-        tctx.arc(g.X(s.t), g.Y(s.floor), 4, 0, Math.PI * 2);
+        tctx.arc(g.X(s.t), g.Y(s.floor), 4.5, 0, Math.PI * 2);
         tctx.fill();
+        tctx.stroke();
       }
       tctx.globalAlpha = 1;
     };
@@ -1825,15 +1857,21 @@
     tctx.lineTo(now, g.bottom);
     tctx.stroke();
     const labels = run.cars
-      .map((car, i) => ({ id: car.id, y: g.Y(L.trackFloorAt(run.tracks[i], play.t)), hot: focus.car === car.id }))
+      .map((car, i) => ({ id: car.id, i, y: g.Y(L.trackFloorAt(run.tracks[i], play.t)), hot: focus.car === car.id }))
       .sort((a, b) => a.y - b.y);
     for (let i = 1; i < labels.length; i++) labels[i].y = Math.max(labels[i].y, labels[i - 1].y + 12);
     tctx.font = "600 11px 'JetBrains Mono', ui-monospace, monospace";
     tctx.textBaseline = "middle";
     tctx.textAlign = g.rtl ? "right" : "left";
     for (const l of labels) {
-      tctx.fillStyle = l.hot ? C.accent : C.ink2;
-      tctx.fillText(l.id, now + (g.rtl ? -6 : 6), Math.min(g.bottom, Math.max(g.top + 4, l.y)));
+      const y = Math.min(g.bottom, Math.max(g.top + 4, l.y));
+      const dx = g.rtl ? -1 : 1;
+      tctx.fillStyle = carColor(l.i);
+      tctx.beginPath();
+      tctx.arc(now + dx * 9, y, 3.5, 0, Math.PI * 2);
+      tctx.fill();
+      tctx.fillStyle = l.hot ? C.ink : C.ink2;
+      tctx.fillText(l.id, now + dx * 16, y);
     }
 
     // hover read-out

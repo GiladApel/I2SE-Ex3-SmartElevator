@@ -240,12 +240,20 @@
   }
 
   // The car's planned stops and load at t (from the last trace record), and stops made so far.
+  // An out-of-service car keeps its last plan in the trace; it has no next stops while out.
   function carStatusAt(car, t) {
     const i = lastAt(car.events, t);
     let stops = 0;
-    for (let k = 0; k <= i; k++) if (car.events[k].event === "doors_opened") stops += 1;
+    let out = false;
+    for (let k = 0; k <= i; k++) {
+      const e = car.events[k].event;
+      if (e === "doors_opened") stops += 1;
+      if (e === "out_of_service") out = true;
+      if (e === "in_service") out = false;
+    }
     const state = i >= 0 ? car.events[i].state : null;
-    return { queue: state && state.queue ? state.queue : [], load_kg: state ? state.load_kg || 0 : 0, stops };
+    const queue = !out && state && state.queue ? state.queue : [];
+    return { queue, load_kg: state ? state.load_kg || 0 : 0, stops, out };
   }
 
   function nextEventMs(rows, cars, t) {
@@ -416,6 +424,6 @@
     parseCsv, parseTrace, travelS, travelMs, positionAt, buildCars, carStateAt,
     passengerIntervals, waitingAt, runEndMs, passengerTimes, mean, nonStopMs, decisionIndex,
     explainDecision, callsPerBin, waitingSeries, outages, waitTone, dropoffs, queueOrder, p95,
-    carStatusAt, nextEventMs, journey, carTrack, trackFloorAt,
+    carStatusAt, nextEventMs, journey, carTrack, trackFloorAt, baseId,
   };
 });
