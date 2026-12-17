@@ -5,6 +5,8 @@ A load is sustainable when, for a majority of seeds, the number of people in the
 grow over the second half of the arrival window: its least-squares slope, as a share of the arrival
 rate, stays at or under a threshold. The search brackets the limit from the profile's own rate in
 steps of x1.5 and then bisects until the bracket is within the tolerance of its midpoint.
+
+A what-if spec repeats one method's search on variants of the building (C16, docs/CAPACITY.md).
 """
 
 from __future__ import annotations
@@ -14,7 +16,6 @@ from collections.abc import Callable, Sequence
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, replace
 from functools import cache
-from itertools import repeat
 from pathlib import Path
 from typing import Any
 
@@ -48,6 +49,22 @@ class CapacitySpec:
 
 
 @dataclass(frozen=True)
+class Variant:
+    id: str
+    building: Path
+    change: str
+
+
+@dataclass(frozen=True)
+class WhatIfSpec:
+    name: str
+    capacity: Path
+    base: CapacitySpec
+    strategy: str
+    variants: tuple[Variant, ...]
+
+
+@dataclass(frozen=True)
 class Probe:
     load: float
     calls_per_min: float
@@ -74,6 +91,26 @@ def load_capacity(path: Path) -> CapacitySpec:
         threshold=float(obj["threshold"]),
         tolerance=float(obj["tolerance"]),
         passenger_kg=float(obj.get("passenger_kg", 75)),
+    )
+
+
+def load_whatif(path: Path) -> WhatIfSpec:
+    obj = load_validated(path, "WhatIf", "what-if spec")
+    base = load_capacity(Path(obj["capacity"]))
+    errors = []
+    if obj["strategy"] not in base.strategies:
+        errors.append(f"what-if spec: {obj['strategy']} is not in the capacity spec's strategies")
+    ids = [v["id"] for v in obj["variants"]]
+    if len(set(ids)) < len(ids):
+        errors.append(f"what-if spec: each variant id may appear once, got {ids}")
+    if errors:
+        raise ContractError(errors)
+    return WhatIfSpec(
+        name=obj["name"],
+        capacity=Path(obj["capacity"]),
+        base=base,
+        strategy=obj["strategy"],
+        variants=tuple(Variant(v["id"], Path(v["building"]), v["change"]) for v in obj["variants"]),
     )
 
 
@@ -201,13 +238,17 @@ def _search_one(spec: CapacitySpec, key: tuple[str, str]) -> dict[str, Any]:
     }
 
 
-def run(spec: CapacitySpec, jobs: int) -> dict[str, Any]:
-    keys = [(p.profile, s) for p in spec.profiles for s in spec.strategies]
+def _search_all(specs: list[CapacitySpec], jobs: int) -> list[dict[str, Any]]:
+    """Every (profile, strategy) search of every spec, in that order, in one process pool."""
+    tasks = [(s, (p.profile, st)) for s in specs for p in s.profiles for st in s.strategies]
     if jobs <= 1:
-        results = [_search_one(spec, k) for k in keys]
-    else:
-        with ProcessPoolExecutor(max_workers=min(jobs, len(keys))) as pool:
-            results = list(pool.map(_search_one, repeat(spec), keys))
+        return [_search_one(s, k) for s, k in tasks]
+    with ProcessPoolExecutor(max_workers=min(jobs, len(tasks))) as pool:
+        return list(pool.map(_search_one, [s for s, _ in tasks], [k for _, k in tasks]))
+
+
+def run(spec: CapacitySpec, jobs: int) -> dict[str, Any]:
+    results = _search_all([spec], jobs)
     return {
         "capacity_version": 1,
         "name": spec.name,
@@ -225,6 +266,29 @@ def run(spec: CapacitySpec, jobs: int) -> dict[str, Any]:
     }
 
 
+def run_whatif(spec: WhatIfSpec, jobs: int) -> dict[str, Any]:
+    specs = [
+        replace(spec.base, building=v.building, strategies=(spec.strategy,)) for v in spec.variants
+    ]
+    results = _search_all(specs, jobs)
+    n = len(spec.base.profiles)
+    return {
+        "whatif_version": 1,
+        "name": spec.name,
+        "inputs": {"capacity": spec.capacity.as_posix(), "core_hash": core_hash()},
+        "strategy": spec.strategy,
+        "variants": [
+            {
+                "id": v.id,
+                "building": v.building.as_posix(),
+                "change": v.change,
+                "results": results[i * n : (i + 1) * n],
+            }
+            for i, v in enumerate(spec.variants)
+        ],
+    }
+
+
 def format_table(data: dict[str, Any]) -> str:
     lines = [f"{'profile':<12} {'strategy':<14} {'load':>7} {'calls/min':>10} {'%/5min':>7}"]
     for r in data["results"]:
@@ -234,3 +298,9 @@ def format_table(data: dict[str, Any]) -> str:
             f"{r['calls_per_min']:>10.1f} {pct:>7}"
         )
     return "\n".join(lines)
+
+
+def format_whatif(data: dict[str, Any]) -> str:
+    return "\n\n".join(
+        f"{v['id']}\n" + format_table({"results": v["results"]}) for v in data["variants"]
+    )

@@ -16,7 +16,7 @@ from typing import Any
 from elevsim import REPO_ROOT
 from elevsim.alloc import CORE_STRATEGIES, STRATEGIES, LinkConfig, RemoteAllocator, make_allocator
 from elevsim.capacity import format_table as format_capacity
-from elevsim.capacity import load_capacity
+from elevsim.capacity import format_whatif, load_capacity, load_whatif, run_whatif
 from elevsim.capacity import run as capacity_run
 from elevsim.carmodel import CarStatic
 from elevsim.check import check_run
@@ -296,24 +296,38 @@ def _cmd_compare(args: argparse.Namespace) -> int:
     return EXIT_CHECK_FAILED if comparison["check_violations"] else EXIT_OK
 
 
-def _cmd_capacity(args: argparse.Namespace) -> int:
-    started = time.perf_counter()
-    spec = load_capacity(args.spec)
-    jobs = args.jobs or os.cpu_count() or 1
-    data = capacity_run(spec, jobs)
+def _write_capacity(
+    out: Path | None, name: str, file: str, data: dict[str, Any], started: float, jobs: int
+) -> None:
     data["env"] = {
         "wall_time_s": round(time.perf_counter() - started, 3),
         "jobs": jobs,
         "python": platform.python_version(),
         "platform": platform.platform(),
     }
-    out_dir: Path = args.out or Path("results") / "capacity" / spec.name
+    out_dir = out or Path("results") / "capacity" / name
     out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "capacity.json").write_text(
-        json.dumps(data, indent=1) + "\n", encoding="utf-8", newline="\n"
-    )
-    print(format_capacity(data))
+    (out_dir / file).write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8", newline="\n")
     print(f"{data['env']['wall_time_s']:.1f} s with {jobs} jobs -> {out_dir}")
+
+
+def _cmd_capacity(args: argparse.Namespace) -> int:
+    started = time.perf_counter()
+    spec = load_capacity(args.spec)
+    jobs = args.jobs or os.cpu_count() or 1
+    data = capacity_run(spec, jobs)
+    _write_capacity(args.out, spec.name, "capacity.json", data, started, jobs)
+    print(format_capacity(data))
+    return EXIT_OK
+
+
+def _cmd_whatif(args: argparse.Namespace) -> int:
+    started = time.perf_counter()
+    spec = load_whatif(args.spec)
+    jobs = args.jobs or os.cpu_count() or 1
+    data = run_whatif(spec, jobs)
+    _write_capacity(args.out, spec.name, "whatif.json", data, started, jobs)
+    print(format_whatif(data))
     return EXIT_OK
 
 
@@ -343,7 +357,7 @@ def _cmd_report(args: argparse.Namespace) -> int:
             print(line)
     current = core_hash()
     for rel in stale(root, current):
-        print(f"warning: {rel} was computed with an older core; rerun elevsim compare or capacity")
+        print(f"warning: {rel} was computed with an older core; rerun the command that wrote it")
     changed = write_report(root, current, args.check)
     for rel in changed:
         print(f"{'out of date' if args.check else 'wrote'}: {rel}")
@@ -420,6 +434,12 @@ def build_parser() -> argparse.ArgumentParser:
     k.add_argument("--jobs", type=int, help="worker processes (default: CPU count)")
     k.add_argument("--out", type=Path, help="default results/capacity/<name>")
     k.set_defaults(func=_cmd_capacity)
+
+    w = sub.add_parser("whatif", help="one method's capacity on variants of the building (C16)")
+    w.add_argument("--spec", type=Path, required=True, help="what-if spec, configs/capacity/")
+    w.add_argument("--jobs", type=int, help="worker processes (default: CPU count)")
+    w.add_argument("--out", type=Path, help="default results/capacity/<name>")
+    w.set_defaults(func=_cmd_whatif)
 
     x = sub.add_parser("explain", help="a passenger's journey and the table behind each choice")
     x.add_argument("run", type=Path, help="run folder with output.csv and trace.jsonl")

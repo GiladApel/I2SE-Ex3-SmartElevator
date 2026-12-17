@@ -306,9 +306,14 @@ Each **card** is sized for one Claude Code session and follows the same loop:
 - **First result** (`results/capacity/office/capacity.json`, 16 searches in 9.4 minutes): `marginal_cost` sustains 22–43% more traffic than the best baseline in every profile. ADR-0017 has the table.
 - **Next.** C16.
 
-### C16 — What-if analysis and `CAPACITY.md`
-- **Goal.** What-if variants as schema-valid contract JSON files: +1 car, an express car, speed +25%, capacity +25%. Capacity curves and the what-if table are generated into `CAPACITY.md`. The README main story section. Tag **`v0.3.0`**.
-- **Next.** C17.
+### C16 — What-if analysis and `CAPACITY.md` ✅
+- **Goal.** What-if variants as schema-valid contract JSON files: +1 car, an express car, speed +25%, capacity +25%. Capacity curves and the what-if table are generated into `CAPACITY.md`. The README main story section.
+- **Done.**
+  - Five variants of the 21-floor, 6-car office in `configs/buildings/whatif_*.json`: +1 car, +1 express car (lobby and floors 11–20), speed +25%, capacity +25%, and one car out of service. `elevsim whatif --spec configs/capacity/whatif_office.json` repeats the C15 search for `marginal_cost` on each (20 searches in 6.4 minutes with 16 jobs).
+  - `elevsim report` generates CAPACITY.md §3–5 (the curves chart, the limits per method, the what-if table, findings chosen by the numbers) and a capacity part of the README main story.
+  - **Result.** A seventh car raises the limit by 15–22%, an express one by 18–29% (most in up-peak); capacity +25% by 9–17%; speed +25% by 0–3%, within the resolution. One car out of service lowers it by 18–22%, and five cars with `marginal_cost` still sustain at least as much as the best baseline with six.
+- **Tag `v0.3.0` only on Gilad's word.**
+- **Next.** C17, the live in-browser simulation or HW, on Gilad's word.
 
 ### C17 — Optional
 - GUI comparison mode (two runs, a shared clock, running totals) published on GitHub Pages.

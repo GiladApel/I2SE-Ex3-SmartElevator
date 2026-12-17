@@ -1,0 +1,33 @@
+{
+  "whatif_version": 1,
+  "name": "office",
+  "capacity": "configs/capacity/office.json",
+  "strategy": "marginal_cost",
+  "variants": [
+    {
+      "id": "plus_car",
+      "building": "configs/buildings/whatif_plus_car.json",
+      "change": "+1 car (7)"
+    },
+    {
+      "id": "express",
+      "building": "configs/buildings/whatif_express.json",
+      "change": "+1 express car (lobby and floors 11–20)"
+    },
+    {
+      "id": "speed",
+      "building": "configs/buildings/whatif_speed.json",
+      "change": "Speed +25% (0.7 → 0.875 floors/s)"
+    },
+    {
+      "id": "capacity",
+      "building": "configs/buildings/whatif_capacity.json",
+      "change": "Capacity +25% (13 → 16 persons, 1,250 kg)"
+    },
+    {
+      "id": "minus_car",
+      "building": "configs/buildings/whatif_minus_car.json",
+      "change": "One car out of service (5)"
+    }
+  ]
+}

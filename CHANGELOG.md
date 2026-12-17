@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+Work after `v0.1.0`, not tagged yet.
+
+- **Journey and explanation (C12):** a Timeline tab in the viewer that follows one passenger's journey, and `elevsim explain RUN ID`, which prints the journey and the cost table behind each choice of car (PRs #25, #27, #29).
+- **Full evaluation (C13):** 160 paired cells (four profiles × four loads × ten seeds) plus 80 cells with one car out of service. `elevsim report` writes the README main story and conclusion from them (PRs #30, #31).
+- **Mutation testing (C14):** a source-level mutation runner for the C++ core and mutmut for the simulator and checker. TESTING §6 shows the scores (core 90.0%, engine and checker 98.7%) and the survivors; `mutation.yml` reruns both (PR #33).
+- **Capacity engine (C15):** `elevsim capacity` finds the highest arrival rate each method sustains, by the divergence criterion of ADR-0017 (PR #34).
+- **What-if analysis (C16):** `elevsim whatif` repeats the search on five variants of the building (+1 car, +1 express car, speed +25%, capacity +25%, one car out of service). `elevsim report` generates `docs/CAPACITY.md`: capacity curves, the limits per method, the what-if table and findings.
+
 ## v0.1.0: Phase 1 (2026-12)
 
 The first complete version: simulator, allocation core on the PC and the ESP32, checker, experiments, replay viewer and generated results.

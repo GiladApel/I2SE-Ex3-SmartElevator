@@ -1,0 +1,132 @@
+{
+  "seed": 2026,
+  "building": {
+    "name": "Benchmark office, capacity +25% (21 floors, 6 cars)",
+    "floors": {
+      "min": 0,
+      "max": 20
+    },
+    "metadata": {
+      "building_type": "office",
+      "lobby_floor": 0,
+      "occupants": 1000,
+      "notes": "What-if variant of office_21f_6c (docs/CAPACITY.md): 13 -> 16 persons and 1000 -> 1250 kg per car"
+    },
+    "elevators": [
+      {
+        "id": "E1",
+        "floors": {
+          "min": 0,
+          "max": 20
+        },
+        "initial_floor": 0,
+        "max_weight_kg": 1250,
+        "max_persons": 16,
+        "door_open_s": 2.0,
+        "door_close_s": 2.5,
+        "max_speed_floors_per_s": 0.7,
+        "acceleration_floors_per_s2": 0.3,
+        "boarding_time_s": {
+          "mean": 1.2,
+          "std": 0.3,
+          "min": 0.5
+        }
+      },
+      {
+        "id": "E2",
+        "floors": {
+          "min": 0,
+          "max": 20
+        },
+        "initial_floor": 0,
+        "max_weight_kg": 1250,
+        "max_persons": 16,
+        "door_open_s": 2.0,
+        "door_close_s": 2.5,
+        "max_speed_floors_per_s": 0.7,
+        "acceleration_floors_per_s2": 0.3,
+        "boarding_time_s": {
+          "mean": 1.2,
+          "std": 0.3,
+          "min": 0.5
+        }
+      },
+      {
+        "id": "E3",
+        "floors": {
+          "min": 0,
+          "max": 20
+        },
+        "initial_floor": 0,
+        "max_weight_kg": 1250,
+        "max_persons": 16,
+        "door_open_s": 2.0,
+        "door_close_s": 2.5,
+        "max_speed_floors_per_s": 0.7,
+        "acceleration_floors_per_s2": 0.3,
+        "boarding_time_s": {
+          "mean": 1.2,
+          "std": 0.3,
+          "min": 0.5
+        }
+      },
+      {
+        "id": "E4",
+        "floors": {
+          "min": 0,
+          "max": 20
+        },
+        "initial_floor": 0,
+        "max_weight_kg": 1250,
+        "max_persons": 16,
+        "door_open_s": 2.0,
+        "door_close_s": 2.5,
+        "max_speed_floors_per_s": 0.7,
+        "acceleration_floors_per_s2": 0.3,
+        "boarding_time_s": {
+          "mean": 1.2,
+          "std": 0.3,
+          "min": 0.5
+        }
+      },
+      {
+        "id": "E5",
+        "floors": {
+          "min": 0,
+          "max": 20
+        },
+        "initial_floor": 0,
+        "max_weight_kg": 1250,
+        "max_persons": 16,
+        "door_open_s": 2.0,
+        "door_close_s": 2.5,
+        "max_speed_floors_per_s": 0.7,
+        "acceleration_floors_per_s2": 0.3,
+        "boarding_time_s": {
+          "mean": 1.2,
+          "std": 0.3,
+          "min": 0.5
+        }
+      },
+      {
+        "id": "E6",
+        "floors": {
+          "min": 0,
+          "max": 20
+        },
+        "initial_floor": 0,
+        "max_weight_kg": 1250,
+        "max_persons": 16,
+        "door_open_s": 2.0,
+        "door_close_s": 2.5,
+        "max_speed_floors_per_s": 0.7,
+        "acceleration_floors_per_s2": 0.3,
+        "boarding_time_s": {
+          "mean": 1.2,
+          "std": 0.3,
+          "min": 0.5
+        }
+      }
+    ]
+  }
+}

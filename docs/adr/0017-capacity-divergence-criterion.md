@@ -34,7 +34,7 @@ The benchmark office (21 floors, 6 cars, 1,000 occupants), four profiles, four m
 | Inter-floor | 57.6 | 28.8 | `look_eta` and `round_robin` 43.7 | +32% |
 
 - `nearest_car` cannot sustain the nominal up-peak and down-peak rates (λ* at 0.91× and 0.74×).
-- The curves and the what-if variants are card C16; these numbers are read from `results/capacity/office/capacity.json`.
+- The curves and the what-if variants (card C16) are generated into [CAPACITY.md](../CAPACITY.md); these numbers are read from `results/capacity/office/capacity.json`.
 
 ## Consequences
 - With θ = 5%, λ* lies slightly above the true service rate: a load that piles up 5% of its arrivals still passes. Growth equals 1 − μ/λ for a queue with service rate μ, so λ* ≤ μ / 0.95, about 5% above μ. The bias is the same for every method and building, so comparisons hold. The probes are kept so the curves can show it.
