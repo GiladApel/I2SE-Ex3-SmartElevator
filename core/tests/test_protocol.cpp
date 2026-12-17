@@ -122,7 +122,7 @@ TEST_CASE("malformed car and snapshot fields are refused, field by field") {
         CHECK(code_of(s, with(kConfigure, fix.first, fix.second)) == "bad_message");
     }
     const std::string snap = "[1,0,1,3000,3,0,[],[3]]";
-    for (const std::string& to : {
+    for (const char* to : {
              "[1,0,1,3000,3,0,[],[3],0]",
              "[1,0,1,3000,3,0,5,[3]]",
              "[1,0,1,3000,3,0,[[1]],[3]]",
