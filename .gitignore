@@ -42,3 +42,6 @@ Thumbs.db
 
 # C++ build trees
 build-*/
+
+# Browser core, built by scripts/wasm.sh (CI builds it for Pages)
+gui/elevcore.wasm

@@ -21,3 +21,4 @@ Each file records one real decision: its context, the options, the decision and 
 | [0015](0015-tooling-quality-gates-ci.md) | Tooling, quality gates and CI |
 | [0016](0016-experiment-design.md) | Experiment design: paired runs, win counts, ablations |
 | [0017](0017-capacity-divergence-criterion.md) | Capacity: the divergence criterion and the search |
+| [0018](0018-live-browser-simulation.md) | Live simulation in the browser: the core in WebAssembly, byte parity with Python |

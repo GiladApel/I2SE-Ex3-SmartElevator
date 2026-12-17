@@ -17,8 +17,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
-      - name: Viewer logic (CSV parsing, trapezoid interpolation, demo replay)
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Core in WebAssembly (pinned official emsdk image, ADR-0018)
+        run: bash scripts/wasm.sh
+      - name: Viewer logic, WASM core and browser engine parity (ADR-0014, ADR-0018)
         run: node --test "gui/tests/*.test.js"
+      - name: Browser smoke test of the Live tab
+        run: python scripts/smoke.py
 
   test:
     name: ${{ matrix.os }} / py${{ matrix.python }}

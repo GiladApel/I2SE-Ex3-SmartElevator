@@ -1,0 +1,67 @@
+{
+ "live_version": 1,
+ "proposed": "marginal_cost",
+ "baselines": [
+  "look_eta",
+  "nearest_car",
+  "round_robin"
+ ],
+ "buildings": [
+  {
+   "path": "configs/buildings/office_21f_6c.json",
+   "sha256": "b9e9f902e779831307938bbc4cfb0f87f533159c0a7ce2a5b2d8ce98120d72e8",
+   "floors": 21,
+   "cars": 6,
+   "text": "{\n  \"seed\": 2026,\n  \"building\": {\n    \"name\": \"Benchmark office (21 floors, 6 cars)\",\n    \"floors\": {\n      \"min\": 0,\n      \"max\": 20\n    },\n    \"metadata\": {\n      \"building_type\": \"office\",\n      \"lobby_floor\": 0,\n      \"occupants\": 1000,\n      \"notes\": \"Benchmark building for experiments; values are ASSUMPTIONS, see docs/ADR-0016\"\n    },\n    \"elevators\": [\n      {\n        \"id\": \"E1\",\n        \"floors\": {\n          \"min\": 0,\n          \"max\": 20\n        },\n        \"initial_floor\": 0,\n        \"max_weight_kg\": 1000,\n        \"max_persons\": 13,\n        \"door_open_s\": 2.0,\n        \"door_close_s\": 2.5,\n        \"max_speed_floors_per_s\": 0.7,\n        \"acceleration_floors_per_s2\": 0.3,\n        \"boarding_time_s\": {\n          \"mean\": 1.2,\n          \"std\": 0.3,\n          \"min\": 0.5\n        }\n      },\n      {\n        \"id\": \"E2\",\n        \"floors\": {\n          \"min\": 0,\n          \"max\": 20\n        },\n        \"initial_floor\": 0,\n        \"max_weight_kg\": 1000,\n        \"max_persons\": 13,\n        \"door_open_s\": 2.0,\n        \"door_close_s\": 2.5,\n        \"max_speed_floors_per_s\": 0.7,\n        \"acceleration_floors_per_s2\": 0.3,\n        \"boarding_time_s\": {\n          \"mean\": 1.2,\n          \"std\": 0.3,\n          \"min\": 0.5\n        }\n      },\n      {\n        \"id\": \"E3\",\n        \"floors\": {\n          \"min\": 0,\n          \"max\": 20\n        },\n        \"initial_floor\": 0,\n        \"max_weight_kg\": 1000,\n        \"max_persons\": 13,\n        \"door_open_s\": 2.0,\n        \"door_close_s\": 2.5,\n        \"max_speed_floors_per_s\": 0.7,\n        \"acceleration_floors_per_s2\": 0.3,\n        \"boarding_time_s\": {\n          \"mean\": 1.2,\n          \"std\": 0.3,\n          \"min\": 0.5\n        }\n      },\n      {\n        \"id\": \"E4\",\n        \"floors\": {\n          \"min\": 0,\n          \"max\": 20\n        },\n        \"initial_floor\": 0,\n        \"max_weight_kg\": 1000,\n        \"max_persons\": 13,\n        \"door_open_s\": 2.0,\n        \"door_close_s\": 2.5,\n        \"max_speed_floors_per_s\": 0.7,\n        \"acceleration_floors_per_s2\": 0.3,\n        \"boarding_time_s\": {\n          \"mean\": 1.2,\n          \"std\": 0.3,\n          \"min\": 0.5\n        }\n      },\n      {\n        \"id\": \"E5\",\n        \"floors\": {\n          \"min\": 0,\n          \"max\": 20\n        },\n        \"initial_floor\": 0,\n        \"max_weight_kg\": 1000,\n        \"max_persons\": 13,\n        \"door_open_s\": 2.0,\n        \"door_close_s\": 2.5,\n        \"max_speed_floors_per_s\": 0.7,\n        \"acceleration_floors_per_s2\": 0.3,\n        \"boarding_time_s\": {\n          \"mean\": 1.2,\n          \"std\": 0.3,\n          \"min\": 0.5\n        }\n      },\n      {\n        \"id\": \"E6\",\n        \"floors\": {\n          \"min\": 0,\n          \"max\": 20\n        },\n        \"initial_floor\": 0,\n        \"max_weight_kg\": 1000,\n        \"max_persons\": 13,\n        \"door_open_s\": 2.0,\n        \"door_close_s\": 2.5,\n        \"max_speed_floors_per_s\": 0.7,\n        \"acceleration_floors_per_s2\": 0.3,\n        \"boarding_time_s\": {\n          \"mean\": 1.2,\n          \"std\": 0.3,\n          \"min\": 0.5\n        }\n      }\n    ]\n  }\n}\n"
+  },
+  {
+   "path": "configs/buildings/office_12f_3c.json",
+   "sha256": "5b4a512c0cf8f91e5c66c4cebc0b13b62b8cf9b2cec5906bdc04ee43d2b20d1e",
+   "floors": 12,
+   "cars": 3,
+   "text": "{\n  \"seed\": 2026,\n  \"building\": {\n    \"name\": \"Mid-size office (12 floors, 3 cars)\",\n    \"floors\": {\n      \"min\": 0,\n      \"max\": 11\n    },\n    \"metadata\": {\n      \"building_type\": \"office\",\n      \"lobby_floor\": 0,\n      \"occupants\": 500,\n      \"notes\": \"Viewer scenarios; same seed, floors and occupants as its 3-car/1-car twin, so both get the same requests\"\n    },\n    \"elevators\": [\n      {\n        \"id\": \"E1\",\n        \"floors\": {\n          \"min\": 0,\n          \"max\": 11\n        },\n        \"initial_floor\": 0,\n        \"max_weight_kg\": 1000,\n        \"max_persons\": 13,\n        \"door_open_s\": 2.0,\n        \"door_close_s\": 2.5,\n        \"max_speed_floors_per_s\": 0.7,\n        \"acceleration_floors_per_s2\": 0.3,\n        \"boarding_time_s\": {\n          \"mean\": 1.2,\n          \"std\": 0.3,\n          \"min\": 0.5\n        }\n      },\n      {\n        \"id\": \"E2\",\n        \"floors\": {\n          \"min\": 0,\n          \"max\": 11\n        },\n        \"initial_floor\": 0,\n        \"max_weight_kg\": 1000,\n        \"max_persons\": 13,\n        \"door_open_s\": 2.0,\n        \"door_close_s\": 2.5,\n        \"max_speed_floors_per_s\": 0.7,\n        \"acceleration_floors_per_s2\": 0.3,\n        \"boarding_time_s\": {\n          \"mean\": 1.2,\n          \"std\": 0.3,\n          \"min\": 0.5\n        }\n      },\n      {\n        \"id\": \"E3\",\n        \"floors\": {\n          \"min\": 0,\n          \"max\": 11\n        },\n        \"initial_floor\": 0,\n        \"max_weight_kg\": 1000,\n        \"max_persons\": 13,\n        \"door_open_s\": 2.0,\n        \"door_close_s\": 2.5,\n        \"max_speed_floors_per_s\": 0.7,\n        \"acceleration_floors_per_s2\": 0.3,\n        \"boarding_time_s\": {\n          \"mean\": 1.2,\n          \"std\": 0.3,\n          \"min\": 0.5\n        }\n      }\n    ]\n  }\n}\n"
+  }
+ ],
+ "profiles": {
+  "up_peak": {
+   "profile": "up_peak",
+   "duration_s": 3600,
+   "shares": {
+    "incoming": 0.85,
+    "outgoing": 0.05,
+    "inter_floor": 0.1
+   },
+   "rate_pct_occupants_per_5min": 12.0
+  },
+  "down_peak": {
+   "profile": "down_peak",
+   "duration_s": 3600,
+   "shares": {
+    "incoming": 0.05,
+    "outgoing": 0.85,
+    "inter_floor": 0.1
+   },
+   "rate_pct_occupants_per_5min": 11.0
+  },
+  "lunch": {
+   "profile": "lunch",
+   "duration_s": 3600,
+   "shares": {
+    "incoming": 0.4,
+    "outgoing": 0.4,
+    "inter_floor": 0.2
+   },
+   "rate_pct_occupants_per_5min": 9.0
+  },
+  "inter_floor": {
+   "profile": "inter_floor",
+   "duration_s": 3600,
+   "shares": {
+    "incoming": 0.1,
+    "outgoing": 0.1,
+    "inter_floor": 0.8
+   },
+   "rate_pct_occupants_per_5min": 6.0
+  }
+ }
+}

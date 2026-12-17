@@ -145,6 +145,7 @@ def _copy_tree_for_report(dst: Path) -> None:
         capacity.DOC,
         "gui/scenarios.json",
         "results",
+        "configs",  # gui/live.json carries the Live tab's buildings and profiles
     ]:
         src = REPO / rel
         (dst / rel).parent.mkdir(parents=True, exist_ok=True)

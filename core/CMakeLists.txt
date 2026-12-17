@@ -68,6 +68,24 @@ target_link_libraries(elevcore_core PUBLIC ArduinoJson)
 target_compile_definitions(elevcore_core PRIVATE ELEVCORE_CORE_HASH="${ELEVCORE_CORE_HASH}")
 elevcore_flags(elevcore_core)
 
+# Browser build (live simulation, ADR-0018): the same core and C ABI as a standalone module with
+# no Emscripten JS glue; gui/core.js loads it. scripts/wasm.sh runs this in the pinned emsdk image.
+if(EMSCRIPTEN)
+  add_executable(elevcore_wasm capi/elevcore_c.cpp)
+  target_include_directories(elevcore_wasm PRIVATE capi)
+  target_link_libraries(elevcore_wasm PRIVATE elevcore_core)
+  set_target_properties(elevcore_wasm PROPERTIES OUTPUT_NAME "elevcore" SUFFIX ".wasm"
+    RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/core)
+  set(ELEVCORE_EXPORTS _elevcore_abi_version _elevcore_core_hash _elevcore_session_new
+    _elevcore_session_free _elevcore_handle _elevcore_car_new _elevcore_car_free
+    _elevcore_car_plan _malloc _free)
+  list(JOIN ELEVCORE_EXPORTS "," ELEVCORE_EXPORTS)
+  target_link_options(elevcore_wasm PRIVATE -sSTANDALONE_WASM --no-entry -sFILESYSTEM=0
+    -sALLOW_MEMORY_GROWTH=1 "-sEXPORTED_FUNCTIONS=${ELEVCORE_EXPORTS}")
+  elevcore_flags(elevcore_wasm)
+  return()
+endif()
+
 # Shared library for Python: build/core/elevcore.dll | libelevcore.so
 add_library(elevcore SHARED capi/elevcore_c.cpp)
 target_include_directories(elevcore PUBLIC capi)

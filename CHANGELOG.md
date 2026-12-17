@@ -8,6 +8,12 @@ Work after `v0.1.0`, not tagged yet.
 - **Full evaluation (C13):** 160 paired cells (four profiles × four loads × ten seeds) plus 80 cells with one car out of service. `elevsim report` writes the README main story and conclusion from them (PRs #30, #31).
 - **Mutation testing (C14):** a source-level mutation runner for the C++ core and mutmut for the simulator and checker. TESTING §6 shows the scores (core 90.0%, engine and checker 98.7%) and the survivors; `mutation.yml` reruns both (PR #33).
 - **Capacity engine (C15):** `elevsim capacity` finds the highest arrival rate each method sustains, by the divergence criterion of ADR-0017 (PR #34).
+- **Live simulation in the viewer (ADR-0018):** the C++ core in WebAssembly allocates every call in the page. The Live tab opens first and offers:
+  - a building, a traffic profile, a rate and a seed;
+  - clicks that add a passenger, or take a car out of service and bring it back;
+  - a side-by-side comparison with a baseline.
+
+  The browser engine writes the same `output.csv` bytes as Python on every recorded run. `elevsim replay` checks an exported live session on the PC.
 - **What-if analysis (C16):** `elevsim whatif` repeats the search on five variants of the building (+1 car, +1 express car, speed +25%, capacity +25%, one car out of service). `elevsim report` generates `docs/CAPACITY.md`: capacity curves, the limits per method, the what-if table and findings.
 
 ## v0.1.0: Phase 1 (2026-12)

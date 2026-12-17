@@ -3,7 +3,7 @@ name: GUI on GitHub Pages
 on:
   push:
     branches: [main]
-    paths: ["gui/**", ".github/workflows/pages.yml"]
+    paths: ["gui/**", "core/**", "scripts/wasm.sh", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -26,17 +26,19 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
+      - name: Core in WebAssembly (pinned official emsdk image, ADR-0018)
+        run: bash scripts/wasm.sh
       - name: Viewer tests
         run: node --test "gui/tests/*.test.js"
-      - name: Stage the site (viewer + demo runs, no tests)
+      - name: Stage the site (viewer + demo runs + core, no tests)
         run: |
           mkdir -p _site
-          cp gui/index.html gui/*.js gui/*.css gui/*.json _site/
+          cp gui/index.html gui/*.js gui/*.css gui/*.json gui/elevcore.wasm _site/
           cp -r gui/runs _site/
-          # cache tag per commit, so browsers never mix old and new scripts
+          # cache tag per commit, so browsers never mix old and new scripts or core
           v="${GITHUB_SHA::10}"
-          sed -i -E "s#(href|src)=\"(style\.css|i18n\.js|lib\.js|viewer\.js)\"#\1=\"\2?v=$v\"#g" _site/index.html
-          test "$(grep -o "?v=$v" _site/index.html | wc -l)" -eq 4
+          sed -i -E "s#(href|src)=\"(style\.css|[a-z0-9]+\.js|elevcore\.wasm)\"#\1=\"\2?v=$v\"#g" _site/index.html
+          test "$(grep -o "?v=$v" _site/index.html | wc -l)" -eq 10
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
