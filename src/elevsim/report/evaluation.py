@@ -94,5 +94,29 @@ def identical(cells: dict[Key, dict[str, dict[str, str]]], a: str, b: str) -> in
     return sum(all(c[a][x] == c[b][x] for x in cols) for c in cells.values())
 
 
+def worst_trip(
+    cells: dict[Key, dict[str, dict[str, str]]], a: str, b: str, load: str
+) -> tuple[float, float]:
+    """The longest single trip of a and of b at one load, over the cells where both drained."""
+    rows = [
+        (c[a], c[b])
+        for k, c in cells.items()
+        if k[1] == load and c[a]["drained"] == c[b]["drained"] == "true"
+    ]
+    return max(float(x["total_max"]) for x, _ in rows), max(float(y["total_max"]) for _, y in rows)
+
+
+def loss_margins(
+    cells: dict[Key, dict[str, dict[str, str]]], proposed: str, others: list[str], metric: str
+) -> dict[Key, float]:
+    """Cells the proposed strategy did not win, with how far it was behind the best baseline."""
+    out = {}
+    for k, cell in cells.items():
+        if not wins_all(cell, proposed, others, metric):
+            best = min(float(cell[o][metric]) for o in others if cell[o]["drained"] == "true")
+            out[k] = round(float(cell[proposed][metric]) - best, 3)
+    return out
+
+
 def p_value(won: int, lost: int) -> float:
     return sign_test(won, lost)

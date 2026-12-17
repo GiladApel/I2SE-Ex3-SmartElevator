@@ -225,7 +225,10 @@ def _scenarios(root: Path) -> list[str]:
 def results(root: Path, current_core: str) -> str:
     c, o = load_json(root, PHASE1), load_json(root, OUTAGE)
     out = [
-        "### The v0.1.0 snapshot (`phase1`)",
+        "<details>",
+        "<summary><b>The v0.1.0 snapshot</b> (<code>phase1</code>, 80 cells; <code>outage</code>, "
+        "10 cells): the numbers the replay viewer shows. Click to open.</summary>",
+        "",
         "Four traffic profiles × four loads (50–200%) × five seeds: the win counts the replay "  # noqa: RUF001
         "viewer shows. The full evaluation (ten seeds, more failure cells) is in the main story "
         "above. " + _inputs(c, current_core),
@@ -242,6 +245,8 @@ def results(root: Path, current_core: str) -> str:
         _inputs(o, current_core),
         "",
         *_strategy_table(o),
+        "",
+        "</details>",
         "",
         "### Viewer scenarios",
         "The runs the replay viewer ships with (`gui/scenarios.json`), each under every method.",
@@ -312,6 +317,10 @@ def _pct(a: float, b: float) -> str:
     """How a compares with b, in words: '12% fewer' / '3% more'."""
     d = (a - b) / b
     return f"{abs(d):.0%} {'more' if d > 0 else 'fewer'}"
+
+
+def _and(items: list[str]) -> str:
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
 
 
 def _eval(root: Path) -> tuple[dict[str, Any], dict[ev.Key, dict[str, dict[str, str]]]]:
@@ -426,6 +435,31 @@ def _against_rival(strongest: str, me: ev.Tail, rival: ev.Tail) -> str:
     )
 
 
+def _outage(root: Path, prop: str, base: list[str], strongest: str) -> str:
+    o = load_json(root, EVAL_OUTAGE)
+    cells = ev.by_cell(cell_rows(root, EVAL_OUTAGE))
+    won = sum(ev.wins_all(cell, prop, base, "total_mean") for cell in cells.values())
+    mean = _versus(o, "total_mean", "all")
+    line = (
+        f"- **A car out of service.** With one car out for 10 minutes ({o['cells']} cells), ours "
+        f"still had the lowest mean total time of all four methods in {won} of {o['cells']} "
+        f"cells, and beat `{strongest}` on the mean in {_won(mean[strongest])}."
+    )
+    if "no_capacity_filter" not in mean:
+        return line
+    v = mean["no_capacity_filter"]
+    verdict = "a significant" if v["p_value"] < 0.05 else "no significant"
+    line += f" The capacity filter made {verdict} difference to the mean there: won {_won(v)}"
+    top = max({k[1] for k in cells}, key=float)
+    worst, worst_without = ev.worst_trip(cells, prop, "no_capacity_filter", top)
+    if worst > worst_without:
+        line += (
+            f"; at {_load(top)} load its worst trip is again longer ({worst:.0f} s against "
+            f"{worst_without:.0f} s)"
+        )
+    return line + "."
+
+
 def conclusion(root: Path) -> str:
     c, cells = _eval(root)
     prop = c["proposed"]
@@ -434,8 +468,11 @@ def conclusion(root: Path) -> str:
     m = ev.wins_matrix(cells, prop, base, "total_mean")
     all_won = sum(w for w, _ in m.wins.values())
     strongest = min(base, key=lambda s: (mean[s]["won"], s))
+    margins = ev.loss_margins(cells, prop, base, "total_mean")
     losses = [
-        f"{PROFILES.get(pr, pr).lower()} at {_load(x)} ({n - w} of {n})"
+        f"{PROFILES.get(pr, pr).lower()} at {_load(x)} ({n - w} of {n}, by "
+        + _and([f"{d:.1f}" for k, d in margins.items() if k[:2] == (pr, x)])
+        + " s)"
         for pr in m.profiles
         for x in m.loads
         for w, n in [m.wins[(pr, x)]]
@@ -471,18 +508,18 @@ def conclusion(root: Path) -> str:
         same = ev.identical(cells, prop, "no_capacity_filter")
         top = f"load:{m.loads[-1]}"
         v = _versus(c, "total_p95", top)["no_capacity_filter"]
-        nocap = tails["no_capacity_filter"]
+        worst, worst_without = ev.worst_trip(cells, prop, "no_capacity_filter", m.loads[-1])
         price = (
-            f" The price: the single worst trip in those cells is longer with it "
-            f"({me.total_max_s:.0f} s "
-            f"against {nocap.total_max_s:.0f} s)."
-            if me.total_max_s > nocap.total_max_s
+            " The price: at that load its single worst trip is longer "
+            f"({worst:.0f} s against {worst_without:.0f} s, over the cells where both drained)."
+            if worst > worst_without
             else ""
         )
         lines.append(
             f"- **The capacity filter is insurance.** It changes nothing in {same} of "
             f"{c['cells']} cells. At {_load(m.loads[-1])} load it won p95 in {_won(v)}.{price}"
         )
+    lines.append(_outage(root, prop, base, strongest))
     board = [load_json(root, rel) for rel in parity_files(root) if rel.count("/") == 2]
     calls = sum(p["compared"] for p in board)
     mism = sum(t["mismatches"] for p in board for t in p["targets"])
