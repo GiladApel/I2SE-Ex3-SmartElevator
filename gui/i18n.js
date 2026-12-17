@@ -73,7 +73,7 @@
       },
       tabs: { why: "למה המעלית הזו", timeline: "ציר זמן", compare: "השוואת שיטות", board: "ESP32" },
       tlHead: "קומה מול זמן, קו לכל מעלית. לחיצה קופצת לאותו רגע.",
-      tlLegend: { car: "מעלית", stop: "דלתות פתוחות", wait: "המתנה של הנוסע", ride: "הנסיעה שלו", out: "מושבתת" },
+      tlLegend: { car: "מעלית", stop: "דלתות פתוחות (הקו מתעבה)", wait: "המתנה של הנוסע", ride: "הנסיעה שלו", out: "מושבתת" },
       tlTip: (car, floor, at) => `${car} · ${floor} · ${at}`,
       journey: {
         call: (car) => `קרא · ${car}`,
@@ -230,7 +230,7 @@
       },
       tabs: { why: "Why this elevator", timeline: "Timeline", compare: "Methods", board: "ESP32" },
       tlHead: "Floor over time, one line per elevator. Click to jump to that moment.",
-      tlLegend: { car: "Elevator", stop: "Doors open", wait: "Passenger waiting", ride: "Their ride", out: "Out of service" },
+      tlLegend: { car: "Elevator", stop: "Doors open (the line thickens)", wait: "Passenger waiting", ride: "Their ride", out: "Out of service" },
       tlTip: (car, floor, at) => `${car} · ${floor} · ${at}`,
       journey: {
         call: (car) => `Called · ${car}`,

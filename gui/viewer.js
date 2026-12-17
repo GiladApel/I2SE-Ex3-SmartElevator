@@ -342,7 +342,8 @@
     const tlItems = run.cars.length <= CAR_HUES.length
       ? run.cars.map((c, i) => ["pill", carColor(i), c.id])
       : [["pill", carColor(0), T.tlLegend.car]];
-    tlItems.push(["pill thick", C.ink2, T.tlLegend.stop], ["pill dash", C.ink, T.tlLegend.wait], ["pill", C.ink, T.tlLegend.ride], ["pill band", "rgba(242,98,107,0.45)", T.tlLegend.out]);
+    const stopSwatch = run.cars.length <= CAR_HUES.length ? `linear-gradient(90deg, ${run.cars.map((_, i) => carColor(i)).join(", ")})` : carColor(0);
+    tlItems.push(["pill thick", stopSwatch, T.tlLegend.stop], ["pill dash", C.ink, T.tlLegend.wait], ["pill", C.ink, T.tlLegend.ride], ["pill band", "rgba(242,98,107,0.45)", T.tlLegend.out]);
     for (const [cls, color, label] of tlItems) {
       const li = el("li");
       const sw = el("i", cls);
@@ -1795,43 +1796,6 @@
         }
       });
       tctx.globalAlpha = alpha;
-      // the selected passenger, in white: waiting dashed, riding solid on the car's line
-      const st = focus.steps;
-      for (let k = 0; k < st.length; k++) {
-        const s = st[k];
-        const next = st[k + 1];
-        if ((s.kind === "call" || s.kind === "retry") && next) {
-          tctx.strokeStyle = C.ink;
-          tctx.lineWidth = 2;
-          tctx.setLineDash([5, 4]);
-          tctx.beginPath();
-          tctx.moveTo(g.X(Math.max(s.t, g.t0)), g.Y(s.floor));
-          tctx.lineTo(g.X(Math.min(next.t, g.t1)), g.Y(s.floor));
-          tctx.stroke();
-          tctx.setLineDash([]);
-        }
-        if (s.kind === "pickup" && next) {
-          const tr = run.tracks[run.cars.findIndex((c) => c.id === s.car)];
-          tlPath(g, tr, s.t, next.t);
-          tctx.strokeStyle = "#0f161c";
-          tctx.lineWidth = 7;
-          tctx.stroke();
-          tlPath(g, tr, s.t, next.t);
-          tctx.strokeStyle = C.ink;
-          tctx.lineWidth = 3.5;
-          tctx.stroke();
-        }
-      }
-      for (const s of st) {
-        if (s.t < g.t0 || s.t > g.t1) continue;
-        tctx.fillStyle = s.kind === "bounce" ? C.bad : C.ink;
-        tctx.strokeStyle = "#0f161c";
-        tctx.lineWidth = 2;
-        tctx.beginPath();
-        tctx.arc(g.X(s.t), g.Y(s.floor), 4.5, 0, Math.PI * 2);
-        tctx.fill();
-        tctx.stroke();
-      }
       tctx.globalAlpha = 1;
     };
     tctx.save();
@@ -1848,6 +1812,7 @@
     tctx.clip();
     drawLayer(0.35);
     tctx.restore();
+    tlPassenger(g, focus.steps);
 
     // playhead and direct car labels
     tctx.strokeStyle = "rgba(232,241,242,0.5)";
@@ -1890,6 +1855,46 @@
       tctx.textAlign = T.dir === "rtl" ? "right" : "left";
       tctx.fillText(text, T.dir === "rtl" ? x + w - 6 : x + 6, y + 10);
       tctx.direction = "ltr";
+    }
+  }
+
+  // The selected passenger, in white at full strength on both sides of the playhead (the dimmed
+  // "still to come" layer is for the cars only): waiting dashed, riding solid on the car's line.
+  function tlPassenger(g, st) {
+    for (let k = 0; k < st.length; k++) {
+      const s = st[k];
+      const next = st[k + 1];
+      if ((s.kind === "call" || s.kind === "retry") && next) {
+        tctx.strokeStyle = C.ink;
+        tctx.lineWidth = 2;
+        tctx.setLineDash([5, 4]);
+        tctx.beginPath();
+        tctx.moveTo(g.X(Math.max(s.t, g.t0)), g.Y(s.floor));
+        tctx.lineTo(g.X(Math.min(next.t, g.t1)), g.Y(s.floor));
+        tctx.stroke();
+        tctx.setLineDash([]);
+      }
+      if (s.kind === "pickup" && next) {
+        const tr = run.tracks[run.cars.findIndex((c) => c.id === s.car)];
+        tlPath(g, tr, s.t, next.t);
+        tctx.strokeStyle = "#0f161c";
+        tctx.lineWidth = 7;
+        tctx.stroke();
+        tlPath(g, tr, s.t, next.t);
+        tctx.strokeStyle = C.ink;
+        tctx.lineWidth = 3.5;
+        tctx.stroke();
+      }
+    }
+    for (const s of st) {
+      if (s.t < g.t0 || s.t > g.t1) continue;
+      tctx.fillStyle = s.kind === "bounce" ? C.bad : C.ink;
+      tctx.strokeStyle = "#0f161c";
+      tctx.lineWidth = 2;
+      tctx.beginPath();
+      tctx.arc(g.X(s.t), g.Y(s.floor), 4.5, 0, Math.PI * 2);
+      tctx.fill();
+      tctx.stroke();
     }
   }
 
