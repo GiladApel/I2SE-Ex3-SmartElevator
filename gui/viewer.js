@@ -84,9 +84,11 @@
   }
 
   const s1 = (ms) => (ms / 1000).toFixed(1);
+  // mm:ss, and h:mm:ss from an hour on (a live run can go on for hours).
   function clock(ms) {
     const s = Math.max(0, Math.floor(ms / 1000));
-    return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+    const two = (n) => String(n).padStart(2, "0");
+    return s < 3600 ? `${two(Math.floor(s / 60))}:${two(s % 60)}` : `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`;
   }
   const floorName = (f) => T.floor(f);
   const methodName = (s) => T.methods[s] || s;
@@ -440,10 +442,12 @@
   }
 
   // ---------- metrics, log, clock ----------
+  // A change counts up; a first value (on load, or back from Live) shows at once: it must not
+  // depend on animation frames, which a hidden or throttled page may not get.
   function countUp(node, value, digits) {
-    const from = node._v === undefined ? 0 : node._v;
+    const from = node._v;
     node._v = value;
-    if (reduced || from === value) {
+    if (reduced || from === undefined || from === value) {
       node.textContent = value.toFixed(digits);
       return;
     }
@@ -549,7 +553,7 @@
       const mode = p.info.out ? "out" : p.st.mode === "opening" || p.st.mode === "closing" ? "open" : p.st.mode;
       const chip = el("button", `cb ${mode}${ui.sel && ui.sel.kind === "car" && ui.sel.id === p.car.id ? " on" : ""}`);
       chip.type = "button";
-      const next = p.info.queue.slice(0, 3).map((f) => (f === run.floors[0] ? T.lobby[0] : f));
+      const next = L.nextStops(p.info.queue, Math.round(p.st.floor), p.st.mode === "moving").slice(0, 3).map((f) => (f === run.floors[0] ? T.lobby[0] : f));
       chip.append(el("b", "mono", p.car.id), el("span", "mono fl", `${p.label}${p.arrow}`), el("span", "mono", `${p.st.persons}/${p.car.capacity}`));
       if (next.length) chip.append(el("small", "mono", `${T.dir === "rtl" ? "←" : "→"}${next.join("·")}`));
       chip.title = T.carTip(p.car.id, Math.round(p.info.load_kg), p.info.stops);
@@ -1002,7 +1006,6 @@
       rows.append(r);
     }
     pane.append(rows);
-    if (kinds.tcp && kinds.tcp.answered < kinds.tcp.compared) pane.append(el("p", "note", T.boardNote));
   }
 
   // ---------- scene ----------
@@ -2385,6 +2388,7 @@
     rate.max = "3";
     rate.step = "0.25";
     rate.value = String(lv.opts.load);
+    rate.setAttribute("aria-label", L2.rate);
     const out = el("output", "mono");
     const showRate = () => {
       const x = Number(rate.value);
@@ -2405,6 +2409,7 @@
     seed.min = "0";
     seed.max = "9999";
     seed.value = String(lv.opts.k);
+    seed.setAttribute("aria-label", L2.seed);
     seed.addEventListener("change", () => {
       lv.opts.k = Math.max(0, Math.floor(Number(seed.value) || 0));
       liveTraffic({ k: lv.opts.k });
@@ -2414,12 +2419,14 @@
     const box = el("input");
     box.type = "checkbox";
     box.checked = lv.opts.compare;
+    box.setAttribute("aria-label", L2.compare);
     box.addEventListener("change", () => {
       lv.opts.compare = box.checked;
       startLive();
     });
     cmp.append(box, el("i"));
     const pick = el("select");
+    pick.setAttribute("aria-label", L2.baseline);
     for (const s of lv.data.baselines) {
       const o = el("option", "", methodName(s));
       o.value = s;
@@ -2761,7 +2768,12 @@
       setPlaying(!play.playing);
     }
   });
+  document.fonts.ready.then(() => {
+    ui.barKey = "";
+    ui.dirty = true;
+  });
   window.addEventListener("resize", () => {
+    ui.barKey = "";
     ui.dirty = true;
     if (!$("tour").hidden) tourStep();
   });

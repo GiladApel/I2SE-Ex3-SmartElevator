@@ -438,3 +438,11 @@ test("the board summary is complete only when every call was answered with the s
   assert.equal(s.answered, 1176);
   assert.equal(s.mismatches, 2);
 });
+
+test("next stops leave out the stop a standing car is serving, and keep a floor it comes back to", () => {
+  assert.deepEqual(L.nextStops([0, 2, 13], 0, false), [2, 13]);
+  assert.deepEqual(L.nextStops([5, 6, 5], 5, false), [6, 5]);
+  assert.deepEqual(L.nextStops([5, 6, 5], 4, false), [5, 6, 5]);
+  assert.deepEqual(L.nextStops([5, 6], 5, true), [5, 6]);
+  assert.deepEqual(L.nextStops([], 3, false), []);
+});
