@@ -2668,7 +2668,7 @@
   function showTip(btn) {
     const tip = $("tip");
     delete tip.dataset.scene;
-    tip.textContent = T[btn.dataset.info];
+    tip.textContent = lookup(btn.dataset.info);
     tip.hidden = false;
     const r = btn.getBoundingClientRect();
     const w = tip.offsetWidth;
