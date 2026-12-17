@@ -221,11 +221,58 @@ def test_tails_average_only_paired_cells_and_count_cost() -> None:
     assert ev.identical(cells, "ours", "a") == 1  # cell 2: same metrics
 
 
+def test_worst_trip_compares_two_methods_within_one_load_where_both_drained() -> None:
+    from elevsim.report import evaluation as ev
+
+    rows = [
+        _row("0", "ours", 10), _row("0", "a", 20), _row("0", "b", 1, drained="false"),
+        _row("1", "ours", 30), _row("1", "a", 5),
+        _row("2", "ours", 99), _row("2", "a", 1, drained="false"),
+        {**_row("3", "ours", 500), "load": "2.0"}, {**_row("3", "a", 400), "load": "2.0"},
+    ]  # fmt: skip
+    cells = ev.by_cell(rows)
+    # cell 0 counts although b did not drain; cell 2 does not (a did not); cell 3 is another load
+    assert ev.worst_trip(cells, "ours", "a", "1.0") == (90.0, 60.0)
+
+
+def test_loss_margins_are_the_gap_to_the_best_baseline() -> None:
+    from elevsim.report import evaluation as ev
+
+    cells = ev.by_cell(
+        [
+            _row("0", "ours", 10), _row("0", "a", 11), _row("0", "b", 12),
+            _row("1", "ours", 10), _row("1", "a", 9.5), _row("1", "b", 8.75),
+            _row("2", "ours", 10), _row("2", "a", 10), _row("2", "b", 12),
+        ]
+    )  # fmt: skip
+    assert ev.loss_margins(cells, "ours", ["a", "b"], "total_mean") == {
+        ("lunch", "1.0", "1"): 1.25,
+        ("lunch", "1.0", "2"): 0.0,
+    }
+
+
 def test_main_story_and_conclusion_come_from_the_eval_files() -> None:
+    from elevsim.report import evaluation as ev
     from elevsim.report import sections
+    from elevsim.report.data import EVAL, cell_rows
 
     story = sections.main_story(REPO, core_hash())
     assert "cells where ours beat every baseline" in story.lower()
     assert sections.EVAL_CHART in story
     text = sections.conclusion(REPO)
     assert "**Waiting plus riding.**" in text and "**Limits.**" in text
+    assert "**A car out of service.**" in text
+    cells = ev.by_cell(cell_rows(REPO, EVAL))
+    top = max({k[1] for k in cells}, key=float)
+    mine, other = ev.worst_trip(cells, "marginal_cost", "no_capacity_filter", top)
+    filter_line = next(x for x in text.splitlines() if "capacity filter is insurance" in x)
+    assert f"{mine:.0f} s against {other:.0f} s" in filter_line
+    assert re.search(r"by \d+\.\d( and \d+\.\d)? s", text), "losses carry their margin"
+
+
+def test_results_fold_the_v010_snapshot() -> None:
+    from elevsim.report import sections
+
+    text = sections.results(REPO, core_hash())
+    assert text.startswith("<details>") and "</details>" in text
+    assert text.index("</details>") < text.index("### Viewer scenarios")

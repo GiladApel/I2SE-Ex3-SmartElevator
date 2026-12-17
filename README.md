@@ -138,7 +138,9 @@ _Regenerate: `elevsim compare --experiment configs/experiments/eval.json` (and `
 
 ## Results
 <!-- BEGIN GENERATED:results -->
-### The v0.1.0 snapshot (`phase1`)
+<details>
+<summary><b>The v0.1.0 snapshot</b> (<code>phase1</code>, 80 cells; <code>outage</code>, 10 cells): the numbers the replay viewer shows. Click to open.</summary>
+
 Four traffic profiles × four loads (50–200%) × five seeds: the win counts the replay viewer shows. The full evaluation (ten seeds, more failure cells) is in the main story above. Building `configs/buildings/office_21f_6c.json`; 80 cells, 480 runs, 0 checker violations; core `79fdc6dc2c55` (the current core).
 
 ![Mean total time per traffic profile and method](docs/img/results-phase1.svg)
@@ -180,6 +182,8 @@ Building `configs/buildings/office_21f_6c.json`; 10 cells, 60 runs, 0 checker vi
 | Smart without the capacity filter (`no_capacity_filter`) — ablation | 10 of 10 | 61.5 | 110.0 | 1 of 10 (lost 2, tied 7, p = 1) | 2 of 10 (lost 1, tied 7, p = 1) |
 
 Means and p95 are over the 10 cells where every method drained (ADR-0016). A method that ends a cell on a guard loses that cell.
+
+</details>
 
 ### Viewer scenarios
 The runs the replay viewer ships with (`gui/scenarios.json`), each under every method.
@@ -224,11 +228,12 @@ The real ESP32 over USB and WiFi is the HW card; it runs when the board is here.
 ## Conclusion
 <!-- BEGIN GENERATED:conclusion -->
 - **Waiting plus riding.** `marginal_cost` had the lowest mean total time of all four methods in 158 of 160 cells. Against the strongest baseline, `look_eta`, it won 158 of 160 (lost 2, p = 1.8e-44) on the mean and 160 of 160 (p = 1.4e-48) on p95.
-- **Where it does not win.** Cells where at least one baseline matched or beat it: inter-floor at 100% (2 of 10).
+- **Where it does not win.** Cells where at least one baseline matched or beat it: inter-floor at 100% (2 of 10, by 1.4 and 0.4 s).
 - **No price against the baselines.** Compared with `look_eta`, ours waits 30.5 s less and rides 12.3 s less on average, and makes 10% fewer stops per passenger (1.03 against 1.15). The trade-offs are inside the method (below).
 - **Overload.** Methods that drained all 160 cells: `marginal_cost`, `no_capacity_filter`. Worst single trip in the cells where every method drained: 386 s for ours, 2596 s for `look_eta`.
 - **The delay-to-others term is what wins.** Against `selfish`, the same method without it, ours won the mean in 159 of 160 (lost 1, p = 2.2e-46).
-- **The capacity filter is insurance.** It changes nothing in 129 of 160 cells. At 200% load it won p95 in 15 of 40 (lost 5, tied 20, p = 0.041). The price: the single worst trip in those cells is longer with it (386 s against 319 s).
+- **The capacity filter is insurance.** It changes nothing in 129 of 160 cells. At 200% load it won p95 in 15 of 40 (lost 5, tied 20, p = 0.041). The price: at that load its single worst trip is longer (894 s against 844 s, over the cells where both drained).
+- **A car out of service.** With one car out for 10 minutes (80 cells), ours still had the lowest mean total time of all four methods in 79 of 80 cells, and beat `look_eta` on the mean in 79 of 80 (lost 1, p = 1.3e-22). The capacity filter made no significant difference to the mean there: won 14 of 80 (lost 6, tied 60, p = 0.12); at 150% load its worst trip is again longer (633 s against 489 s).
 - **The cost of deciding.** Each decision simulates every car's planned route. On the native host that takes a median of 548 µs (worst 5227 µs) over the 5343 calls of the overload run.
 - **Same answer on the board.** 7355 allocation calls replayed against the in-process, native-host and mock-board cores: 0 mismatches.
 - **Limits.** One building (21 floors, 6 cars) and synthetic traffic from four profiles; boarding times are drawn from one distribution; the real ESP32 is still to be measured.
