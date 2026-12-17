@@ -21,11 +21,11 @@ function profiles() {
   return out;
 }
 
-async function session(strategies) {
+async function session(strategies, traffic = { profile: "lunch", load: 1.5, k: 3 }) {
   const core = await ElevCore.load(fs.readFileSync(path.join(REPO, "gui", "elevcore.wasm")));
   const text = read(BUILDING);
   const building = { path: BUILDING, text, sha256: crypto.createHash("sha256").update(text).digest("hex") };
-  return { core, s: await Session.create(core, building, profiles(), { profile: "lunch", load: 1.5, k: 3, strategies }) };
+  return { core, s: await Session.create(core, building, profiles(), { ...traffic, strategies }) };
 }
 
 // The scripted session: passengers, a breakdown and a repair, a second breakdown left open, a new
@@ -125,4 +125,35 @@ test("smooth on the 6-car office with a comparison: an hour at 60x, frame by fra
   const p95 = costs[Math.floor(costs.length * 0.95)];
   console.log(`per frame: p95 ${p95.toFixed(1)} ms, max ${costs[costs.length - 1].toFixed(1)} ms`);
   assert.ok(p95 < 16, `p95 ${p95} ms`);
+});
+
+test("edits at a fractional clock land on whole milliseconds (the page's clock is fractional)", async () => {
+  const { core, s } = await session(["marginal_cost"]);
+  s.advance(0);
+  s.advance(300000.4);
+  assert.equal(await s.toggleCar(312345.67, 2), true);
+  const req = await s.addPassenger(313000.25, 4, 11);
+  await s.setTraffic(320000.9, { load: 2 });
+  assert.equal(await s.toggleCar(330000.5, 2), true);
+  for (let t = 330000.5; t <= 420000; t += 1000.37) s.advance(t);
+  assert.equal(req.time_ms, 313001);
+  assert.ok(s.lanes[0].rows.every((r) => Number.isInteger(r.time_ms)));
+  assert.deepEqual(s.outages.map((o) => [o.start_ms, o.end_ms]), [[312346, 330001]]);
+  assert.equal(s.exportSession(400000).runs[0].output_csv, batch(core, s, "marginal_cost", 400000));
+});
+
+test("a lane the retry guard stopped says when; the other lane runs on", async () => {
+  // Evening traffic at three times the rate: LOOK gives up on a passenger first (ADR-0018).
+  const { s } = await session(["marginal_cost", "look_eta"], { profile: "down_peak", load: 3, k: 0 });
+  let t = 0;
+  while (s.lanes[1].stoppedAt === null && t < 3600000) s.advance((t += 2000));
+  const [ours, look] = s.lanes;
+  assert.equal(look.reason, "retry_limit");
+  assert.ok(look.stoppedAt > 0 && look.stoppedAt <= t + 30000);
+  assert.ok(look.rows.every((r) => r.time_ms <= look.stoppedAt));
+  assert.equal(ours.stoppedAt, null);
+  const at = look.stoppedAt;
+  s.advance(t + 60000);
+  assert.equal(look.stoppedAt, at);
+  assert.ok(ours.horizon >= t + 60000);
 });

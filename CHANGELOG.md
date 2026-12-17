@@ -13,7 +13,7 @@ Work after `v0.1.0`, not tagged yet.
   - clicks that add a passenger, or take a car out of service and bring it back;
   - a side-by-side comparison with a baseline.
 
-  The browser engine writes the same `output.csv` bytes as Python on every recorded run. `elevsim replay` checks an exported live session on the PC.
+  The browser engine writes the same `output.csv` bytes as Python on every recorded run. `elevsim replay` checks an exported live session on the PC. A run the retry guard ends stops visibly, with Start over (PR #38).
 - **What-if analysis (C16):** `elevsim whatif` repeats the search on five variants of the building (+1 car, +1 express car, speed +25%, capacity +25%, one car out of service). `elevsim report` generates `docs/CAPACITY.md`: capacity curves, the limits per method, the what-if table and findings.
 
 ## v0.1.0: Phase 1 (2026-12)

@@ -53,6 +53,11 @@
       return this.sim.reason;
     }
 
+    // Where a guard ended this engine's run (the event it stopped on), or null while it runs.
+    get stoppedAt() {
+      return this.sim.reason === null ? null : this.sim.t;
+    }
+
     save() {
       return { t: this.horizon, cp: this.sim.save(), fed: this.fed, started: this.started.slice() };
     }
@@ -157,8 +162,10 @@
       return true;
     }
 
-    // Edits happen at t + 1 ms: after everything already shown at time t.
+    // Edits happen at t + 1 ms: after everything already shown at time t. The page's clock is
+    // fractional; every event time is a whole millisecond (ADR-0009), so t is floored first.
     async edit(t, apply) {
+      t = Math.floor(t);
       for (const l of this.lanes) {
         l.rollback(t);
         l.advance(this, t);
@@ -168,6 +175,7 @@
     }
 
     addPassenger(t, src, dst) {
+      t = Math.floor(t);
       this.added += 1;
       const req = { request_id: `L${this.added}`, time_ms: t + 1, src, dst };
       return this.edit(t, () => {

@@ -27,10 +27,11 @@
   // Timeline: up to three cars get their own hue (validated for colour-blind readers on the panel
   // surface); more cars stay neutral and rely on the direct labels.
   const CAR_HUES = ["#338ced", "#e24d8b", "#d28e05"];
-  // Live: every car its own hue (ADR-0018); up to three cars keep the hues above. Six hues cannot
+  // Live: every car its own hue (ADR-0018), in the same order in every building. Six hues cannot
   // all pass the colour-blind pair checks, so identity also comes from the landing each person
-  // stands at and the car label; this order passes them for neighbouring cars on this surface.
-  const LIVE_HUES = ["#338ced", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#e76624"];
+  // stands at and the car label; this order passes them for neighbouring cars on this surface, and
+  // none is a status colour (green doors, teal motion, amber and red waits).
+  const LIVE_HUES = ["#338ced", "#d28e05", "#e24d8b", "#9887ef", "#e76624", "#9440c4"];
   const GREY = ["#7D8B93", "#B4BFC5"];
 
   let lang = params.get("lang") || localStorage.getItem("liftwise.lang") || "he";
@@ -49,7 +50,7 @@
   // beside ours in comparison mode.
   const lv = {
     data: null, core: null, session: null, replay: null, replayT: 0, runB: null, hitsB: [], busy: false,
-    status: "", note: "", opts: { building: 0, profile: "lunch", load: 1.5, k: 0, compare: false, baseline: "look_eta" },
+    status: "", note: "", stops: [], failed: false, halted: null, opts: { building: 0, profile: "lunch", load: 1.5, k: 0, compare: false, baseline: "look_eta" },
   };
 
   // ---------- text ----------
@@ -62,6 +63,7 @@
     document.documentElement.dir = T.dir;
     document.title = T.title;
     for (const el of document.querySelectorAll("[data-t]")) el.textContent = lookup(el.dataset.t);
+    for (const el of document.querySelectorAll("[data-t-aria]")) el.setAttribute("aria-label", lookup(el.dataset.tAria));
     $("lang").textContent = T.other;
     $("play").setAttribute("aria-label", play.playing ? T.pause : T.play);
     renderMethods();
@@ -318,29 +320,48 @@
   }
 
   function setPlaying(on) {
-    play.playing = on && run.cars.length > 0;
+    play.playing = on && run.cars.length > 0 && !liveHalted();
     $("play-icon").setAttribute("d", play.playing ? "M7 5h4v14H7zM13 5h4v14h-4z" : "M8 5v14l11-7z");
     $("play").setAttribute("aria-label", play.playing ? T.pause : T.play);
     if (play.playing && play.t >= run.endMs && ui.mode !== "live") seek(0);
     play.last = performance.now();
   }
 
+  // An error in one frame must not end the frame loop: the live session stops with a message, and
+  // a replay logs it once.
   function frame(now) {
+    try {
+      step(now);
+    } catch (err) {
+      if (ui.mode === "live" && lv.session) liveFailed(err);
+      else if (String(err) !== ui.lastErr) console.error(err);
+      ui.lastErr = String(err);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function step(now) {
     if (play.playing && !(ui.mode === "live" && lv.busy)) {
       seek(play.t + Math.max(0, now - play.last) * play.speed);
       if (play.t >= run.endMs && ui.mode !== "live") setPlaying(false);
     }
     play.last = now;
-    if (ui.mode === "live") liveTick();
+    if (ui.mode === "live") {
+      liveTick();
+      renderStops();
+    }
     if (run.cars.length && (ui.dirty || play.playing || (ui.sel && !reduced))) {
-      drawScene(now);
-      if (ui.mode === "live" && lv.runB && lv.runB.cars.length && !canvas2.hidden) drawOn(lv.runB, canvas2, ctx2, now);
+      if (ui.mode === "live") {
+        atT(laneT(0), () => drawScene(now));
+        if (lv.runB && lv.runB.cars.length && !canvas2.hidden) atT(laneT(1), () => drawOn(lv.runB, canvas2, ctx2, now));
+      } else {
+        drawScene(now);
+      }
       drawChart();
       if (ui.tab === "timeline") drawTimeline();
       live();
       ui.dirty = false;
     }
-    requestAnimationFrame(frame);
   }
 
   // ---------- header controls ----------
@@ -492,8 +513,10 @@
   function live() {
     if (ui.mode === "live") {
       liveNumbers();
-      renderLog();
-      renderCarBar();
+      atT(laneT(0), () => {
+        renderLog();
+        renderCarBar();
+      });
       return;
     }
     const waiting = run.intervals.filter((w) => w.from <= play.t && play.t < w.to).length;
@@ -508,15 +531,15 @@
   }
 
   function renderCarBar() {
-    const parts = run.cars.map((car) => {
+    const parts = run.cars.map((car, idx) => {
       const st = L.carStateAt(car, play.t);
       const info = L.carStatusAt(car, play.t);
       const prev = L.carStateAt(car, Math.max(0, play.t - 250));
       const arrow = st.mode === "moving" ? (st.floor >= prev.floor ? "▲" : "▼") : "";
       const f = Math.round(st.floor);
-      return { car, st, info, arrow, label: f === run.floors[0] ? T.lobby[0] : String(f) };
+      return { car, idx, st, info, arrow, label: f === run.floors[0] ? T.lobby[0] : String(f) };
     });
-    const key = `${lang}|${ui.sel ? ui.sel.id : ""}|` + parts.map((p) => `${p.label}${p.arrow}${p.st.mode}${p.info.out}${p.st.persons}${p.info.queue.join(",")}${p.info.stops}`).join("|");
+    const key = `${lang}|${ui.mode}|${ui.sel ? ui.sel.id : ""}|` + parts.map((p) => `${p.label}${p.arrow}${p.st.mode}${p.info.out}${p.st.persons}${p.info.queue.join(",")}${p.info.stops}`).join("|");
     if (key === ui.barKey) return;
     ui.barKey = key;
     const bar = $("carbar");
@@ -526,12 +549,20 @@
       const mode = p.info.out ? "out" : p.st.mode === "opening" || p.st.mode === "closing" ? "open" : p.st.mode;
       const chip = el("button", `cb ${mode}${ui.sel && ui.sel.kind === "car" && ui.sel.id === p.car.id ? " on" : ""}`);
       chip.type = "button";
-      const next = p.info.queue.slice(0, 3).map((f) => (f === run.floors[0] ? T.lobby[0] : f)).join("·");
+      const next = p.info.queue.slice(0, 3).map((f) => (f === run.floors[0] ? T.lobby[0] : f));
       chip.append(el("b", "mono", p.car.id), el("span", "mono fl", `${p.label}${p.arrow}`), el("span", "mono", `${p.st.persons}/${p.car.capacity}`));
-      if (next) chip.append(el("small", "mono", `${T.dir === "rtl" ? "←" : "→"}${next}`));
+      if (next.length) chip.append(el("small", "mono", `${T.dir === "rtl" ? "←" : "→"}${next.join("·")}`));
       chip.title = T.carTip(p.car.id, Math.round(p.info.load_kg), p.info.stops);
-      chip.addEventListener("click", () => select({ kind: "car", id: p.car.id }));
+      // Live: the chip does what clicking the car does. Otherwise it selects, and a second click lets go.
+      const on = ui.sel && ui.sel.kind === "car" && ui.sel.id === p.car.id;
+      chip.addEventListener("click", () => (ui.mode === "live" ? liveToggle(p.idx) : select(on ? null : { kind: "car", id: p.car.id })));
       bar.append(chip);
+      // Many cars make narrow chips: show fewer next stops rather than a cut one.
+      const small = chip.querySelector("small");
+      while (small && next.length > 1 && small.scrollWidth > small.clientWidth) {
+        next.pop();
+        small.textContent = `${T.dir === "rtl" ? "←" : "→"}${next.join("·")}`;
+      }
     }
   }
 
@@ -940,17 +971,7 @@
     pane.append(el("p", "lead", T.boardTitle), el("p", "", T.boardLead));
     const board = data.evidence && data.evidence.board;
     if (!board) return;
-    const kinds = {};
-    for (const t of board) {
-      const k = t.target.startsWith("tcp:") ? "tcp" : t.target;
-      const g = (kinds[k] = kinds[k] || { answered: 0, compared: 0, mismatches: 0, compute: null });
-      g.answered += t.answered;
-      g.compared += t.compared;
-      g.mismatches += t.mismatches;
-      if (t.compute_us) g.compute = t.compute_us.median;
-    }
-    const answered = Object.values(kinds).reduce((a, g) => a + g.answered, 0);
-    const diff = Object.values(kinds).reduce((a, g) => a + g.mismatches, 0);
+    const { kinds, answered, mismatches: diff } = L.boardSummary(board);
     const tiles = el("div", "tiles");
     const tile = (cls, v, label) => {
       const t = el("div", `tile ${cls}`);
@@ -962,17 +983,22 @@
       tiles.append(t);
     };
     tile("", answered.toLocaleString(lang === "he" ? "he-IL" : "en-US"), T.boardSame);
-    tile("good", String(diff), T.boardDiff);
-    if (kinds.tcp && kinds.tcp.compute) tile("", T.boardMs((kinds.tcp.compute / 1000).toFixed(1)), T.boardCompute);
+    tile(diff ? "bad" : "good", String(diff), T.boardDiff);
+    if (kinds.tcp && kinds.tcp.compute_us) tile("", T.boardMs((kinds.tcp.compute_us / 1000).toFixed(1)), T.boardCompute);
     pane.append(tiles);
     const rows = el("table", "tbl targets");
     for (const k of ["loopback", "host", "mock", "tcp"]) {
       const g = kinds[k];
       if (!g) continue;
       const r = el("tr");
-      const name = el("td", "", T.boardRows[k]);
-      if (g.answered < g.compared) name.append(el("small", "", ` · ${T.boardTimeouts(g.compared - g.answered)}`));
-      r.append(name, el("td", "n ok", `✓ ${T.boardAnswered(g.answered.toLocaleString(), g.compared.toLocaleString())}`));
+      // Each part in its own bdi: the Latin names must not pull the counts out of the Hebrew order.
+      const name = el("td");
+      name.append(el("bdi", "", T.boardRows[k]));
+      const res = el("td", `n ${g.complete ? "ok" : g.mismatches ? "bad" : ""}`);
+      res.append(el("bdi", "", `${g.complete ? "✓ " : ""}${T.boardAnswered(g.answered.toLocaleString(), g.compared.toLocaleString())}`));
+      if (g.answered < g.compared) res.append(" · ", el("bdi", "", T.boardTimeouts(g.compared - g.answered)));
+      if (g.mismatches) res.append(" · ", el("bdi", "", T.boardMismatches(g.mismatches)));
+      r.append(name, res);
       rows.append(r);
     }
     pane.append(rows);
@@ -1668,11 +1694,14 @@
     const rtl = T.dir === "rtl";
     const axis = 14;
     const plotH = H - axis - 6;
-    const end = Math.max(1, run.endMs);
+    // Live: the axis ends at now, and the bars count every call made, not only the delivered.
+    const isLive = ui.mode === "live";
+    const end = Math.max(1, isLive ? play.t : run.endMs);
     const X = (t) => (rtl ? W - (t / end) * W : (t / end) * W);
-    const binMs = 60000;
-    const maxBin = Math.max(1, ...run.bins);
-    run.bins.forEach((k, i) => {
+    const binMs = isLive ? L.tickStepMs(end, 60) : 60000;
+    const bins = isLive ? liveBins(end, binMs) : run.bins;
+    const maxBin = Math.max(1, ...bins);
+    bins.forEach((k, i) => {
       const t0 = i * binMs;
       const t1 = Math.min(end, t0 + binMs);
       const x0 = X(t0);
@@ -1701,7 +1730,7 @@
       }
     });
     // waiting people, smoothed
-    const series = run.series.map((_, i, a) => {
+    const series = (isLive ? run.series.slice(0, Math.floor(end / 5000) + 1) : run.series).map((_, i, a) => {
       const w = a.slice(Math.max(0, i - 2), i + 3);
       return w.reduce((x, y) => x + y, 0) / w.length;
     });
@@ -1725,9 +1754,13 @@
     cctx.font = "500 10px 'JetBrains Mono', monospace";
     cctx.textBaseline = "top";
     cctx.textAlign = "center";
-    for (let t = 0; t <= end; t += 120000) {
+    const hx = X(play.t);
+    const tick = isLive ? L.tickStepMs(end, 8) : 120000;
+    for (let t = 0; t <= end; t += tick) {
       const half = cctx.measureText(clock(t)).width / 2 + 1;
-      cctx.fillText(clock(t), Math.max(half, Math.min(W - half, X(t))), 6 + plotH + 3);
+      const x = Math.max(half, Math.min(W - half, X(t)));
+      if (Math.abs(x - hx) < half + 11) continue; // under the playhead's knob
+      cctx.fillText(clock(t), x, 6 + plotH + 3);
     }
     for (const o of run.outages) {
       cctx.fillStyle = C.bad;
@@ -1735,16 +1768,27 @@
       cctx.arc(X(o.from), 6 + plotH, 4, 0, Math.PI * 2);
       cctx.fill();
     }
-    const hx = X(play.t);
     // Live: the engine runs a little ahead (ADR-0018); show nothing after now.
     if (ui.mode === "live") cctx.clearRect(rtl ? 0 : hx + 1, 0, rtl ? Math.max(0, hx - 1) : W, H);
     $("handle").style.left = `${hx}px`;
     $("handle").style.bottom = `${axis}px`;
     $("handle-label").textContent = clock(play.t);
-    const lr = $("chart-legend").getBoundingClientRect();
+    const legend = $("chart-legend");
+    if (ui.mode === "live") {
+      // Live: the playhead is always at the chart's end, so the legend moves to its start.
+      const tr = $("track").getBoundingClientRect();
+      const fr = legend.offsetParent.getBoundingClientRect();
+      legend.style.insetInlineEnd = "auto";
+      legend.style.insetInlineStart = `${Math.round(rtl ? fr.right - tr.right + 8 : tr.left - fr.left + 8)}px`;
+      legend.classList.remove("covered");
+      return;
+    }
+    legend.style.insetInlineEnd = "";
+    legend.style.insetInlineStart = "";
+    const lr = legend.getBoundingClientRect();
     const hr = $("handle-label").getBoundingClientRect();
     const covered = hr.left < lr.right + 6 && hr.right > lr.left - 6 && hr.top < lr.bottom + 4 && hr.bottom > lr.top - 4;
-    $("chart-legend").classList.toggle("covered", covered);
+    legend.classList.toggle("covered", covered);
   }
 
   // ---------- per-car timeline (space-time chart) ----------
@@ -2036,7 +2080,7 @@
   ];
 
   function liveHue(i) {
-    return run.cars.length <= CAR_HUES.length ? CAR_HUES[i] : LIVE_HUES[i % LIVE_HUES.length];
+    return LIVE_HUES[i % LIVE_HUES.length];
   }
 
   const skins = new Map();
@@ -2066,6 +2110,11 @@
 
   async function startLive() {
     lv.busy = true;
+    lv.failed = false;
+    lv.stops = [];
+    lv.halted = null; // play and step follow the live run from here, not the replay's loading
+    lv.note = "";
+    select(null);
     lv.status = T.live.loading;
     renderLivePane();
     if (!(await liveReady())) {
@@ -2135,6 +2184,7 @@
     lv.t = play.t;
     setPlaying(false);
     ui.mode = "replay";
+    renderStops();
     for (const [id] of LIVE_CARDS) {
       const card = $(id).closest(".card");
       const title = card.querySelector("h2 [data-t]");
@@ -2173,7 +2223,84 @@
 
   function liveTick() {
     if (!lv.session || lv.busy) return;
-    if (lv.session.advance(play.t)) rebuildLive();
+    try {
+      if (lv.session.advance(play.t)) rebuildLive();
+    } catch (err) {
+      liveFailed(err);
+      return;
+    }
+    // Every engine stopped (the retry guard): the clock stops where the last one did.
+    const last = Math.max(...lv.stops);
+    if (lv.stops.length && lv.stops.every((x) => x !== null) && play.t >= last) {
+      seek(last);
+      setPlaying(false);
+    }
+  }
+
+  // An engine error must never freeze the page: stop this session and say so.
+  function liveFailed(err) {
+    console.error(err);
+    lv.session = null;
+    lv.failed = true;
+    setPlaying(false);
+    renderLivePane();
+  }
+
+  // The time lane i shows: a lane the retry guard stopped stays at its stop, numbers and all.
+  function laneT(i) {
+    const stop = lv.stops[i];
+    return stop === null || stop === undefined ? play.t : Math.min(play.t, stop);
+  }
+
+  function atT(t, f) {
+    const keep = play.t;
+    play.t = t;
+    try {
+      return f();
+    } finally {
+      play.t = keep;
+    }
+  }
+
+  // Nothing more to play until Start over: an error, or every lane stopped by now.
+  function liveHalted() {
+    if (ui.mode !== "live") return false;
+    if (lv.failed) return true;
+    return lv.stops.length > 0 && lv.stops.every((x) => x !== null && play.t >= x);
+  }
+
+  // A banner over each building whose run has stopped by now, with the way out: Start over.
+  function renderStops() {
+    const halted = liveHalted() || (ui.mode === "live" && !lv.session);
+    if (halted !== lv.halted) {
+      lv.halted = halted;
+      $("play").disabled = halted;
+      $("step").disabled = halted;
+    }
+    const items = [];
+    if (ui.mode === "live" && lv.failed) items.push(["stop-a", T.live.failedTitle, T.live.failed]);
+    else if (ui.mode === "live" && lv.session) {
+      lv.stops.forEach((at, i) => {
+        if (at === null || play.t < at) return;
+        const m = methodName(lv.session.lanes[i].strategy);
+        items.push([i ? "stop-b" : "stop-a", T.live.stopped(m, clock(at)), T.live.ended]);
+      });
+    }
+    const half = Boolean(lv.runB) && !lv.failed;
+    const key = `${lang}|${half}|${items.map((x) => x.join("/")).join("|")}`;
+    if (key === lv.stopKey) return;
+    lv.stopKey = key;
+    for (const id of ["stop-a", "stop-b"]) $(id).hidden = true;
+    for (const [id, title, text] of items) {
+      const box = $(id);
+      box.innerHTML = "";
+      const again = el("button", "primary", T.live.reset);
+      again.type = "button";
+      again.addEventListener("click", startLive);
+      box.append(el("b", "", title), el("p", "", text), again);
+      box.classList.toggle("half", half);
+      box.hidden = false;
+    }
   }
 
   function rebuildLive() {
@@ -2187,16 +2314,16 @@
       lv.runB.endMs = Math.max(lv.runB.endMs, b.horizon);
     }
     $("slider").max = String(run.endMs);
-    const ended = lanes.find((l) => l.reason !== null);
-    lv.note = ended ? T.live.ended(methodName(ended.strategy)) : "";
+    lv.stops = lanes.map((l) => l.stoppedAt);
+    lv.binKey = "";
     ui.dirty = true;
     ui.logKey = "";
   }
 
   function liveNumbers() {
-    const t = play.t;
+    const t = laneT(0);
     const a = L.liveStats(run.rows, run.intervals, t);
-    const b = lv.runB ? L.liveStats(lv.runB.rows, lv.runB.intervals, t) : null;
+    const b = lv.runB ? L.liveStats(lv.runB.rows, lv.runB.intervals, laneT(1)) : null;
     const sec = (ms) => (ms / 1000).toFixed(1);
     const set = (id, text, sub) => {
       $(id).textContent = text;
@@ -2208,9 +2335,10 @@
     set("m-wins", String(a.delivered), b && String(b.delivered));
     const calls = run.rows.filter((r) => r.event === "ASSIGN" && r.time_ms <= t && !r.request_id.includes("-retry")).length;
     $("scene-sub").textContent = T.live.sceneSub(run.floors.length, run.cars.length, calls);
-    $("clock").textContent = clock(t);
+    $("clock").textContent = clock(play.t);
     const outs = lv.session ? lv.session.outages.filter((o) => o.end_ms === null).map((o) => run.cars[o.car_idx].id) : [];
-    const status = lv.note || (outs.length ? T.live.out(outs.join(", ")) : "");
+    const fl = lv.flash && performance.now() < lv.flash.until ? lv.flash.text : "";
+    const status = fl || lv.note || (outs.length ? T.live.out(outs.join(", ")) : "");
     if (status !== lv.shownStatus) {
       lv.shownStatus = status;
       const node = $("live-status");
@@ -2220,6 +2348,7 @@
 
   function renderLivePane() {
     const pane = $("pane-live");
+    const focused = pane.contains(document.activeElement) ? [...pane.querySelectorAll("button, input, select")].indexOf(document.activeElement) : -1;
     pane.innerHTML = "";
     const L2 = T.live;
     const field = (label, ...nodes) => {
@@ -2262,7 +2391,7 @@
       const cfg = lv.session ? lv.session.config : null;
       const prof = window.ElevGen.parseProfile(lv.data.profiles[lv.opts.profile]);
       const cpm = cfg ? (window.ElevGen.arrivalsPerS({ ...prof, load_factor: x }, cfg) * 60).toFixed(1) : "–";
-      out.textContent = L2.rateVal(x.toFixed(2).replace(/0$/, ""), cpm);
+      out.textContent = L2.rateVal(rateText(x), cpm);
     };
     rate.addEventListener("input", showRate);
     rate.addEventListener("change", () => {
@@ -2301,7 +2430,9 @@
       lv.opts.baseline = pick.value;
       if (lv.opts.compare) startLive();
     });
-    field(L2.compare, cmp, pick);
+    const row = el("div", "live-row");
+    row.append(cmp, pick);
+    field(L2.compare, row);
     pane.append(el("p", "note", `${L2.restart}`));
     const status = el("p", "live-status");
     status.id = "live-status";
@@ -2317,35 +2448,75 @@
     exp.addEventListener("click", exportLive);
     actions.append(reset, exp);
     pane.append(actions, el("p", "note", L2.hint));
+    // The same control again, so a keyboard user keeps their place.
+    if (focused >= 0) {
+      const again = pane.querySelectorAll("button, input, select")[focused];
+      if (again) again.focus();
+    }
   }
 
   async function liveEdit(f) {
     if (!lv.session || lv.busy) return false;
     lv.busy = true;
     try {
-      return await f(lv.session);
-    } finally {
+      const ok = await f(lv.session);
       rebuildLive();
+      return ok;
+    } catch (err) {
+      liveFailed(err);
+      return false;
+    } finally {
       lv.busy = false;
     }
   }
 
+  // Profile, rate and seed apply from now on; once the run has stopped they start it over.
   function liveTraffic(change) {
     renderLivePane();
-    liveEdit((s) => s.setTraffic(play.t, change));
+    if (liveHalted()) {
+      startLive();
+      return;
+    }
+    const at = play.t;
+    liveEdit(async (s) => {
+      await s.setTraffic(at, change);
+      const o = lv.opts;
+      flash("k" in change ? T.live.seedFrom(o.k, clock(at)) : T.live.trafficFrom(T.live.profiles[o.profile], rateText(o.load), clock(at)));
+      return true;
+    });
+  }
+
+  function rateText(x) {
+    return x.toFixed(2).replace(/0$/, "");
+  }
+
+  function liveToggle(idx) {
+    if (liveHalted()) return;
+    liveEdit(async (s) => {
+      const ok = await s.toggleCar(play.t, idx);
+      if (!ok) flash(T.live.lastCar);
+      return ok;
+    });
+  }
+
+  // Calls per bin up to t, counted when made (ASSIGN), the delivered or not; retries are not calls.
+  function liveBins(t, binMs) {
+    const key = `${run.rows.length}|${Math.floor(t / 1000)}|${binMs}`;
+    if (lv.binKey !== key) {
+      lv.binKey = key;
+      const calls = run.rows.filter((r) => r.event === "ASSIGN" && r.time_ms <= t && !r.request_id.includes("-retry"));
+      lv.bins = L.callsPerBin(calls.map((r) => ({ call_ms: r.time_ms })), t, binMs);
+    }
+    return lv.bins;
   }
 
   // Click a car to take it out of service or back; click a floor to add a passenger there.
   function liveClick(e, h) {
     $("floor-pick").hidden = true;
     if (h && h.kind === "p") return false;
+    if (liveHalted()) return true;
     if (h && h.kind === "car") {
-      const idx = run.cars.findIndex((c) => c.id === h.id);
-      liveEdit(async (s) => {
-        const ok = await s.toggleCar(play.t, idx);
-        if (!ok) lv.note = T.live.lastCar;
-        return ok;
-      });
+      liveToggle(run.cars.findIndex((c) => c.id === h.id));
       return true;
     }
     const second = e.currentTarget === canvas2;
@@ -2371,7 +2542,16 @@
       b.addEventListener("click", (ev) => {
         ev.stopPropagation();
         box.hidden = true;
-        liveEdit((s) => s.addPassenger(play.t, src, f));
+        liveEdit((s) => s.addPassenger(play.t, src, f)).then((req) => {
+          if (!req) return;
+          const id = req.request_id;
+          const a = run.rows.find((r) => r.request_id === id && r.event === "ASSIGN");
+          flash(T.live.added(id, src, f, a ? a.elevator_id : "–"));
+          select({ kind: "p", id });
+          setTimeout(() => {
+            if (ui.sel && ui.sel.id === id) select(null);
+          }, 3000);
+        });
       });
       grid.append(b);
     }
@@ -2392,7 +2572,13 @@
     a.download = "live-session.json";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    lv.note = T.live.exported;
+    flash(T.live.exported);
+  }
+
+  // A confirmation that outlives the engine's next step: shown for five seconds.
+  function flash(text) {
+    lv.flash = { text, until: performance.now() + 5000 };
+    ui.dirty = true;
   }
 
   // A live link: lb building, lp profile, lr rate, lk seed, lc baseline to compare with, lt start
@@ -2411,7 +2597,9 @@
       const [i, at] = s.split("@");
       return [Math.floor(Number(i)), Math.round(Number(at) * 1000)];
     }).sort((a, b) => a[1] - b[1]);
-    if (params.has("lt") || out.length) lv.start = { at: Math.round(Number(params.get("lt") || 0) * 1000), out };
+    // Without lt, open where Live always opens (5:00); never before a car the link takes out.
+    const at = params.has("lt") ? Math.round(Number(params.get("lt")) * 1000) || 0 : 300000;
+    if (params.has("lt") || out.length) lv.start = { at: Math.max(at, ...out.map(([, t]) => t)), out };
   }
 
   // Draw run `r` on another canvas with the same code as the main scene.
@@ -2440,6 +2628,7 @@
 
   function startTour() {
     tour.i = 0;
+    tour.from = ui.tab;
     $("tour").hidden = false;
     tourStep();
   }
@@ -2450,7 +2639,7 @@
     if (tour.i >= steps.length) {
       $("tour").hidden = true;
       localStorage.setItem("liftwise.tour", "done");
-      showTab("why");
+      showTab(tour.from || "why");
       return;
     }
     const target = [document.querySelector(".scene"), document.querySelector(".side"), document.querySelector(".side")][tour.i];
