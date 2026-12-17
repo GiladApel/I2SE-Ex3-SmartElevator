@@ -19,6 +19,7 @@ Rule: **every change comes with tests, written first (TDD).** No module is merge
 | Mutation | `tests/mutation/core.py` on `core/src`; mutmut on `sim/engine.py` and `check.py` | Scores and survivors in §6 | manual + weekly CI (Linux) |
 | GUI | `gui/tests/*.test.js` (`node --test`) | CSV parsing, position interpolation | every push |
 | Explain | `tests/unit/test_explain.py`, `gui/tests/lib.test.js` | `elevsim explain` and the viewer's journey and cost table agree on the same shipped runs (a bounce with a retry, a plain trip) | every push |
+| Capacity | `tests/unit/test_capacity.py` | The people-in-system signal across retry chains, growth as a share of arrivals, the majority rule, the bracket-and-bisect search on a fake probe (limits below, near and far above the nominal rate), the spec schema, and a deterministic end-to-end search (ADR-0017) | every push |
 | Report | `tests/unit/test_report.py` | `elevsim report` replaces only the text between markers; the deliverables map links existing files only; the output is deterministic; the committed README sections, `gui/evidence.json` and the chart equal a fresh render; the experiment results carry the current core hash; the viewer runs rebuild byte for byte; the C13 tables (wins against every baseline per cell, tail and cost averaged over paired cells only, identical-cell count) on hand-made cells | every push |
 
 ## 2. Invariants, checked on every output

@@ -7,8 +7,8 @@ For each traffic profile, what is the highest arrival rate the building sustains
 
 ## 2. Method
 - **Engine.** The same discrete-event simulator, contract configs and allocators as in the main evaluation, with `marginal_cost` and the baselines.
-- **Divergence criterion (ADR-0017, card C15).** A rate λ is *sustainable* if, for a majority of R seeds, the number of people in the system shows no upward trend over the second half of the arrival window. The test is a least-squares slope against a threshold.
-- **Search.** Bisection over λ until the result is within ±2%.
+- **Divergence criterion ([ADR-0017](adr/0017-capacity-divergence-criterion.md)).** A rate λ is *sustainable* if, for a majority of R = 5 seeds, the number of people in the system does not grow over the second half of the arrival window. Its least-squares slope, as a share of the arrival rate, must stay at or under 5%.
+- **Search.** Bracket from the profile's nominal rate in steps of ×1.5, then bisect until the bracket is within ±2% of its midpoint. `elevsim capacity --spec configs/capacity/office.json` writes every probe to `results/capacity/office/capacity.json`.
 - **What-if variants.** Separate, schema-valid contract JSON files in `configs/buildings/whatif_*.json`. The class contract itself never changes.
 
 ## 3. Capacity curves (per profile)

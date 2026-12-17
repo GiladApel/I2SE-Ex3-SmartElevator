@@ -27,7 +27,7 @@ Plan and decisions: `docs/PLAN.md`, `docs/ROADMAP.md`, `docs/adr/` (core: ADR-00
     - Each has a one-line rule.
   - The page fits one screen from 1280×665.
   - ROADMAP C10b and the ADR-0014 revisions have the details.
-- **Next:** tag `v0.1.0` right before Gilad submits, on the exact version he submits, and only on his word (he is not submitting yet, 2026-12-16). Meanwhile: HW when the board arrives; C12 is done (#25, #27, #29, live on Pages). C13 evaluation is done (#30: `eval` 160 cells + `eval_outage` 80 cells; the README main story and conclusion are generated). C14 mutation testing is done (`tests/mutation/core.py` on the core, mutmut on the engine and checker; scores in TESTING §6). Next: the live in-browser simulation, then C15–C16. No tag without Gilad's word. The real-board test waits for the hardware. Live in-browser simulation is the v0.2.0 headline (see ROADMAP).
+- **Next:** tag `v0.1.0` right before Gilad submits, on the exact version he submits, and only on his word (he is not submitting yet, 2026-12-16). Meanwhile: HW when the board arrives; C12 is done (#25, #27, #29, live on Pages). C13 evaluation is done (#30: `eval` 160 cells + `eval_outage` 80 cells; the README main story and conclusion are generated). C14 mutation testing is done (`tests/mutation/core.py` on the core, mutmut on the engine and checker; scores in TESTING §6). C15 capacity engine done (ADR-0017, `elevsim capacity`, `results/capacity/office/`). Next on Gilad's word: C16 (what-if, generated CAPACITY.md) or the live in-browser simulation. No tag without Gilad's word. The real-board test waits for the hardware. Live in-browser simulation is the v0.2.0 headline (see ROADMAP).
 - **Mutation results** (`results/mutation/`) come from a local run: `python -m tests.mutation.core` (about 40 min), then `mutmut run` and `python -m tests.mutation.python` with `ELEVCORE_LIB` set to the absolute `build/core/elevcore.dll` and `HYPOTHESIS_PROFILE=mutation` (about 12 min; works on Windows), then `elevsim report`. WSL was unstable for this (service crashes).
 - **Results are generated.** README results/hardware/conclusion, `docs/img/results-phase1.svg` and `gui/evidence.json` come from `elevsim report`; `tests/unit/test_report.py` fails if they are stale or if `results/experiments/*` carry an older core hash. After a core change: rerun `elevsim compare` for `phase1`, `outage`, `eval` and `eval_outage` (about 7 minutes), the `elevsim parity` reports, `elevsim report --scenarios`, then `elevsim report`.
 - **GUI PRs:**
@@ -76,6 +76,7 @@ elevsim generate --config configs/buildings/office_21f_6c.json --traffic configs
 elevsim simulate --config C --requests R --out results/runs/x   # always ends with the invariant checker
 elevsim check --config C --requests R --output O
 elevsim compare --experiment configs/experiments/phase1.json   # paired cells, process pool -> results/experiments/
+elevsim capacity --spec configs/capacity/office.json        # sustainable rate per profile and method (C15, ADR-0017)
 pytest -m slow tests/perf                               # NFR-03 benchmark (opt-in)
 elevsim simulate --config C --requests R --remote mock --out results/runs/hil   # or tcp:HOST, serial:COM5
 elevsim parity --config C --requests R --targets local,loopback,host,mock     # -> results/parity/

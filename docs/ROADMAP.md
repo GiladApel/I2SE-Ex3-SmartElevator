@@ -301,8 +301,9 @@ Each **card** is sized for one Claude Code session and follows the same loop:
 
 ## Phase 3
 
-### C15 — Capacity engine
-- **Goal.** ADR-0017 sets the divergence criterion. Bisection over the arrival rate finds each profile's sustainable maximum to ±2%.
+### C15 — Capacity engine ✅
+- **Done.** [ADR-0017](adr/0017-capacity-divergence-criterion.md) sets the criterion: the number of people in the system must not grow over the second half of the arrival window (slope ≤ 5% of the arrival rate, majority of five seeds). `elevsim capacity` brackets each profile's limit in steps of ×1.5 and bisects to ±2%.
+- **First result** (`results/capacity/office/capacity.json`, 16 searches in 9.4 minutes): `marginal_cost` sustains 22–43% more traffic than the best baseline in every profile. ADR-0017 has the table.
 - **Next.** C16.
 
 ### C16 — What-if analysis and `CAPACITY.md`
