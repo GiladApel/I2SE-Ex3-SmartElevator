@@ -12,8 +12,8 @@ import pytest
 
 from elevsim.cli import EXIT_CHECK_FAILED, EXIT_OK, main
 from elevsim.provenance import core_hash
-from elevsim.report import EVIDENCE, README, render, stale, write
-from elevsim.report.chart import grouped_bars
+from elevsim.report import EVIDENCE, README, capacity, render, stale, write
+from elevsim.report.chart import grouped_bars, line_panels
 from elevsim.report.data import parity_files, profile_means
 from elevsim.report.evidence import build_evidence
 from elevsim.report.markers import begin, end, replace_section
@@ -137,7 +137,15 @@ def test_scenario_runs_are_byte_reproducible(tmp_path: Path) -> None:
 
 
 def _copy_tree_for_report(dst: Path) -> None:
-    for rel in [README, EVIDENCE, CHART, "docs/TESTING.md", "gui/scenarios.json", "results"]:
+    for rel in [
+        README,
+        EVIDENCE,
+        CHART,
+        "docs/TESTING.md",
+        capacity.DOC,
+        "gui/scenarios.json",
+        "results",
+    ]:
         src = REPO / rel
         (dst / rel).parent.mkdir(parents=True, exist_ok=True)
         if src.is_dir():
@@ -301,3 +309,109 @@ def test_mutation_section_reads_both_result_files(tmp_path: Path) -> None:
     assert "| 20 | 19 | 1 | 2 lines | 95.0% |" in text
     assert "an older core" in text and "`core/src/route.cpp:7` `<` → `<=`: `x < y`" in text
     assert "elevsim.check.x_f__mutmut_1" in text
+
+
+def _search(profile: str, strategy: str, cpm: float) -> dict[str, object]:
+    probe = {"calls_per_min": cpm / 2, "total_mean_s": 60.0, "sustainable": True}
+    over = {"calls_per_min": cpm * 1.5, "total_mean_s": 400.0, "sustainable": False}
+    near = {"calls_per_min": cpm * 0.99, "total_mean_s": 150.0, "sustainable": True}
+    return {
+        "profile": profile,
+        "strategy": strategy,
+        "calls_per_min": cpm,
+        "probes": [probe, near, over],
+    }
+
+
+CAP = {
+    "inputs": {"building": "b.json", "core_hash": "ab" * 32},
+    "criterion": {"seeds": 5, "tolerance": 0.02},
+    "results": [
+        _search("up_peak", "marginal_cost", 40.0),
+        _search("up_peak", "look_eta", 30.0),
+        _search("up_peak", "round_robin", 32.0),
+        _search("lunch", "marginal_cost", 50.0),
+        _search("lunch", "look_eta", 45.0),
+        _search("lunch", "round_robin", 20.0),
+    ],
+}
+
+
+def _variant(vid: str, up: float, lunch: float) -> dict[str, object]:
+    return {
+        "id": vid,
+        "change": f"Change {vid}",
+        "results": [
+            _search("up_peak", "marginal_cost", up),
+            _search("lunch", "marginal_cost", lunch),
+        ],
+    }
+
+
+WHATIF = {
+    "strategy": "marginal_cost",
+    "inputs": {"core_hash": "cd" * 32},
+    "variants": [
+        _variant("plus_car", 48.0, 55.0),  # +20%, +10%
+        _variant("express", 44.0, 55.5),  # below plus_car in up-peak, the same in lunch
+        _variant("speed", 41.0, 51.0),  # +2.5%, +2%
+        _variant("capacity", 44.0, 50.0),
+        _variant("minus_car", 34.0, 46.0),  # still above 32 in up-peak, not 45 -> 46 in lunch
+    ],
+}
+
+
+def test_capacity_table_bolds_the_best_and_compares_ours_with_the_best_baseline() -> None:
+    text = capacity.curves(CAP, "marginal_cost")
+    assert "| Up-peak | **40.0** | 30.0 | 32.0 | +25% (Round robin) |" in text
+    assert "| Lunch | **50.0** | 45.0 | 20.0 | +11% (First arrival (LOOK)) |" in text
+    assert "](img/capacity-curves.svg)" in text and "`abababababab`" in text
+
+
+def test_whatif_table_shows_each_variant_against_the_baseline() -> None:
+    text = capacity.whatif_table(CAP, WHATIF)
+    assert "| _baseline_ | 6 cars, as in §3 | 40.0 | 50.0 |" in text
+    assert "| `plus_car` | Change plus_car | 48.0 (+20%) | 55.0 (+10%) |" in text
+    assert "| `minus_car` | Change minus_car | 34.0 (-15%) | 46.0 (-8%) |" in text
+    assert "under ±4%" in text
+
+
+def test_capacity_findings_are_chosen_by_the_numbers() -> None:
+    lines = capacity.findings(CAP, WHATIF).splitlines()
+    assert lines[0] == (
+        "- **The method.** `marginal_cost` sustains 11–25% more traffic than the best "  # noqa: RUF001
+        "baseline, ahead in 2 of 2 profiles (§3)."
+    )
+    assert lines[1] == (
+        "- **The largest gain** is change plus_car: +10% to +20%. "
+        "The smallest is change speed: +2% (within the resolution)."
+    )
+    assert "gains more over the best baseline (+18%) than a seventh car gains" in lines[2]
+    assert lines[3] == (
+        "- **Express or ordinary.** An express car adds less than an ordinary one in up-peak; "
+        "about the same in lunch."
+    )
+    assert lines[4] == (
+        "- **Speed or size.** Speed +25% adds less than capacity +25% in up-peak; "
+        "about the same in lunch."
+    )
+    assert lines[5] == (
+        "- **One car out of service** lowers the limit by 8–15%. With five cars, `marginal_cost` "  # noqa: RUF001
+        "sustains more than the best baseline with six in up-peak; about the same in lunch."
+    )
+
+
+def test_line_panels_draw_each_series_and_label_ours() -> None:
+    svg = capacity.chart(CAP, "marginal_cost")
+    assert svg.count("<polyline ") == 6  # 2 profiles x 3 methods
+    assert svg.count("<circle ") == 12  # unsustainable probes are left out
+    assert ">λ* 40.0</text>" in svg and ">λ* 50.0</text>" in svg
+    assert svg == capacity.chart(CAP, "marginal_cost")
+    with pytest.raises(ValueError, match="at most"):
+        line_panels("t", [("p", [[(1.0, 1.0)]] * 5, "")], list("abcde"), "x", "y")
+
+
+def test_capacity_readme_gives_each_variants_change_from_ours() -> None:
+    text = capacity.readme(CAP, WHATIF)
+    assert "| Up-peak | 40.0 | 32.0 (Round robin) | +20% | +10% | +2% | +10% | -15% |" in text
+    assert "[CAPACITY.md](docs/CAPACITY.md)" in text and "- **The method.**" in text

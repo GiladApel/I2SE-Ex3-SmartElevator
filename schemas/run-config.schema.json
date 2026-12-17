@@ -123,6 +123,31 @@
       "required": ["capacity_version", "name", "building", "profiles", "strategies", "seeds", "threshold", "tolerance"],
       "additionalProperties": false
     },
+    "WhatIf": {
+      "type": "object",
+      "properties": {
+        "whatif_version": { "const": 1 },
+        "name": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+$" },
+        "capacity": { "type": "string", "minLength": 1 },
+        "strategy": { "$ref": "#/$defs/Strategy" },
+        "variants": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+              "building": { "type": "string", "minLength": 1 },
+              "change": { "type": "string", "minLength": 1 }
+            },
+            "required": ["id", "building", "change"],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        }
+      },
+      "required": ["whatif_version", "name", "capacity", "strategy", "variants"],
+      "additionalProperties": false
+    },
     "TrafficProfile": {
       "type": "object",
       "properties": {

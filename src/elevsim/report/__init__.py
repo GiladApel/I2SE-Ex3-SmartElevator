@@ -1,8 +1,8 @@
 """`elevsim report`: rebuild every generated file from `results/` and `gui/runs/` (ADR-0016).
 
-Writes the README generated sections, the mutation scores in TESTING §6, `gui/evidence.json` and
-the results charts. Nothing is
-simulated here except with `--scenarios`, which rebuilds the viewer's runs first.
+Writes the README generated sections, the mutation scores in TESTING §6, docs/CAPACITY.md,
+`gui/evidence.json` and the charts. Nothing is simulated here except with `--scenarios`, which
+rebuilds the viewer's runs first.
 """
 
 from __future__ import annotations
@@ -10,9 +10,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from elevsim.report import sections
+from elevsim.report import capacity, sections
 from elevsim.report.chart import grouped_bars
-from elevsim.report.data import CAPACITY, EVAL, EVAL_OUTAGE, OUTAGE, PHASE1
+from elevsim.report.data import CAPACITY, EVAL, EVAL_OUTAGE, OUTAGE, PHASE1, WHATIF, load_json
 from elevsim.report.evidence import build_evidence
 from elevsim.report.markers import replace_section
 
@@ -32,6 +32,8 @@ def render(root: Path, current_core: str) -> dict[str, str]:
         ("conclusion", sections.conclusion(root)),
     ]:
         readme = replace_section(readme, name, body)
+    cap, wi = load_json(root, CAPACITY), load_json(root, WHATIF)
+    readme = replace_section(readme, "capacity", capacity.readme(cap, wi))
     title, groups, series, values = sections.chart(root, PHASE1)
     e_title, e_groups, e_series, e_values = sections.chart(root, EVAL)
     testing = replace_section(
@@ -39,9 +41,19 @@ def render(root: Path, current_core: str) -> dict[str, str]:
         "mutation",
         sections.mutation(root, current_core),
     )
+    prop = capacity.proposed(wi)
+    doc = (root / capacity.DOC).read_text(encoding="utf-8")
+    for name, body in [
+        ("capacity-curves", capacity.curves(cap, prop)),
+        ("whatif-table", capacity.whatif_table(cap, wi)),
+        ("capacity-findings", capacity.findings(cap, wi)),
+    ]:
+        doc = replace_section(doc, name, body)
     return {
         README: readme,
         TESTING: testing,
+        capacity.DOC: doc,
+        capacity.CURVES: capacity.chart(cap, prop),
         EVIDENCE: json.dumps(build_evidence(root), indent=1) + "\n",
         sections.CHART: grouped_bars(title, groups, series, values, "seconds"),
         sections.EVAL_CHART: grouped_bars(e_title, e_groups, e_series, e_values, "seconds"),
@@ -51,7 +63,7 @@ def render(root: Path, current_core: str) -> dict[str, str]:
 def stale(root: Path, current_core: str) -> list[str]:
     """Experiment results that were computed with another core than the one in `core/`."""
     out = []
-    for rel in (PHASE1, OUTAGE, EVAL, EVAL_OUTAGE, CAPACITY):
+    for rel in (PHASE1, OUTAGE, EVAL, EVAL_OUTAGE, CAPACITY, WHATIF):
         data = json.loads((root / rel).read_text(encoding="utf-8"))
         if data["inputs"]["core_hash"] != current_core:
             out.append(rel)

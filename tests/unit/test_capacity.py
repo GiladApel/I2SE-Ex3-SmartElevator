@@ -11,12 +11,13 @@ from elevsim.capacity import (
     Probe,
     growth,
     load_capacity,
+    load_whatif,
     population,
     search,
     sustainable,
 )
 from elevsim.cli import EXIT_OK, main
-from elevsim.contract import ContractError, OutputRow, Request
+from elevsim.contract import ContractError, OutputRow, Request, load_config
 from tests.helpers import REPO
 
 
@@ -113,3 +114,85 @@ def test_cli_capacity_is_deterministic(tmp_path: Path) -> None:
         assert (r["profile"], r["strategy"]) == ("lunch", "nearest_car")
         assert r["lo_load"] < r["hi_load"] and r["calls_per_min"] > 0
     assert texts[0] == texts[1]
+
+
+def _cars(path: str) -> list[dict[str, object]]:
+    cars: list[dict[str, object]] = json.loads((REPO / path).read_text("utf-8"))["building"][
+        "elevators"
+    ]
+    return cars
+
+
+def test_whatif_variants_change_only_what_they_say() -> None:
+    spec = load_whatif(REPO / "configs/capacity/whatif_office.json")
+    assert spec.base.building == Path("configs/buildings/office_21f_6c.json")
+    base = _cars("configs/buildings/office_21f_6c.json")
+    every = list(range(21))
+    got = {v.id: _cars(v.building.as_posix()) for v in spec.variants}
+    assert set(got) == {"plus_car", "express", "speed", "capacity", "minus_car"}
+    assert got["plus_car"] == [*base, base[-1] | {"id": "E7"}]
+    assert got["express"] == [*base, base[-1] | {"id": "E7", "floors": [0, *range(11, 21)]}]
+    assert got["speed"] == [c | {"max_speed_floors_per_s": 0.875} for c in base]
+    assert got["capacity"] == [c | {"max_persons": 16, "max_weight_kg": 1250} for c in base]
+    assert got["minus_car"] == base[:-1]
+    for v in spec.variants:
+        config = load_config(REPO / v.building)
+        assert config.building.floors == tuple(every)
+        assert config.building.occupants == 1000  # same arrival rate as the base building
+
+
+def test_whatif_specs_are_checked(tmp_path: Path) -> None:
+    good = json.loads((REPO / "configs/capacity/whatif_office.json").read_text("utf-8"))
+    path = tmp_path / "w.json"
+    for bad, message in [
+        (good | {"extra": 1}, "Additional properties"),
+        (good | {"strategy": "selfish"}, "not in the capacity spec"),
+        (good | {"variants": [good["variants"][0]] * 2}, "each variant id"),
+    ]:
+        path.write_text(json.dumps(bad), "utf-8")
+        with pytest.raises(ContractError, match=message):
+            load_whatif(path)
+
+
+def test_cli_whatif_searches_each_variant(tmp_path: Path) -> None:
+    capacity = {
+        "capacity_version": 1,
+        "name": "tiny",
+        "building": "configs/buildings/office_21f_6c.json",
+        "profiles": ["configs/traffic/lunch.json", "configs/traffic/up_peak.json"],
+        "strategies": ["nearest_car"],
+        "seeds": 1,
+        "threshold": 0.05,
+        "tolerance": 0.2,
+        "duration_s": 300,
+    }
+    whatif = {
+        "whatif_version": 1,
+        "name": "tiny",
+        "capacity": (tmp_path / "c.json").as_posix(),
+        "strategy": "nearest_car",
+        "variants": [
+            {"id": "plus", "building": "configs/buildings/whatif_plus_car.json", "change": "+1"},
+            {"id": "minus", "building": "configs/buildings/whatif_minus_car.json", "change": "-1"},
+        ],
+    }
+    (tmp_path / "c.json").write_text(json.dumps(capacity), "utf-8")
+    (tmp_path / "w.json").write_text(json.dumps(whatif), "utf-8")
+    texts = []
+    for jobs in ("1", "2"):
+        out = tmp_path / jobs
+        assert (
+            main(["whatif", "--spec", str(tmp_path / "w.json"), "--jobs", jobs, "--out", str(out)])
+            == EXIT_OK
+        )
+        data = json.loads((out / "whatif.json").read_text("utf-8"))
+        data.pop("env")
+        texts.append(json.dumps(data))
+    assert texts[0] == texts[1]
+    assert data["strategy"] == "nearest_car"
+    assert [v["id"] for v in data["variants"]] == ["plus", "minus"]
+    for v in data["variants"]:
+        assert [r["profile"] for r in v["results"]] == ["lunch", "up_peak"]
+        assert {r["strategy"] for r in v["results"]} == {"nearest_car"}
+    plus, minus = (v["results"][0]["load"] for v in data["variants"])
+    assert plus > minus

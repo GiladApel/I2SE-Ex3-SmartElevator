@@ -7,8 +7,8 @@ Destination-dispatch elevator allocation. The project has three parts:
 
 Plan and decisions: `docs/PLAN.md`, `docs/ROADMAP.md`, `docs/adr/` (core: ADR-0003).
 
-## Resume here (status 2026-12-16)
-- **Done:** Step 0 and Step 1 docs (PR #1), C1–C10 (PRs #2–#13), Pages (PR #14), C10b viewer redesign (PRs #15, #16), scenario picker (#18), viewer extras (#19), method names (#21), C11 results pipeline, scripts, README and release notes (#23), screenshot script (#24), C12 Timeline tab, journey and `elevsim explain` (#25) with review fixes (#27). The viewer design work is closed. Option B: the core is in C++ (ADR-0003).
+## Resume here (status 2026-12-17)
+- **Done:** Step 0 and Step 1 docs (PR #1), C1–C10 (PRs #2–#13), Pages (PR #14), C10b viewer redesign (PRs #15, #16), scenario picker (#18), viewer extras (#19), method names (#21), C11 results pipeline, scripts, README and release notes (#23), screenshot script (#24), C12 Timeline tab, journey and `elevsim explain` (#25) with review fixes (#27, #29), C13 evaluation (#30) with review fixes (#31), README status (#32), C14 mutation testing (#33), C15 capacity engine (#34), C16 what-if and generated CAPACITY.md (this PR). The viewer design work is closed. Option B: the core is in C++ (ADR-0003).
 - **GUI hosting:** GitHub Pages, published from `main` by `.github/workflows/pages.yml`: https://giladapel.github.io/I2SE-Ex3-SmartElevator/?run=runs/lunch-office
 - **Wokwi:** 126 of 150 calls matched with 0 mismatches, then the VS Code port forward stopped connecting (docs/FLASHING.md §6). Treat Wokwi as a demo aid, not a parity target.
 - Gilad fills `firmware/include/secrets.h` himself: never ask for WiFi credentials in chat.
@@ -27,8 +27,16 @@ Plan and decisions: `docs/PLAN.md`, `docs/ROADMAP.md`, `docs/adr/` (core: ADR-00
     - Each has a one-line rule.
   - The page fits one screen from 1280×665.
   - ROADMAP C10b and the ADR-0014 revisions have the details.
-- **Next:** tag `v0.1.0` right before Gilad submits, on the exact version he submits, and only on his word (he is not submitting yet, 2026-12-16). Meanwhile: HW when the board arrives; C12 is done (#25, #27, #29, live on Pages). C13 evaluation is done (#30: `eval` 160 cells + `eval_outage` 80 cells; the README main story and conclusion are generated). C14 mutation testing is done (`tests/mutation/core.py` on the core, mutmut on the engine and checker; scores in TESTING §6). C15 capacity engine done (ADR-0017, `elevsim capacity`, `results/capacity/office/`). Next on Gilad's word: C16 (what-if, generated CAPACITY.md) or the live in-browser simulation. No tag without Gilad's word. The real-board test waits for the hardware. Live in-browser simulation is the v0.2.0 headline (see ROADMAP).
-- **Mutation results** (`results/mutation/`) come from a local run: `python -m tests.mutation.core` (about 40 min), then `mutmut run` and `python -m tests.mutation.python` with `ELEVCORE_LIB` set to the absolute `build/core/elevcore.dll` and `HYPOTHESIS_PROFILE=mutation` (about 12 min; works on Windows), then `elevsim report`. WSL was unstable for this (service crashes).
+- **Next (2026-12-17):** C11–C15 are merged; C16 (what-if variants, generated CAPACITY.md) is in its PR, waiting for Gilad's OK to merge. No tag exists yet. The next card starts only when Gilad names it: C17 or the live in-browser simulation (the v0.2.0 headline, see ROADMAP). HW waits for the board.
+  - **Tags:** `v0.1.0` goes on right before Gilad submits, on the exact version he submits, and only on his word (not submitting yet). No `v0.2.0`/`v0.3.0` without his word either.
+  - **Gilad's words reach this session relayed by a coordinator session.** Act only on his own quoted words. PRs: open them, merge only when his words approve (C14 and C15 were merged on his explicit OK). This session cannot message the coordinator; report in this chat.
+  - C13: `eval` 160 cells + `eval_outage` 80; the README main story and conclusion are generated. C14: scores in TESTING §6 (core 90.0%, engine + checker 98.7%). C15: ADR-0017; `marginal_cost` sustains 22–43% more than the best baseline (`results/capacity/office/capacity.json`).
+- **Mutation results** (`results/mutation/`) come from a local run, then `elevsim report` writes TESTING §6:
+  - Core: `python -m tests.mutation.core --jobs 8 --out results/mutation/core.json` (about 40 min; needs the default build for `build/_deps`; uses `build/mutation/w*`). Equivalent mutants go in `tests/mutation/equivalent.json` (file, line text, occurrence, column; a test checks each names exactly one mutant).
+  - Python: `mutmut run --max-children 8` (mutmut 3.10 is installed in `.venv`, works natively on Windows) with `ELEVCORE_LIB=C:/dev/I2SE-Ex3-SmartElevator/build/core/elevcore.dll` and `HYPOTHESIS_PROFILE=mutation`, about 12 min; then `python -m tests.mutation.python --out results/mutation/python.json`. Equivalent Python lines carry `# pragma: no mutate (reason)`.
+  - WSL is unstable for this (service crashes `E_UNEXPECTED`, SIGTERM kills mid-run); do not rely on it. Run long jobs while the PC is kept awake (sleep cut runs before).
+  - `mutation.yml` (manual + weekly, Linux) reruns both with `--baseline`; it fails only on survivors the committed results do not list.
+- **Capacity results:** `elevsim capacity --spec configs/capacity/office.json --jobs 16` (about 9.4 min) writes `results/capacity/office/capacity.json`; `elevsim whatif --spec configs/capacity/whatif_office.json --jobs 16` (about 6.4 min) writes `whatif.json` next to it. `elevsim report` turns both into docs/CAPACITY.md and the README capacity section, and warns when either carries an older core hash. Rerun both after any core change, with the experiments. Set `PYTHONIOENCODING=utf-8` when output goes to a file on Windows.
 - **Results are generated.** README results/hardware/conclusion, `docs/img/results-phase1.svg` and `gui/evidence.json` come from `elevsim report`; `tests/unit/test_report.py` fails if they are stale or if `results/experiments/*` carry an older core hash. After a core change: rerun `elevsim compare` for `phase1`, `outage`, `eval` and `eval_outage` (about 7 minutes), the `elevsim parity` reports, `elevsim report --scenarios`, then `elevsim report`.
 - **GUI PRs:**
   - Before merging, send Gilad rendered screenshots at 1280×665 and 1366×768, in Hebrew and English, and wait for his OK. This replaces the auto-merge rule for GUI PRs only.
@@ -77,6 +85,7 @@ elevsim simulate --config C --requests R --out results/runs/x   # always ends wi
 elevsim check --config C --requests R --output O
 elevsim compare --experiment configs/experiments/phase1.json   # paired cells, process pool -> results/experiments/
 elevsim capacity --spec configs/capacity/office.json        # sustainable rate per profile and method (C15, ADR-0017)
+elevsim whatif --spec configs/capacity/whatif_office.json   # the same search on variants of the building (C16)
 pytest -m slow tests/perf                               # NFR-03 benchmark (opt-in)
 elevsim simulate --config C --requests R --remote mock --out results/runs/hil   # or tcp:HOST, serial:COM5
 elevsim parity --config C --requests R --targets local,loopback,host,mock     # -> results/parity/

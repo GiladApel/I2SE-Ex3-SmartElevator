@@ -13,6 +13,7 @@ EVAL = "results/experiments/eval/comparison.json"
 EVAL_OUTAGE = "results/experiments/eval_outage/comparison.json"
 MUTATION_CORE = "results/mutation/core.json"
 CAPACITY = "results/capacity/office/capacity.json"
+WHATIF = "results/capacity/office/whatif.json"
 MUTATION_PYTHON = "results/mutation/python.json"
 
 
