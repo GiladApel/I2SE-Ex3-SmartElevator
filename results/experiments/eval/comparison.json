@@ -1,0 +1,971 @@
+{
+  "comparison_version": 1,
+  "experiment": "eval",
+  "inputs": {
+    "building": "configs/buildings/office_21f_6c.json",
+    "building_sha256": "b9e9f902e779831307938bbc4cfb0f87f533159c0a7ce2a5b2d8ce98120d72e8",
+    "core_hash": "79fdc6dc2c5581fcfb7be2961dcdeb9a9e9c86a13596e66f5680694516cbd3ef"
+  },
+  "proposed": "marginal_cost",
+  "cells": 160,
+  "runs": 960,
+  "check_violations": 0,
+  "strategies": [
+    {
+      "strategy": "marginal_cost",
+      "ablation": false,
+      "drained_cells": 160,
+      "paired_cells": 137,
+      "total_mean_s": 58.591,
+      "total_p95_s": 106.099
+    },
+    {
+      "strategy": "look_eta",
+      "ablation": false,
+      "drained_cells": 139,
+      "paired_cells": 137,
+      "total_mean_s": 101.332,
+      "total_p95_s": 263.249
+    },
+    {
+      "strategy": "nearest_car",
+      "ablation": false,
+      "drained_cells": 142,
+      "paired_cells": 137,
+      "total_mean_s": 195.723,
+      "total_p95_s": 631.892
+    },
+    {
+      "strategy": "round_robin",
+      "ablation": false,
+      "drained_cells": 139,
+      "paired_cells": 137,
+      "total_mean_s": 117.984,
+      "total_p95_s": 235.167
+    },
+    {
+      "strategy": "selfish",
+      "ablation": true,
+      "drained_cells": 150,
+      "paired_cells": 137,
+      "total_mean_s": 77.132,
+      "total_p95_s": 153.635
+    },
+    {
+      "strategy": "no_capacity_filter",
+      "ablation": true,
+      "drained_cells": 160,
+      "paired_cells": 137,
+      "total_mean_s": 58.824,
+      "total_p95_s": 106.625
+    }
+  ],
+  "versus": [
+    {
+      "strategy": "look_eta",
+      "ablation": false,
+      "metric": "total_mean",
+      "scope": "all",
+      "won": 158,
+      "lost": 2,
+      "tied": 0,
+      "p_value": 1.7627075702117157e-44
+    },
+    {
+      "strategy": "look_eta",
+      "ablation": false,
+      "metric": "total_mean",
+      "scope": "profile:up_peak",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "look_eta",
+      "ablation": false,
+      "metric": "total_mean",
+      "scope": "profile:down_peak",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "look_eta",
+      "ablation": false,
+      "metric": "total_mean",
+      "scope": "profile:lunch",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "look_eta",
+      "ablation": false,
+      "metric": "total_mean",
+      "scope": "profile:inter_floor",
+      "won": 38,
+      "lost": 2,
+      "tied": 0,
+      "p_value": 1.4933903003111482e-09
+    },
+    {
+      "strategy": "look_eta",
+      "ablation": false,
+      "metric": "total_mean",
+      "scope": "load:0.5",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "look_eta",
+      "ablation": false,
+      "metric": "total_mean",
+      "scope": "load:1.0",
+      "won": 38,
+      "lost": 2,
+      "tied": 0,
+      "p_value": 1.4933903003111482e-09
+    },
+    {
+      "strategy": "look_eta",
+      "ablation": false,
+      "metric": "total_mean",
+      "scope": "load:1.5",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "look_eta",
+      "ablation": false,
+      "metric": "total_mean",
+      "scope": "load:2.0",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "look_eta",
+      "ablation": false,
+      "metric": "total_p95",
+      "scope": "all",
+      "won": 160,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.3684555315672042e-48
+    },
+    {
+      "strategy": "look_eta",
+      "ablation": false,
+      "metric": "total_p95",
+      "scope": "profile:up_peak",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "look_eta",
+      "ablation": false,
+      "metric": "total_p95",
+      "scope": "profile:down_peak",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "look_eta",
+      "ablation": false,
+      "metric": "total_p95",
+      "scope": "profile:lunch",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "look_eta",
+      "ablation": false,
+      "metric": "total_p95",
+      "scope": "profile:inter_floor",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "look_eta",
+      "ablation": false,
+      "metric": "total_p95",
+      "scope": "load:0.5",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "look_eta",
+      "ablation": false,
+      "metric": "total_p95",
+      "scope": "load:1.0",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "look_eta",
+      "ablation": false,
+      "metric": "total_p95",
+      "scope": "load:1.5",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "look_eta",
+      "ablation": false,
+      "metric": "total_p95",
+      "scope": "load:2.0",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "nearest_car",
+      "ablation": false,
+      "metric": "total_mean",
+      "scope": "all",
+      "won": 160,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.3684555315672042e-48
+    },
+    {
+      "strategy": "nearest_car",
+      "ablation": false,
+      "metric": "total_mean",
+      "scope": "profile:up_peak",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "nearest_car",
+      "ablation": false,
+      "metric": "total_mean",
+      "scope": "profile:down_peak",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "nearest_car",
+      "ablation": false,
+      "metric": "total_mean",
+      "scope": "profile:lunch",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "nearest_car",
+      "ablation": false,
+      "metric": "total_mean",
+      "scope": "profile:inter_floor",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "nearest_car",
+      "ablation": false,
+      "metric": "total_mean",
+      "scope": "load:0.5",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "nearest_car",
+      "ablation": false,
+      "metric": "total_mean",
+      "scope": "load:1.0",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "nearest_car",
+      "ablation": false,
+      "metric": "total_mean",
+      "scope": "load:1.5",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "nearest_car",
+      "ablation": false,
+      "metric": "total_mean",
+      "scope": "load:2.0",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "nearest_car",
+      "ablation": false,
+      "metric": "total_p95",
+      "scope": "all",
+      "won": 160,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.3684555315672042e-48
+    },
+    {
+      "strategy": "nearest_car",
+      "ablation": false,
+      "metric": "total_p95",
+      "scope": "profile:up_peak",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "nearest_car",
+      "ablation": false,
+      "metric": "total_p95",
+      "scope": "profile:down_peak",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "nearest_car",
+      "ablation": false,
+      "metric": "total_p95",
+      "scope": "profile:lunch",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "nearest_car",
+      "ablation": false,
+      "metric": "total_p95",
+      "scope": "profile:inter_floor",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "nearest_car",
+      "ablation": false,
+      "metric": "total_p95",
+      "scope": "load:0.5",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "nearest_car",
+      "ablation": false,
+      "metric": "total_p95",
+      "scope": "load:1.0",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "nearest_car",
+      "ablation": false,
+      "metric": "total_p95",
+      "scope": "load:1.5",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "nearest_car",
+      "ablation": false,
+      "metric": "total_p95",
+      "scope": "load:2.0",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "round_robin",
+      "ablation": false,
+      "metric": "total_mean",
+      "scope": "all",
+      "won": 160,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.3684555315672042e-48
+    },
+    {
+      "strategy": "round_robin",
+      "ablation": false,
+      "metric": "total_mean",
+      "scope": "profile:up_peak",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "round_robin",
+      "ablation": false,
+      "metric": "total_mean",
+      "scope": "profile:down_peak",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "round_robin",
+      "ablation": false,
+      "metric": "total_mean",
+      "scope": "profile:lunch",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "round_robin",
+      "ablation": false,
+      "metric": "total_mean",
+      "scope": "profile:inter_floor",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "round_robin",
+      "ablation": false,
+      "metric": "total_mean",
+      "scope": "load:0.5",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "round_robin",
+      "ablation": false,
+      "metric": "total_mean",
+      "scope": "load:1.0",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "round_robin",
+      "ablation": false,
+      "metric": "total_mean",
+      "scope": "load:1.5",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "round_robin",
+      "ablation": false,
+      "metric": "total_mean",
+      "scope": "load:2.0",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "round_robin",
+      "ablation": false,
+      "metric": "total_p95",
+      "scope": "all",
+      "won": 160,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.3684555315672042e-48
+    },
+    {
+      "strategy": "round_robin",
+      "ablation": false,
+      "metric": "total_p95",
+      "scope": "profile:up_peak",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "round_robin",
+      "ablation": false,
+      "metric": "total_p95",
+      "scope": "profile:down_peak",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "round_robin",
+      "ablation": false,
+      "metric": "total_p95",
+      "scope": "profile:lunch",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "round_robin",
+      "ablation": false,
+      "metric": "total_p95",
+      "scope": "profile:inter_floor",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "round_robin",
+      "ablation": false,
+      "metric": "total_p95",
+      "scope": "load:0.5",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "round_robin",
+      "ablation": false,
+      "metric": "total_p95",
+      "scope": "load:1.0",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "round_robin",
+      "ablation": false,
+      "metric": "total_p95",
+      "scope": "load:1.5",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "round_robin",
+      "ablation": false,
+      "metric": "total_p95",
+      "scope": "load:2.0",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "selfish",
+      "ablation": true,
+      "metric": "total_mean",
+      "scope": "all",
+      "won": 159,
+      "lost": 1,
+      "tied": 0,
+      "p_value": 2.2032134058231987e-46
+    },
+    {
+      "strategy": "selfish",
+      "ablation": true,
+      "metric": "total_mean",
+      "scope": "profile:up_peak",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "selfish",
+      "ablation": true,
+      "metric": "total_mean",
+      "scope": "profile:down_peak",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "selfish",
+      "ablation": true,
+      "metric": "total_mean",
+      "scope": "profile:lunch",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "selfish",
+      "ablation": true,
+      "metric": "total_mean",
+      "scope": "profile:inter_floor",
+      "won": 39,
+      "lost": 1,
+      "tied": 0,
+      "p_value": 7.457856554538012e-11
+    },
+    {
+      "strategy": "selfish",
+      "ablation": true,
+      "metric": "total_mean",
+      "scope": "load:0.5",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "selfish",
+      "ablation": true,
+      "metric": "total_mean",
+      "scope": "load:1.0",
+      "won": 39,
+      "lost": 1,
+      "tied": 0,
+      "p_value": 7.457856554538012e-11
+    },
+    {
+      "strategy": "selfish",
+      "ablation": true,
+      "metric": "total_mean",
+      "scope": "load:1.5",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "selfish",
+      "ablation": true,
+      "metric": "total_mean",
+      "scope": "load:2.0",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "selfish",
+      "ablation": true,
+      "metric": "total_p95",
+      "scope": "all",
+      "won": 160,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.3684555315672042e-48
+    },
+    {
+      "strategy": "selfish",
+      "ablation": true,
+      "metric": "total_p95",
+      "scope": "profile:up_peak",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "selfish",
+      "ablation": true,
+      "metric": "total_p95",
+      "scope": "profile:down_peak",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "selfish",
+      "ablation": true,
+      "metric": "total_p95",
+      "scope": "profile:lunch",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "selfish",
+      "ablation": true,
+      "metric": "total_p95",
+      "scope": "profile:inter_floor",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "selfish",
+      "ablation": true,
+      "metric": "total_p95",
+      "scope": "load:0.5",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "selfish",
+      "ablation": true,
+      "metric": "total_p95",
+      "scope": "load:1.0",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "selfish",
+      "ablation": true,
+      "metric": "total_p95",
+      "scope": "load:1.5",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "selfish",
+      "ablation": true,
+      "metric": "total_p95",
+      "scope": "load:2.0",
+      "won": 40,
+      "lost": 0,
+      "tied": 0,
+      "p_value": 1.8189894035458565e-12
+    },
+    {
+      "strategy": "no_capacity_filter",
+      "ablation": true,
+      "metric": "total_mean",
+      "scope": "all",
+      "won": 22,
+      "lost": 9,
+      "tied": 129,
+      "p_value": 0.029449373483657837
+    },
+    {
+      "strategy": "no_capacity_filter",
+      "ablation": true,
+      "metric": "total_mean",
+      "scope": "profile:up_peak",
+      "won": 18,
+      "lost": 3,
+      "tied": 19,
+      "p_value": 0.0014896392822265625
+    },
+    {
+      "strategy": "no_capacity_filter",
+      "ablation": true,
+      "metric": "total_mean",
+      "scope": "profile:down_peak",
+      "won": 4,
+      "lost": 6,
+      "tied": 30,
+      "p_value": 0.75390625
+    },
+    {
+      "strategy": "no_capacity_filter",
+      "ablation": true,
+      "metric": "total_mean",
+      "scope": "profile:lunch",
+      "won": 0,
+      "lost": 0,
+      "tied": 40,
+      "p_value": 1.0
+    },
+    {
+      "strategy": "no_capacity_filter",
+      "ablation": true,
+      "metric": "total_mean",
+      "scope": "profile:inter_floor",
+      "won": 0,
+      "lost": 0,
+      "tied": 40,
+      "p_value": 1.0
+    },
+    {
+      "strategy": "no_capacity_filter",
+      "ablation": true,
+      "metric": "total_mean",
+      "scope": "load:0.5",
+      "won": 0,
+      "lost": 0,
+      "tied": 40,
+      "p_value": 1.0
+    },
+    {
+      "strategy": "no_capacity_filter",
+      "ablation": true,
+      "metric": "total_mean",
+      "scope": "load:1.0",
+      "won": 1,
+      "lost": 0,
+      "tied": 39,
+      "p_value": 1.0
+    },
+    {
+      "strategy": "no_capacity_filter",
+      "ablation": true,
+      "metric": "total_mean",
+      "scope": "load:1.5",
+      "won": 8,
+      "lost": 2,
+      "tied": 30,
+      "p_value": 0.109375
+    },
+    {
+      "strategy": "no_capacity_filter",
+      "ablation": true,
+      "metric": "total_mean",
+      "scope": "load:2.0",
+      "won": 13,
+      "lost": 7,
+      "tied": 20,
+      "p_value": 0.26317596435546875
+    },
+    {
+      "strategy": "no_capacity_filter",
+      "ablation": true,
+      "metric": "total_p95",
+      "scope": "all",
+      "won": 23,
+      "lost": 8,
+      "tied": 129,
+      "p_value": 0.010673840530216694
+    },
+    {
+      "strategy": "no_capacity_filter",
+      "ablation": true,
+      "metric": "total_p95",
+      "scope": "profile:up_peak",
+      "won": 15,
+      "lost": 6,
+      "tied": 19,
+      "p_value": 0.0783538818359375
+    },
+    {
+      "strategy": "no_capacity_filter",
+      "ablation": true,
+      "metric": "total_p95",
+      "scope": "profile:down_peak",
+      "won": 8,
+      "lost": 2,
+      "tied": 30,
+      "p_value": 0.109375
+    },
+    {
+      "strategy": "no_capacity_filter",
+      "ablation": true,
+      "metric": "total_p95",
+      "scope": "profile:lunch",
+      "won": 0,
+      "lost": 0,
+      "tied": 40,
+      "p_value": 1.0
+    },
+    {
+      "strategy": "no_capacity_filter",
+      "ablation": true,
+      "metric": "total_p95",
+      "scope": "profile:inter_floor",
+      "won": 0,
+      "lost": 0,
+      "tied": 40,
+      "p_value": 1.0
+    },
+    {
+      "strategy": "no_capacity_filter",
+      "ablation": true,
+      "metric": "total_p95",
+      "scope": "load:0.5",
+      "won": 0,
+      "lost": 0,
+      "tied": 40,
+      "p_value": 1.0
+    },
+    {
+      "strategy": "no_capacity_filter",
+      "ablation": true,
+      "metric": "total_p95",
+      "scope": "load:1.0",
+      "won": 1,
+      "lost": 0,
+      "tied": 39,
+      "p_value": 1.0
+    },
+    {
+      "strategy": "no_capacity_filter",
+      "ablation": true,
+      "metric": "total_p95",
+      "scope": "load:1.5",
+      "won": 7,
+      "lost": 3,
+      "tied": 30,
+      "p_value": 0.34375
+    },
+    {
+      "strategy": "no_capacity_filter",
+      "ablation": true,
+      "metric": "total_p95",
+      "scope": "load:2.0",
+      "won": 15,
+      "lost": 5,
+      "tied": 20,
+      "p_value": 0.04138946533203125
+    }
+  ],
+  "env": {
+    "wall_time_s": 333.349,
+    "jobs": 16,
+    "python": "3.14.3",
+    "platform": "Windows-11-10.0.26300-SP0"
+  }
+}

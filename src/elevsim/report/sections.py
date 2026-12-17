@@ -5,9 +5,20 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from elevsim.report.data import OUTAGE, PHASE1, cell_rows, load_json, parity_files, profile_means
+from elevsim.report import evaluation as ev
+from elevsim.report.data import (
+    EVAL,
+    EVAL_OUTAGE,
+    OUTAGE,
+    PHASE1,
+    cell_rows,
+    load_json,
+    parity_files,
+    profile_means,
+)
 
 CHART = "docs/img/results-phase1.svg"
+EVAL_CHART = "docs/img/results-eval.svg"
 
 NAMES = {
     "marginal_cost": "Smart (ours)",
@@ -214,9 +225,10 @@ def _scenarios(root: Path) -> list[str]:
 def results(root: Path, current_core: str) -> str:
     c, o = load_json(root, PHASE1), load_json(root, OUTAGE)
     out = [
-        "### Phase 1: paired experiment (`phase1`)",
-        "Four traffic profiles × four loads (50–200%) × five seeds. Every method runs on the "  # noqa: RUF001
-        "same request file in each cell. " + _inputs(c, current_core),
+        "### The v0.1.0 snapshot (`phase1`)",
+        "Four traffic profiles × four loads (50–200%) × five seeds: the win counts the replay "  # noqa: RUF001
+        "viewer shows. The full evaluation (ten seeds, more failure cells) is in the main story "
+        "above. " + _inputs(c, current_core),
         "",
         f"![Mean total time per traffic profile and method]({CHART})",
         "",
@@ -242,9 +254,9 @@ def results(root: Path, current_core: str) -> str:
     return "\n".join(out)
 
 
-def chart(root: Path) -> tuple[str, list[str], list[str], list[list[float]]]:
-    c = load_json(root, PHASE1)
-    means = profile_means(cell_rows(root, PHASE1))
+def chart(root: Path, rel: str) -> tuple[str, list[str], list[str], list[list[float]]]:
+    c = load_json(root, rel)
+    means = profile_means(cell_rows(root, rel))
     series = [s["strategy"] for s in c["strategies"] if not s["ablation"]]
     groups = [p for p in PROFILES if p in means]
     values = [[means[g][s] for s in series] for g in groups]
@@ -292,47 +304,206 @@ def _at_least(won: int, n: int) -> str:
     return f"all {n}" if won == n else f"{won} of {n} or more"
 
 
-def conclusion(root: Path) -> str:
-    c = load_json(root, PHASE1)
-    mean, p95 = _versus(c, "total_mean", "all"), _versus(c, "total_p95", "all")
-    base = [
+def _load(value: str) -> str:
+    return f"{float(value):.0%}"
+
+
+def _pct(a: float, b: float) -> str:
+    """How a compares with b, in words: '12% fewer' / '3% more'."""
+    d = (a - b) / b
+    return f"{abs(d):.0%} {'more' if d > 0 else 'fewer'}"
+
+
+def _eval(root: Path) -> tuple[dict[str, Any], dict[ev.Key, dict[str, dict[str, str]]]]:
+    return load_json(root, EVAL), ev.by_cell(cell_rows(root, EVAL))
+
+
+def _baselines(c: dict[str, Any]) -> list[str]:
+    return [
         s["strategy"]
         for s in c["strategies"]
         if not s["ablation"] and s["strategy"] != c["proposed"]
     ]
-    worst_mean = min(base, key=lambda s: (mean[s]["won"], s))
-    worst_p95 = min(base, key=lambda s: (p95[s]["won"], s))
+
+
+def main_story(root: Path, current_core: str) -> str:
+    c, cells = _eval(root)
+    o = load_json(root, EVAL_OUTAGE)
+    o_cells = ev.by_cell(cell_rows(root, EVAL_OUTAGE))
+    base = _baselines(c)
+    prop = c["proposed"]
+    m = ev.wins_matrix(cells, prop, base, "total_mean")
+    all_won = sum(w for w, _ in m.wins.values())
+    o_won = sum(ev.wins_all(cell, prop, base, "total_mean") for cell in o_cells.values())
+    reps = max(n for _, n in m.wins.values())
+    out = [
+        f"The simulator runs every method on the same request file in each cell: "
+        f"{len(m.profiles)} traffic profiles × {len(m.loads)} loads "  # noqa: RUF001
+        f"({_load(m.loads[0])}–{_load(m.loads[-1])} of each profile's rate) × {reps} seeds = "  # noqa: RUF001
+        f"{c['cells']} cells, plus {o['cells']} cells with one car out of service for 10 "
+        "minutes. Each method is compared with ours cell by cell (ADR-0016). "
+        + _inputs(c, current_core),
+        "",
+        f"**`{prop}` had the lowest mean total time of all four methods in {all_won} of "
+        f"{c['cells']} cells, and in {o_won} of {o['cells']} cells with a car out of service.**",
+        "",
+        f"![Mean total time per traffic profile and method, full evaluation]({EVAL_CHART})",
+        "",
+        "Cells where ours beat every baseline on mean total time, out of "
+        f"{reps} seeds per profile and load:",
+        "",
+        "| Profile | " + " | ".join(_load(x) for x in m.loads) + " |",
+        "|---|" + "---|" * len(m.loads),
+    ]
+    for prof in m.profiles:
+        row = [f"{m.wins[(prof, x)][0]}/{m.wins[(prof, x)][1]}" for x in m.loads]
+        out.append(f"| {PROFILES.get(prof, prof)} | " + " | ".join(row) + " |")
+    out += ["", "Against each method, cell by cell:", "", *_strategy_table(c)]
+    out += [
+        "",
+        "Waiting, the worst case and the cost side, over the cells where every method drained:",
+        "",
+        "| Method | Mean wait (s) | p95 wait (s) | Mean ride (s) | Worst total (s) | "
+        "Stops per passenger | Bounces per 1,000 |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for tl in ev.tails(cells, [s["strategy"] for s in c["strategies"]]):
+        label = name(tl.strategy)
+        if tl.strategy == prop:
+            label = f"**{label}**"
+        out.append(
+            f"| {label} | {tl.wait_mean_s:.1f} | {tl.wait_p95_s:.1f} | {tl.ride_mean_s:.1f} | "
+            f"{tl.total_max_s:.0f} | {tl.stops_per_passenger:.2f} | {tl.bounces_per_1000:.1f} |"
+        )
+    out += [
+        "",
+        "Ablations by load: ours against the same method without one part, on mean / p95 "
+        "total time (won-lost, ties left out):",
+        "",
+        "| Without | " + " | ".join(_load(x) for x in m.loads) + " |",
+        "|---|" + "---|" * len(m.loads),
+    ]
+    for s in c["strategies"]:
+        if not s["ablation"]:
+            continue
+        row = []
+        for x in m.loads:
+            vm = _versus(c, "total_mean", f"load:{x}")[s["strategy"]]
+            vp = _versus(c, "total_p95", f"load:{x}")[s["strategy"]]
+            row.append(f"{vm['won']}-{vm['lost']} / {vp['won']}-{vp['lost']}")
+        out.append(f"| {NAMES[s['strategy']].removeprefix('Smart ')} | " + " | ".join(row) + " |")
+    out += [
+        "",
+        f"### One car out of service (`{o['experiment']}`)",
+        _inputs(o, current_core),
+        "",
+        *_strategy_table(o),
+        "",
+        "_Regenerate: `elevsim compare --experiment configs/experiments/eval.json` (and "
+        "`eval_outage.json`), then `elevsim report`._",
+    ]
+    return "\n".join(out)
+
+
+def _against_rival(strongest: str, me: ev.Tail, rival: ev.Tail) -> str:
+    waits = f"{abs(me.wait_mean_s - rival.wait_mean_s):.1f} s "
+    waits += "less" if me.wait_mean_s < rival.wait_mean_s else "more"
+    rides = f"{abs(me.ride_mean_s - rival.ride_mean_s):.1f} s "
+    rides += "less" if me.ride_mean_s < rival.ride_mean_s else "more"
+    stops = (
+        f"{_pct(me.stops_per_passenger, rival.stops_per_passenger)} stops per passenger "
+        f"({me.stops_per_passenger:.2f} against {rival.stops_per_passenger:.2f})"
+    )
+    if me.stops_per_passenger <= rival.stops_per_passenger:
+        return (
+            f"- **No price against the baselines.** Compared with `{strongest}`, ours waits "
+            f"{waits} and rides {rides} on average, and makes {stops}. The trade-offs are "
+            "inside the method (below)."
+        )
+    return (
+        f"- **The trade-off.** Compared with `{strongest}`, ours waits {waits} and rides "
+        f"{rides} on average, but makes {stops}. Stops cost energy and wear."
+    )
+
+
+def conclusion(root: Path) -> str:
+    c, cells = _eval(root)
+    prop = c["proposed"]
+    base = _baselines(c)
+    mean, p95 = _versus(c, "total_mean", "all"), _versus(c, "total_p95", "all")
+    m = ev.wins_matrix(cells, prop, base, "total_mean")
+    all_won = sum(w for w, _ in m.wins.values())
+    strongest = min(base, key=lambda s: (mean[s]["won"], s))
+    losses = [
+        f"{PROFILES.get(pr, pr).lower()} at {_load(x)} ({n - w} of {n})"
+        for pr in m.profiles
+        for x in m.loads
+        for w, n in [m.wins[(pr, x)]]
+        if w < n
+    ]
+    tails = {t.strategy: t for t in ev.tails(cells, [s["strategy"] for s in c["strategies"]])}
+    me, rival = tails[prop], tails[strongest]
     drained = [s["strategy"] for s in c["strategies"] if s["drained_cells"] == c["cells"]]
+    lines = [
+        f"- **Waiting plus riding.** `{prop}` had the lowest mean total time of all four "
+        f"methods in {all_won} of {c['cells']} cells. Against the strongest baseline, "
+        f"`{strongest}`, it won {_won(mean[strongest])} on the mean and "
+        f"{_won(p95[strongest])} on p95.",
+        "- **Where it does not win.** "
+        + (
+            "Cells where at least one baseline matched or beat it: " + "; ".join(losses) + "."
+            if losses
+            else "It beat every baseline in every cell."
+        ),
+        _against_rival(strongest, me, rival),
+        f"- **Overload.** Methods that drained all {c['cells']} cells: "
+        + ", ".join(f"`{s}`" for s in drained)
+        + f". Worst single trip in the cells where every method drained: "
+        f"{me.total_max_s:.0f} s for ours, "
+        f"{rival.total_max_s:.0f} s for `{strongest}`.",
+    ]
+    if "selfish" in mean:
+        lines.append(
+            "- **The delay-to-others term is what wins.** Against `selfish`, the same method "
+            f"without it, ours won the mean in {_won(mean['selfish'])}."
+        )
+    if "no_capacity_filter" in mean:
+        same = ev.identical(cells, prop, "no_capacity_filter")
+        top = f"load:{m.loads[-1]}"
+        v = _versus(c, "total_p95", top)["no_capacity_filter"]
+        nocap = tails["no_capacity_filter"]
+        price = (
+            f" The price: the single worst trip in those cells is longer with it "
+            f"({me.total_max_s:.0f} s "
+            f"against {nocap.total_max_s:.0f} s)."
+            if me.total_max_s > nocap.total_max_s
+            else ""
+        )
+        lines.append(
+            f"- **The capacity filter is insurance.** It changes nothing in {same} of "
+            f"{c['cells']} cells. At {_load(m.loads[-1])} load it won p95 in {_won(v)}.{price}"
+        )
     board = [load_json(root, rel) for rel in parity_files(root) if rel.count("/") == 2]
     calls = sum(p["compared"] for p in board)
     mism = sum(t["mismatches"] for p in board for t in p["targets"])
-    selfish = mean.get("selfish")
-    loads = sorted({v["scope"] for v in c["versus"] if v["scope"].startswith("load:")})
-    nocap = _versus(c, "total_p95", loads[-1]).get("no_capacity_filter") if loads else None
-    lines = [
-        f"- **Waiting plus riding.** Against the three baselines, `{c['proposed']}` had the "
-        f"lower mean total time in {_at_least(mean[worst_mean]['won'], c['cells'])} cells "
-        f"(fewest against `{worst_mean}`), and the lower p95 in "
-        f"{_at_least(p95[worst_p95]['won'], c['cells'])}.",
-        f"- **Overload.** Methods that drained all {c['cells']} cells: "
-        + ", ".join(f"`{s}`" for s in drained)
-        + ".",
+    host = [
+        (p["compared"], tg["compute_us"])
+        for p in board
+        for tg in p["targets"]
+        if tg["target"] == "host" and tg["compute_us"]
     ]
-    if selfish:
+    if host:
+        calls_max, cu = max(host, key=lambda x: x[0])
         lines.append(
-            f"- **The delay-to-others term matters.** Against `selfish`, the same method "
-            f"without it, ours won the mean in {_won(selfish)}."
-        )
-    if nocap:
-        lines.append(
-            f"- **The capacity filter.** Most cells are identical to `no_capacity_filter`. At "
-            f"the highest load ({float(loads[-1].split(':')[1]):.0%}), ours won p95 in "
-            f"{_won(nocap)}."
+            "- **The cost of deciding.** Each decision simulates every car's planned route. On "
+            f"the native host that takes a median of {cu['median']:g} µs (worst "
+            f"{cu['max']:g} µs) over the {calls_max} calls of the overload run."
         )
     lines += [
         f"- **Same answer on the board.** {calls} allocation calls replayed against the "
         f"in-process, native-host and mock-board cores: {mism} mismatches.",
-        "- **Limits.** One building in the experiment (21 floors, 6 cars); the real board is "
-        "still to be measured. Card C13 widens the grid and writes the trade-off discussion.",
+        "- **Limits.** One building (21 floors, 6 cars) and synthetic traffic from four "
+        "profiles; boarding times are drawn from one distribution; the real ESP32 is still "
+        "to be measured.",
     ]
     return "\n".join(lines)

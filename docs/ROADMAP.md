@@ -260,9 +260,27 @@ Each **card** is sized for one Claude Code session and follows the same loop:
   - The passenger's journey (call, boarding, bounce and retry, arrival) under the explanation.
   - `elevsim explain RUN ID`: the same journey and cost table, plus the predicted against the actual dropoff.
   - Tests: Python and Node pinned to the same facts (ADR-0014, C12 revision).
-- **Next.** The live in-browser simulation, then C13.
+- **Next.** C13 (order from 2026-12-17: C13, C14, the live in-browser simulation, then C15–C16).
 
-### Live in-browser simulation (v0.2.0 headline; decided 2026-12-15)
+### C13 — Evaluation across profiles and loads ✅
+- **Goal.** The full paired grid (4 profiles × 4 loads × R seeds) plus failure cells. Win-count and ablation tables, tail metrics, and the trade-off discussion in the README conclusion. Recheck the references.
+- **Done.**
+  - `eval`: R = 10 (160 cells, 960 runs). `eval_outage`: one car out for 10 minutes, four profiles × 100% and 150% load × 10 seeds (80 cells). 0 checker violations.
+  - `elevsim report` writes the main story (the wins matrix per profile and load, against each method, tail and cost, ablations by load, outage) and the conclusion from them. `src/elevsim/report/evaluation.py` is scored with the ADR-0016 rules.
+  - `phase1` stays as the v0.1.0 snapshot behind the viewer's win counts, so the viewer does not change.
+  - References (ALGORITHM §7) checked against Crossref and publisher listings. Page ranges and DOIs were added, and it notes that CIBSE Guide D 2020 has a 2025 successor.
+- **Next.** C14.
+
+### C14 — Mutation testing (about 1.5 sessions)
+- **Goal.**
+  - **Mull** (LLVM) on the C++ core, run on Linux CI (manual and weekly).
+  - **mutmut** on the Python simulator and checker.
+  - Triage the surviving mutants and add tests. Both scores are written into TESTING §6 by the report.
+  - Fallback if Mull cannot be integrated in one session: a small source-level mutation script for `core/src` (flip comparisons and off-by-one constants, rebuild, run the suite).
+  - Tag **`v0.2.0`**, only on Gilad's word.
+- **Next.** The live in-browser simulation.
+
+### Live in-browser simulation (decided 2026-12-15; placed after C14 on 2026-12-17)
 - **Goal.** Run the simulation live in the viewer, so a visitor can add a passenger or break an elevator mid-run.
   - Adding a passenger is a new call event; breaking an elevator is an outage start with evacuation.
   - An interactive session exports its requests and outages, so `elevsim simulate` reproduces it on the PC.
@@ -272,18 +290,7 @@ Each **card** is sized for one Claude Code session and follows the same loop:
   - An ADR covers the duplicated engine loop.
 - **Parity.** The WASM core must pass the golden vectors in Node CI. The JS engine must write byte-identical `output.csv` to Python on hand_4x2, the contract example, and overload and outage runs.
 - **Estimate.** About 2.5–3 sessions: core about 0.5–1, engine and parity about 1.5 (the risk is float and `gauss` parity), controls about 0.5.
-
-### C13 — Evaluation across profiles and loads
-- **Goal.** The full paired grid (4 profiles × 4 loads × R seeds) plus failure cells. Win-count and ablation tables, tail metrics, and the trade-off discussion in the README conclusion. Recheck the references.
-- **Next.** C14.
-
-### C14 — Mutation testing (about 1.5 sessions)
-- **Goal.**
-  - **Mull** (LLVM) on the C++ core, run on Linux CI (manual and weekly).
-  - **mutmut** on the Python simulator and checker.
-  - Triage the surviving mutants and add tests. Both scores are written into TESTING §6 by the report.
-  - Fallback if Mull cannot be integrated in one session: a small source-level mutation script for `core/src` (flip comparisons and off-by-one constants, rebuild, run the suite).
-  - Tag **`v0.2.0`**.
+- **Why here.** C13 and C14 do not touch the viewer. The what-if analysis (C15–C16) is the part most worth showing live, so the live simulation comes just before it.
 - **Next.** C15.
 
 ## Phase 3

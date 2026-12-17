@@ -73,13 +73,73 @@ Prerequisites: Python 3.12+, and a C++17 compiler for the shared core. On Window
 
 ## Main story: the simulator as an experiment engine
 <!-- BEGIN GENERATED:main-story -->
-_Generated from results in cards C13 and C16: paired win counts against baselines, the ablation, and the capacity and what-if analysis ([docs/CAPACITY.md](docs/CAPACITY.md))._
+The simulator runs every method on the same request file in each cell: 4 traffic profiles × 4 loads (50%–200% of each profile's rate) × 10 seeds = 160 cells, plus 80 cells with one car out of service for 10 minutes. Each method is compared with ours cell by cell (ADR-0016). Building `configs/buildings/office_21f_6c.json`; 160 cells, 960 runs, 0 checker violations; core `79fdc6dc2c55` (the current core).
+
+**`marginal_cost` had the lowest mean total time of all four methods in 158 of 160 cells, and in 79 of 80 cells with a car out of service.**
+
+![Mean total time per traffic profile and method, full evaluation](docs/img/results-eval.svg)
+
+Cells where ours beat every baseline on mean total time, out of 10 seeds per profile and load:
+
+| Profile | 50% | 100% | 150% | 200% |
+|---|---|---|---|---|
+| Up-peak | 10/10 | 10/10 | 10/10 | 10/10 |
+| Down-peak | 10/10 | 10/10 | 10/10 | 10/10 |
+| Lunch | 10/10 | 10/10 | 10/10 | 10/10 |
+| Inter-floor | 10/10 | 8/10 | 10/10 | 10/10 |
+
+Against each method, cell by cell:
+
+| Method | Drained cells | Mean total (s) | p95 total (s) | Ours wins on mean | Ours wins on p95 |
+|---|---|---|---|---|---|
+| **Smart (ours) (`marginal_cost`)** | 160 of 160 | 58.6 | 106.1 | — | — |
+| First arrival (LOOK) (`look_eta`) | 139 of 160 | 101.3 | 263.2 | 158 of 160 (lost 2, p = 1.8e-44) | 160 of 160 (p = 1.4e-48) |
+| Nearest car (`nearest_car`) | 142 of 160 | 195.7 | 631.9 | 160 of 160 (p = 1.4e-48) | 160 of 160 (p = 1.4e-48) |
+| Round robin (`round_robin`) | 139 of 160 | 118.0 | 235.2 | 160 of 160 (p = 1.4e-48) | 160 of 160 (p = 1.4e-48) |
+| Smart without the delay to others (`selfish`) — ablation | 150 of 160 | 77.1 | 153.6 | 159 of 160 (lost 1, p = 2.2e-46) | 160 of 160 (p = 1.4e-48) |
+| Smart without the capacity filter (`no_capacity_filter`) — ablation | 160 of 160 | 58.8 | 106.6 | 22 of 160 (lost 9, tied 129, p = 0.029) | 23 of 160 (lost 8, tied 129, p = 0.011) |
+
+Means and p95 are over the 137 cells where every method drained (ADR-0016). A method that ends a cell on a guard loses that cell.
+
+Waiting, the worst case and the cost side, over the cells where every method drained:
+
+| Method | Mean wait (s) | p95 wait (s) | Mean ride (s) | Worst total (s) | Stops per passenger | Bounces per 1,000 |
+|---|---|---|---|---|---|---|
+| **Smart (ours) (`marginal_cost`)** | 26.2 | 65.4 | 32.4 | 386 | 1.03 | 5.4 |
+| First arrival (LOOK) (`look_eta`) | 56.6 | 208.5 | 44.7 | 2596 | 1.15 | 298.1 |
+| Nearest car (`nearest_car`) | 146.4 | 573.6 | 49.4 | 3297 | 1.15 | 586.2 |
+| Round robin (`round_robin`) | 76.7 | 186.6 | 41.3 | 1716 | 1.23 | 223.2 |
+| Smart without the delay to others (`selfish`) | 37.5 | 101.2 | 39.6 | 1280 | 1.12 | 88.0 |
+| Smart without the capacity filter (`no_capacity_filter`) | 26.4 | 65.7 | 32.4 | 319 | 1.03 | 7.0 |
+
+Ablations by load: ours against the same method without one part, on mean / p95 total time (won-lost, ties left out):
+
+| Without | 50% | 100% | 150% | 200% |
+|---|---|---|---|---|
+| without the delay to others | 40-0 / 40-0 | 39-1 / 40-0 | 40-0 / 40-0 | 40-0 / 40-0 |
+| without the capacity filter | 0-0 / 0-0 | 1-0 / 1-0 | 8-2 / 7-3 | 13-7 / 15-5 |
+
+### One car out of service (`eval_outage`)
+Building `configs/buildings/office_21f_6c.json`; 80 cells, 480 runs, 0 checker violations; core `79fdc6dc2c55` (the current core).
+
+| Method | Drained cells | Mean total (s) | p95 total (s) | Ours wins on mean | Ours wins on p95 |
+|---|---|---|---|---|---|
+| **Smart (ours) (`marginal_cost`)** | 80 of 80 | 74.0 | 137.6 | — | — |
+| First arrival (LOOK) (`look_eta`) | 79 of 80 | 147.0 | 445.1 | 79 of 80 (lost 1, p = 1.3e-22) | 79 of 80 (lost 1, p = 1.3e-22) |
+| Nearest car (`nearest_car`) | 80 of 80 | 243.0 | 765.8 | 80 of 80 (p = 1.7e-24) | 80 of 80 (p = 1.7e-24) |
+| Round robin (`round_robin`) | 80 of 80 | 157.0 | 354.2 | 80 of 80 (p = 1.7e-24) | 80 of 80 (p = 1.7e-24) |
+| Smart without the delay to others (`selfish`) — ablation | 76 of 80 | 104.5 | 223.7 | 78 of 80 (lost 2, p = 5.4e-21) | 79 of 80 (lost 1, p = 1.3e-22) |
+| Smart without the capacity filter (`no_capacity_filter`) — ablation | 80 of 80 | 74.5 | 138.1 | 14 of 80 (lost 6, tied 60, p = 0.12) | 12 of 80 (lost 7, tied 61, p = 0.36) |
+
+Means and p95 are over the 75 cells where every method drained (ADR-0016). A method that ends a cell on a guard loses that cell.
+
+_Regenerate: `elevsim compare --experiment configs/experiments/eval.json` (and `eval_outage.json`), then `elevsim report`._
 <!-- END GENERATED:main-story -->
 
 ## Results
 <!-- BEGIN GENERATED:results -->
-### Phase 1: paired experiment (`phase1`)
-Four traffic profiles × four loads (50–200%) × five seeds. Every method runs on the same request file in each cell. Building `configs/buildings/office_21f_6c.json`; 80 cells, 480 runs, 0 checker violations; core `79fdc6dc2c55` (the current core).
+### The v0.1.0 snapshot (`phase1`)
+Four traffic profiles × four loads (50–200%) × five seeds: the win counts the replay viewer shows. The full evaluation (ten seeds, more failure cells) is in the main story above. Building `configs/buildings/office_21f_6c.json`; 80 cells, 480 runs, 0 checker violations; core `79fdc6dc2c55` (the current core).
 
 ![Mean total time per traffic profile and method](docs/img/results-phase1.svg)
 
@@ -163,10 +223,13 @@ The real ESP32 over USB and WiFi is the HW card; it runs when the board is here.
 
 ## Conclusion
 <!-- BEGIN GENERATED:conclusion -->
-- **Waiting plus riding.** Against the three baselines, `marginal_cost` had the lower mean total time in 79 of 80 or more cells (fewest against `look_eta`), and the lower p95 in all 80.
-- **Overload.** Methods that drained all 80 cells: `marginal_cost`, `no_capacity_filter`.
-- **The delay-to-others term matters.** Against `selfish`, the same method without it, ours won the mean in 79 of 80 (lost 1, p = 1.3e-22).
-- **The capacity filter.** Most cells are identical to `no_capacity_filter`. At the highest load (200%), ours won p95 in 9 of 20 (lost 1, tied 10, p = 0.021).
+- **Waiting plus riding.** `marginal_cost` had the lowest mean total time of all four methods in 158 of 160 cells. Against the strongest baseline, `look_eta`, it won 158 of 160 (lost 2, p = 1.8e-44) on the mean and 160 of 160 (p = 1.4e-48) on p95.
+- **Where it does not win.** Cells where at least one baseline matched or beat it: inter-floor at 100% (2 of 10).
+- **No price against the baselines.** Compared with `look_eta`, ours waits 30.5 s less and rides 12.3 s less on average, and makes 10% fewer stops per passenger (1.03 against 1.15). The trade-offs are inside the method (below).
+- **Overload.** Methods that drained all 160 cells: `marginal_cost`, `no_capacity_filter`. Worst single trip in the cells where every method drained: 386 s for ours, 2596 s for `look_eta`.
+- **The delay-to-others term is what wins.** Against `selfish`, the same method without it, ours won the mean in 159 of 160 (lost 1, p = 2.2e-46).
+- **The capacity filter is insurance.** It changes nothing in 129 of 160 cells. At 200% load it won p95 in 15 of 40 (lost 5, tied 20, p = 0.041). The price: the single worst trip in those cells is longer with it (386 s against 319 s).
+- **The cost of deciding.** Each decision simulates every car's planned route. On the native host that takes a median of 548 µs (worst 5227 µs) over the 5343 calls of the overload run.
 - **Same answer on the board.** 7355 allocation calls replayed against the in-process, native-host and mock-board cores: 0 mismatches.
-- **Limits.** One building in the experiment (21 floors, 6 cars); the real board is still to be measured. Card C13 widens the grid and writes the trade-off discussion.
+- **Limits.** One building (21 floors, 6 cars) and synthetic traffic from four profiles; boarding times are drawn from one distribution; the real ESP32 is still to be measured.
 <!-- END GENERATED:conclusion -->

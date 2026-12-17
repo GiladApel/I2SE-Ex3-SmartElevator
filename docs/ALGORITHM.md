@@ -161,14 +161,14 @@ R2,12.000,1,2,B,DROPOFF,2
 **Executable proof.** `tests/golden/hand_4x2/expected_<strategy>.csv` holds the byte-exact `output.csv` of this scenario for every strategy, produced by the full engine and the C++ core. The doctest `core/tests/test_strategies.cpp` checks the candidate table above number by number, plus a capacity variant: with capacity 1, car A is filtered out for R2.
 
 ## 7. References
-Details are re-checked before the final submission (card C13).
+Checked on 2026-12-17 (card C13): journal articles against Crossref, books and standards against publisher and library listings.
 - Barney, G., Al-Sharif, L. *Elevator Traffic Handbook: Theory and Practice*, 2nd ed., Routledge, 2016. Traffic profiles, up-peak sizing.
-- Siikonen, M.-L. *Planning and Control Models for Elevators in High-Rise Buildings*, PhD thesis, Helsinki University of Technology, 1997. Traffic patterns, call allocation.
-- Koehler, J., Ottiger, D. "An AI-based approach to destination control in elevators", *AI Magazine* 23(3), 2002. Destination control in practice.
-- Ruokokoski, M., Sorsa, J., Siikonen, M.-L., Ehtamo, H. "Assignment formulation for the Elevator Dispatching Problem with destination control and its performance analysis", *EJOR* 252(2), 2016.
-- Friese, P., Rambau, J. "Online-optimization of multi-elevator transport systems with reoptimization algorithms based on set-partitioning models", *Discrete Applied Mathematics* 154(13), 2006.
-- Hiller, B., Klug, T., Tuchscherer, A. "An exact reoptimization algorithm for the scheduling of elevator groups", *Flexible Services and Manufacturing Journal* 26(4), 2014.
-- Jaw, J.-J., Odoni, A., Psaraftis, H., Wilson, N. "A heuristic algorithm for the multi-vehicle advance request dial-a-ride problem with time windows", *Transportation Research B* 20(3), 1986. Insertion heuristics.
-- Crites, R., Barto, A. "Elevator group control using multiple reinforcement learning agents", *Machine Learning* 33, 1998.
-- CIBSE *Guide D: Transportation systems in buildings*, 2020. Handling-capacity targets.
-- EN 81-20:2020. Rated load per person (75 kg).
+- Siikonen, M.-L. *Planning and Control Models for Elevators in High-Rise Buildings*, doctoral thesis, Helsinki University of Technology, Systems Analysis Laboratory Research Report A68, 1997. Traffic patterns, call allocation.
+- Koehler, J., Ottiger, D. "An AI-based approach to destination control in elevators", *AI Magazine* 23(3), 2002, p. 59 ff. doi:10.1609/aimag.v23i3.1657. Destination control in practice.
+- Ruokokoski, M., Sorsa, J., Siikonen, M.-L., Ehtamo, H. "Assignment formulation for the Elevator Dispatching Problem with destination control and its performance analysis", *European Journal of Operational Research* 252(2), 2016, pp. 397–406. doi:10.1016/j.ejor.2016.01.019.
+- Friese, P., Rambau, J. "Online-optimization of multi-elevator transport systems with reoptimization algorithms based on set-partitioning models", *Discrete Applied Mathematics* 154(13), 2006, pp. 1908–1931. doi:10.1016/j.dam.2006.03.034.
+- Hiller, B., Klug, T., Tuchscherer, A. "An exact reoptimization algorithm for the scheduling of elevator groups", *Flexible Services and Manufacturing Journal* 26(4), 2014, pp. 585–608. doi:10.1007/s10696-013-9175-6.
+- Jaw, J.-J., Odoni, A., Psaraftis, H., Wilson, N. "A heuristic algorithm for the multi-vehicle advance request dial-a-ride problem with time windows", *Transportation Research Part B* 20(3), 1986, pp. 243–257. doi:10.1016/0191-2615(86)90020-2. Insertion heuristics.
+- Crites, R., Barto, A. "Elevator group control using multiple reinforcement learning agents", *Machine Learning* 33(2–3), 1998, pp. 235–262. doi:10.1023/A:1007518724497.
+- CIBSE *Guide D: Transportation systems in buildings*, 2020. Handling-capacity targets. A 2025 edition has since superseded it; the targets used here are from 2020.
+- EN 81-20:2020. Rated load per person (75 kg), the basis of its rated-load table.

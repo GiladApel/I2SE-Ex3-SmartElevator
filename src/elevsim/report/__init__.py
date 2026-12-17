@@ -11,7 +11,7 @@ from pathlib import Path
 
 from elevsim.report import sections
 from elevsim.report.chart import grouped_bars
-from elevsim.report.data import OUTAGE, PHASE1
+from elevsim.report.data import EVAL, EVAL_OUTAGE, OUTAGE, PHASE1
 from elevsim.report.evidence import build_evidence
 from elevsim.report.markers import replace_section
 
@@ -24,23 +24,26 @@ def render(root: Path, current_core: str) -> dict[str, str]:
     readme = (root / README).read_text(encoding="utf-8")
     for name, body in [
         ("deliverables", sections.deliverables(root)),
+        ("main-story", sections.main_story(root, current_core)),
         ("results", sections.results(root, current_core)),
         ("hardware", sections.hardware(root)),
         ("conclusion", sections.conclusion(root)),
     ]:
         readme = replace_section(readme, name, body)
-    title, groups, series, values = sections.chart(root)
+    title, groups, series, values = sections.chart(root, PHASE1)
+    e_title, e_groups, e_series, e_values = sections.chart(root, EVAL)
     return {
         README: readme,
         EVIDENCE: json.dumps(build_evidence(root), indent=1) + "\n",
         sections.CHART: grouped_bars(title, groups, series, values, "seconds"),
+        sections.EVAL_CHART: grouped_bars(e_title, e_groups, e_series, e_values, "seconds"),
     }
 
 
 def stale(root: Path, current_core: str) -> list[str]:
     """Experiment results that were computed with another core than the one in `core/`."""
     out = []
-    for rel in (PHASE1, OUTAGE):
+    for rel in (PHASE1, OUTAGE, EVAL, EVAL_OUTAGE):
         data = json.loads((root / rel).read_text(encoding="utf-8"))
         if data["inputs"]["core_hash"] != current_core:
             out.append(rel)

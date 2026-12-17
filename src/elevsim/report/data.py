@@ -9,6 +9,8 @@ from typing import Any
 
 PHASE1 = "results/experiments/phase1/comparison.json"
 OUTAGE = "results/experiments/outage/comparison.json"
+EVAL = "results/experiments/eval/comparison.json"
+EVAL_OUTAGE = "results/experiments/eval_outage/comparison.json"
 
 
 def load_json(root: Path, rel: str) -> dict[str, Any]:

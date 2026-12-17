@@ -173,3 +173,59 @@ def test_cli_check_fails_on_a_stale_file_and_write_fixes_it(
     assert main(["report", "--check", "--root", str(tmp_path)]) == EXIT_OK
     assert "report: up to date" in capsys.readouterr().out
     assert write(tmp_path, core_hash(), check=True) == []
+
+
+def _row(k: str, s: str, mean: float, drained: str = "true", **kw: str) -> dict[str, str]:
+    r = {
+        "profile": "lunch", "load": "1.0", "k": k, "strategy": s, "drained": drained,
+        "delivered": "10", "stops": "12", "bounces": "0", "total_mean": str(mean),
+        "total_p95": str(mean * 2), "total_max": str(mean * 3), "wait_mean": str(mean / 2),
+        "wait_p95": str(mean), "ride_mean": str(mean / 2),
+    }  # fmt: skip
+    return r | kw
+
+
+def test_wins_matrix_counts_cells_won_against_every_baseline() -> None:
+    from elevsim.report import evaluation as ev
+
+    cells = ev.by_cell(
+        [
+            _row("0", "ours", 10), _row("0", "a", 11), _row("0", "b", 12),
+            _row("1", "ours", 10), _row("1", "a", 9), _row("1", "b", 12),
+            _row("2", "ours", 10), _row("2", "a", 10), _row("2", "b", 12),
+            _row("3", "ours", 50), _row("3", "a", 5, drained="false"), _row("3", "b", 60),
+        ]
+    )  # fmt: skip
+    m = ev.wins_matrix(cells, "ours", ["a", "b"], "total_mean")
+    assert m.profiles == ["lunch"] and m.loads == ["1.0"]
+    # cell 0 won; cell 1 lost to a; cell 2 tied with a; cell 3 won (a did not drain)
+    assert m.wins[("lunch", "1.0")] == (2, 4)
+    assert ev.paired(cells) == [("lunch", "1.0", "0"), ("lunch", "1.0", "1"), ("lunch", "1.0", "2")]
+
+
+def test_tails_average_only_paired_cells_and_count_cost() -> None:
+    from elevsim.report import evaluation as ev
+
+    cells = ev.by_cell(
+        [
+            _row("0", "ours", 10, stops="15", bounces="1"), _row("0", "a", 20),
+            _row("1", "ours", 30, stops="5"), _row("1", "a", 40),
+            _row("2", "ours", 99), _row("2", "a", 99, drained="false"),
+        ]
+    )  # fmt: skip
+    t = {x.strategy: x for x in ev.tails(cells, ["ours", "a"])}
+    assert t["ours"].wait_mean_s == 10.0  # (5 + 15) / 2; cell 2 is not paired
+    assert t["ours"].total_max_s == 90.0
+    assert t["ours"].stops_per_passenger == 1.0  # 20 stops / 20 delivered
+    assert t["ours"].bounces_per_1000 == 50.0
+    assert ev.identical(cells, "ours", "a") == 1  # cell 2: same metrics
+
+
+def test_main_story_and_conclusion_come_from_the_eval_files() -> None:
+    from elevsim.report import sections
+
+    story = sections.main_story(REPO, core_hash())
+    assert "cells where ours beat every baseline" in story.lower()
+    assert sections.EVAL_CHART in story
+    text = sections.conclusion(REPO)
+    assert "**Waiting plus riding.**" in text and "**Limits.**" in text
