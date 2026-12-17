@@ -31,6 +31,10 @@ Averages alone hide variance. The evaluation must show where the gain comes from
 - Ablation `no_capacity_filter`, fixed core: 65 of 80 cells are identical, the mean is a draw (won 9, lost 6, p = 0.61), and the filter helps the tail (p95 won 11, lost 4). At 200% load it won 9 of 10 non-tied p95 cells (p = 0.021).
 - `outage`: `marginal_cost` won 10 of 10 against every baseline; the capacity-filter ablation is a draw.
 - Rerun on 2026-12-16 with the current core (`79fdc6dc`, after C9): every cell is identical; only the core hash and the wall time changed. The README tables are generated from these files by `elevsim report`.
+- **C13 evaluation (2026-12-17, `eval` and `eval_outage`).** The same grid with ten seeds (160 cells, 960 runs) plus 80 outage cells (all four profiles, 100% and 150% load). The README main story and conclusion are generated from these files.
+  - `marginal_cost` had the lowest mean of all four methods in 158 of 160 cells; both losses are inter-floor at 100%. With a car out of service: 79 of 80.
+  - Against `look_eta` it also waits and rides less and makes fewer stops per passenger, so no cost appears against the baselines.
+  - The trade-offs sit inside the method. The capacity filter wins the tail at 200% load (p95 15 won, 5 lost) but lengthens the single worst trip in the paired cells. Each decision costs a median of about half a millisecond on the native host for the overload run.
 - NFR-03: 1,000 runs × 502 requests in 38.8 s with 16 worker processes (`pytest -m slow tests/perf`).
 
 ## Consequences
