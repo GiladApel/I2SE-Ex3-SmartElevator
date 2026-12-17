@@ -187,10 +187,11 @@ h2, h3 { margin: 0; font-weight: 500; }
   font-size: 13px;
 }
 
-/* body: scene 7/12, side 5/12 */
+/* body: the scene takes the rest; the side panel has a fixed share, so its width does not depend
+   on which tab or text is showing */
 .body {
   display: grid;
-  grid-template-columns: 7fr 5fr;
+  grid-template-columns: minmax(0, 1fr) clamp(420px, 36vw, 540px);
   gap: 12px;
   min-height: 240px;
   height: calc(100vh - 64px - 4px - 96px - 12px - 12px - 84px - 12px);
@@ -198,8 +199,9 @@ h2, h3 { margin: 0; font-weight: 500; }
 .scene { display: flex; flex-direction: column; padding: 10px 14px 8px; }
 .scene .card-head { align-items: center; }
 .scene .card-head > div { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
-.scene .card-head h2 { font-size: 15px; white-space: nowrap; }
-.scene .card-head .sub { margin: 0; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.scene .card-head > div:first-child { flex-direction: column; align-items: flex-start; gap: 1px; }
+.scene .card-head h2 { font-size: 15px; line-height: 1.2; white-space: nowrap; }
+.scene .card-head .sub { margin: 0; font-size: 11.5px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stage {
   position: relative;
   flex: 1;
@@ -263,6 +265,10 @@ h2, h3 { margin: 0; font-weight: 500; }
 .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 .pill { width: 16px; height: 8px; border-radius: 4px; display: inline-block; }
 .pill.out { background: repeating-linear-gradient(90deg, var(--bad) 0 3px, transparent 3px 5px); }
+.pill.thick { height: 6px; width: 16px; }
+#tl-legend .pill:not(.thick):not(.band):not(.dash) { height: 3px; }
+.pill.dash { height: 2px; background: repeating-linear-gradient(90deg, var(--ink) 0 4px, transparent 4px 7px) !important; }
+.pill.band { height: 10px; border-radius: 3px; }
 
 .head-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .head-actions .ghost { height: 28px; padding: 0 12px; font-size: 12px; text-decoration: none; }
@@ -487,7 +493,8 @@ details[open] summary::before { transform: rotate(90deg); }
   font-size: 11px;
   white-space: nowrap;
 }
-.chart-legend { position: absolute; top: 6px; inset-inline-end: 22px; margin: 0; }
+.chart-legend { position: absolute; top: 6px; inset-inline-end: 22px; margin: 0; transition: opacity 150ms var(--ease); }
+.chart-legend.covered { opacity: 0.12; }
 
 /* modal */
 .modal {
@@ -519,7 +526,7 @@ details[open] summary::before { transform: rotate(90deg); }
 }
 .tour-card h3 { font-size: 18px; margin: 2px 0 6px; }
 .tour-card p { margin: 0; color: var(--ink-2); }
-.tour-card .step { color: var(--accent); font-size: 12px; }
+.tour-card .step { color: var(--accent); font-size: 12px; white-space: nowrap; }
 .tour-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
 .spot { position: relative; z-index: 24; border-color: rgba(45, 212, 191, 0.6) !important; box-shadow: var(--shadow), 0 0 0 4px rgba(45, 212, 191, 0.18); }
 

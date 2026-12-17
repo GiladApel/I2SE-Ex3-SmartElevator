@@ -283,9 +283,19 @@ test("carStatusAt reads the planned queue, load and stops so far from the trace"
     { type: "car_event", t_ms: 5000, elevator_id: "A", event: "doors_opened", state: s(0, [1], 0) },
   ];
   const [car] = L.buildCars(HEADER, records);
-  assert.deepEqual(L.carStatusAt(car, 100), { queue: [3, 1], load_kg: 0, stops: 0 });
-  assert.deepEqual(L.carStatusAt(car, 6000), { queue: [1], load_kg: 0, stops: 1 });
-  assert.deepEqual(L.carStatusAt(car, -1), { queue: [], load_kg: 0, stops: 0 });
+  assert.deepEqual(L.carStatusAt(car, 100), { queue: [3, 1], load_kg: 0, stops: 0, out: false });
+  assert.deepEqual(L.carStatusAt(car, 6000), { queue: [1], load_kg: 0, stops: 1, out: false });
+  assert.deepEqual(L.carStatusAt(car, -1), { queue: [], load_kg: 0, stops: 0, out: false });
+});
+
+test("an out-of-service car has no next stops, though the trace keeps its old plan", () => {
+  const dir = path.join(__dirname, "..", "runs", "outage");
+  const { header, records } = L.parseTrace(fs.readFileSync(path.join(dir, "trace.jsonl"), "utf8"));
+  const e2 = L.buildCars(header, records).find((c) => c.id === "E2");
+  assert.deepEqual(L.carStatusAt(e2, 149000).out, false);
+  assert.ok(L.carStatusAt(e2, 149000).queue.length > 0);
+  assert.deepEqual([L.carStatusAt(e2, 300000).queue, L.carStatusAt(e2, 300000).out], [[], true]);
+  assert.equal(L.carStatusAt(e2, 760000).out, false);
 });
 
 test("nextEventMs steps to the next row or car event strictly after t", () => {
