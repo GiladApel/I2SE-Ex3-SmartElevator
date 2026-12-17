@@ -126,3 +126,18 @@ test("smooth on the 6-car office with a comparison: an hour at 60x, frame by fra
   console.log(`per frame: p95 ${p95.toFixed(1)} ms, max ${costs[costs.length - 1].toFixed(1)} ms`);
   assert.ok(p95 < 16, `p95 ${p95} ms`);
 });
+
+test("edits at a fractional clock land on whole milliseconds (the page's clock is fractional)", async () => {
+  const { core, s } = await session(["marginal_cost"]);
+  s.advance(0);
+  s.advance(300000.4);
+  assert.equal(await s.toggleCar(312345.67, 2), true);
+  const req = await s.addPassenger(313000.25, 4, 11);
+  await s.setTraffic(320000.9, { load: 2 });
+  assert.equal(await s.toggleCar(330000.5, 2), true);
+  for (let t = 330000.5; t <= 420000; t += 1000.37) s.advance(t);
+  assert.equal(req.time_ms, 313001);
+  assert.ok(s.lanes[0].rows.every((r) => Number.isInteger(r.time_ms)));
+  assert.deepEqual(s.outages.map((o) => [o.start_ms, o.end_ms]), [[312346, 330001]]);
+  assert.equal(s.exportSession(400000).runs[0].output_csv, batch(core, s, "marginal_cost", 400000));
+});

@@ -1741,10 +1741,22 @@
     $("handle").style.left = `${hx}px`;
     $("handle").style.bottom = `${axis}px`;
     $("handle-label").textContent = clock(play.t);
-    const lr = $("chart-legend").getBoundingClientRect();
+    const legend = $("chart-legend");
+    if (ui.mode === "live") {
+      // Live: the playhead is always at the chart's end, so the legend moves to its start.
+      const tr = $("track").getBoundingClientRect();
+      const fr = legend.offsetParent.getBoundingClientRect();
+      legend.style.insetInlineEnd = "auto";
+      legend.style.insetInlineStart = `${Math.round(rtl ? fr.right - tr.right + 8 : tr.left - fr.left + 8)}px`;
+      legend.classList.remove("covered");
+      return;
+    }
+    legend.style.insetInlineEnd = "";
+    legend.style.insetInlineStart = "";
+    const lr = legend.getBoundingClientRect();
     const hr = $("handle-label").getBoundingClientRect();
     const covered = hr.left < lr.right + 6 && hr.right > lr.left - 6 && hr.top < lr.bottom + 4 && hr.bottom > lr.top - 4;
-    $("chart-legend").classList.toggle("covered", covered);
+    legend.classList.toggle("covered", covered);
   }
 
   // ---------- per-car timeline (space-time chart) ----------
@@ -2173,7 +2185,21 @@
 
   function liveTick() {
     if (!lv.session || lv.busy) return;
-    if (lv.session.advance(play.t)) rebuildLive();
+    try {
+      if (lv.session.advance(play.t)) rebuildLive();
+    } catch (err) {
+      liveFailed(err);
+    }
+  }
+
+  // An engine error must never freeze the page: stop this session and say so.
+  function liveFailed(err) {
+    console.error(err);
+    lv.session = null;
+    setPlaying(false);
+    lv.note = T.live.failed;
+    lv.shownStatus = lv.note;
+    renderLivePane();
   }
 
   function rebuildLive() {
@@ -2210,7 +2236,8 @@
     $("scene-sub").textContent = T.live.sceneSub(run.floors.length, run.cars.length, calls);
     $("clock").textContent = clock(t);
     const outs = lv.session ? lv.session.outages.filter((o) => o.end_ms === null).map((o) => run.cars[o.car_idx].id) : [];
-    const status = lv.note || (outs.length ? T.live.out(outs.join(", ")) : "");
+    const fl = lv.flash && performance.now() < lv.flash.until ? lv.flash.text : "";
+    const status = fl || lv.note || (outs.length ? T.live.out(outs.join(", ")) : "");
     if (status !== lv.shownStatus) {
       lv.shownStatus = status;
       const node = $("live-status");
@@ -2301,7 +2328,9 @@
       lv.opts.baseline = pick.value;
       if (lv.opts.compare) startLive();
     });
-    field(L2.compare, cmp, pick);
+    const row = el("div", "live-row");
+    row.append(cmp, pick);
+    field(L2.compare, row);
     pane.append(el("p", "note", `${L2.restart}`));
     const status = el("p", "live-status");
     status.id = "live-status";
@@ -2323,9 +2352,13 @@
     if (!lv.session || lv.busy) return false;
     lv.busy = true;
     try {
-      return await f(lv.session);
-    } finally {
+      const ok = await f(lv.session);
       rebuildLive();
+      return ok;
+    } catch (err) {
+      liveFailed(err);
+      return false;
+    } finally {
       lv.busy = false;
     }
   }
@@ -2343,7 +2376,7 @@
       const idx = run.cars.findIndex((c) => c.id === h.id);
       liveEdit(async (s) => {
         const ok = await s.toggleCar(play.t, idx);
-        if (!ok) lv.note = T.live.lastCar;
+        if (!ok) flash(T.live.lastCar);
         return ok;
       });
       return true;
@@ -2392,7 +2425,13 @@
     a.download = "live-session.json";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    lv.note = T.live.exported;
+    flash(T.live.exported);
+  }
+
+  // A confirmation that outlives the engine's next step: shown for five seconds.
+  function flash(text) {
+    lv.flash = { text, until: performance.now() + 5000 };
+    ui.dirty = true;
   }
 
   // A live link: lb building, lp profile, lr rate, lk seed, lc baseline to compare with, lt start

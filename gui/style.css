@@ -558,7 +558,7 @@ details[open] summary::before { transform: rotate(90deg); }
 }
 
 /* Live tab (ADR-0018): controls in the side pane, a split stage for the comparison. */
-.live-field { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: 6px 10px; margin: 0 0 10px; }
+.live-field { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: 4px 10px; margin: 0 0 8px; }
 .live-field .live-label { color: var(--ink-2); font-size: 12.5px; }
 .live-field .seg { flex-wrap: wrap; }
 .live-field input[type="range"] { width: 100%; accent-color: var(--accent); }
@@ -567,9 +567,9 @@ details[open] summary::before { transform: rotate(90deg); }
   width: 100%; max-width: 180px; height: 28px; padding: 0 8px; border-radius: 9px;
   background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); color: var(--ink);
 }
-.live-field .toggle { margin-inline-end: 8px; }
-.live-field:has(.toggle) > :last-child { grid-column: 2; }
-.live-actions { display: flex; gap: 8px; margin: 10px 0 0; }
+.live-row { display: flex; align-items: center; gap: 10px; }
+.live-row .toggle { flex: none; }
+.live-actions { display: flex; gap: 8px; margin: 8px 0 0; }
 .live-status { margin: 4px 0 0; color: var(--wait); font-size: 12px; }
 .live-status:empty { display: none; }
 /* A canvas keeps its own pixel width under width: auto, so each half gets an explicit one. */
