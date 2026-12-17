@@ -405,3 +405,36 @@ test("the waiting series sweep equals counting at every step", () => {
     assert.deepEqual(L.waitingSeries(iv, end, step), naive);
   }
 });
+
+test("the time axis step keeps at most the asked number of marks", () => {
+  const min = 60000;
+  assert.equal(L.tickStepMs(5 * min, 8), 1 * min);
+  assert.equal(L.tickStepMs(7 * min, 8), 1 * min);
+  assert.equal(L.tickStepMs(8 * min, 8), 2 * min);
+  assert.equal(L.tickStepMs(60 * min, 8), 10 * min);
+  assert.equal(L.tickStepMs(61 * min, 60), 2 * min);
+  assert.equal(L.tickStepMs(10 * 60 * min, 8), 120 * min);
+  for (const end of [0, 1, 59999, 3 * min, 47 * min, 3600000, 9 * 3600000]) {
+    assert.ok(Math.floor(end / L.tickStepMs(end, 8)) + 1 <= 8);
+  }
+});
+
+test("the board summary is complete only when every call was answered with the same answer", () => {
+  const row = (target, compared, answered, mismatches, compute) => ({
+    target, compared, answered, mismatches, compute_us: compute === undefined ? null : { median: compute },
+  });
+  const s = L.boardSummary([
+    row("loopback", 150, 150, 0),
+    row("host", 150, 150, 0, 33),
+    row("loopback", 600, 600, 0),
+    row("tcp:localhost:4242", 150, 126, 0, 2100),
+    row("mock", 150, 150, 2, 45),
+  ]);
+  assert.deepEqual(s.kinds.loopback, { answered: 750, compared: 750, mismatches: 0, compute_us: null, complete: true });
+  assert.equal(s.kinds.host.complete, true);
+  assert.equal(s.kinds.tcp.complete, false);
+  assert.equal(s.kinds.tcp.compute_us, 2100);
+  assert.equal(s.kinds.mock.complete, false);
+  assert.equal(s.answered, 1176);
+  assert.equal(s.mismatches, 2);
+});

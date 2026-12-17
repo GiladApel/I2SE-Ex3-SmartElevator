@@ -53,6 +53,11 @@
       return this.sim.reason;
     }
 
+    // Where a guard ended this engine's run (the event it stopped on), or null while it runs.
+    get stoppedAt() {
+      return this.sim.reason === null ? null : this.sim.t;
+    }
+
     save() {
       return { t: this.horizon, cp: this.sim.save(), fed: this.fed, started: this.started.slice() };
     }

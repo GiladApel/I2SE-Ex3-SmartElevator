@@ -450,8 +450,39 @@
     };
   }
 
+  // A time-axis step of 1, 2, 5, 10, 15 or 30 minutes, or whole hours: the smallest that puts at
+  // most `most` marks on 0..endMs.
+  function tickStepMs(endMs, most) {
+    const fits = (m) => Math.floor(endMs / (m * 60000)) + 1 <= most;
+    for (const m of [1, 2, 5, 10, 15, 30]) if (fits(m)) return m * 60000;
+    let m = 60;
+    while (!fits(m)) m += 60;
+    return m * 60000;
+  }
+
+  // The ESP32 tab's evidence per kind of target: calls compared and answered, answers that differed,
+  // the median compute time, and whether the kind is complete (every call answered, none different).
+  function boardSummary(board) {
+    const kinds = {};
+    for (const t of board) {
+      const k = t.target.startsWith("tcp:") ? "tcp" : t.target;
+      const g = (kinds[k] = kinds[k] || { answered: 0, compared: 0, mismatches: 0, compute_us: null });
+      g.answered += t.answered;
+      g.compared += t.compared;
+      g.mismatches += t.mismatches;
+      if (t.compute_us) g.compute_us = t.compute_us.median;
+    }
+    for (const g of Object.values(kinds)) g.complete = g.answered === g.compared && g.mismatches === 0;
+    const all = Object.values(kinds);
+    return {
+      kinds,
+      answered: all.reduce((a, g) => a + g.answered, 0),
+      mismatches: all.reduce((a, g) => a + g.mismatches, 0),
+    };
+  }
+
   return {
-    liveStats, parseCsv, parseTrace, travelS, travelMs, positionAt, buildCars, carStateAt,
+    tickStepMs, boardSummary, liveStats, parseCsv, parseTrace, travelS, travelMs, positionAt, buildCars, carStateAt,
     passengerIntervals, waitingAt, runEndMs, passengerTimes, mean, nonStopMs, decisionIndex,
     explainDecision, callsPerBin, waitingSeries, outages, waitTone, dropoffs, queueOrder, p95,
     carStatusAt, nextEventMs, journey, carTrack, trackFloorAt, baseId,
