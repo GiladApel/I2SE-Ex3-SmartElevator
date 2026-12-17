@@ -384,12 +384,26 @@ test("carTrack samples the car's floor and lists its door-open stops", () => {
 test("live numbers count only what happened by t", () => {
   const rows = L.parseCsv(CSV);
   const iv = L.passengerIntervals(rows);
-  assert.deepEqual(L.liveStats(rows, iv, 10000), { delivered: 1, mean_wait_ms: 1000, longest_wait_ms: 5000, waiting: 1 });
+  // At 10 s: R1 boarded after 1 s and arrived, R2 boarded after 1.5 s and rides, R3 has waited 5 s
+  // (bounced at 9.25 s, waiting again): the average counts all three, not only the delivered R1.
+  assert.deepEqual(L.liveStats(rows, iv, 10000), { delivered: 1, mean_wait_ms: 2500, longest_wait_ms: 5000, waiting: 1 });
   const end = L.liveStats(rows, iv, 20000);
   assert.equal(end.delivered, 2);
   assert.equal(end.waiting, 0);
   assert.equal(end.longest_wait_ms, 7000);
-  assert.equal(L.liveStats(rows, iv, 0).delivered, 0);
+  assert.equal(end.mean_wait_ms, (1000 + 1500 + 7000) / 3);
+  assert.deepEqual(L.liveStats(rows, iv, 0), { delivered: 0, mean_wait_ms: 0, longest_wait_ms: 0, waiting: 1 });
+});
+
+test("past capacity, the live average does not favour leaving people waiting", () => {
+  // Two methods with the same callers at 0 s; A boards both after 10 s, B boards one after 5 s and
+  // leaves the other waiting. By 60 s, B's delivered-only average would be 5 s; counted over
+  // everyone who called it is 32.5 s, against A's 10 s.
+  const csv = (rowsText) => L.parseCsv(["request_id,time_s,src,dst,elevator_id,event,floor", ...rowsText, ""].join("\n"));
+  const a = csv(["P1,0.000,0,3,A,ASSIGN,0", "P2,0.000,0,4,A,ASSIGN,0", "P1,10.000,0,3,A,PICKUP,0", "P2,10.000,0,4,A,PICKUP,0", "P1,20.000,0,3,A,DROPOFF,3", "P2,25.000,0,4,A,DROPOFF,4"]);
+  const b = csv(["P1,0.000,0,3,A,ASSIGN,0", "P2,0.000,0,4,B,ASSIGN,0", "P1,5.000,0,3,A,PICKUP,0", "P1,15.000,0,3,A,DROPOFF,3"]);
+  assert.equal(L.liveStats(a, L.passengerIntervals(a), 60000).mean_wait_ms, 10000);
+  assert.equal(L.liveStats(b, L.passengerIntervals(b), 60000).mean_wait_ms, 32500);
 });
 
 test("the waiting series sweep equals counting at every step", () => {

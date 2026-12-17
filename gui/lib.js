@@ -430,23 +430,34 @@
     return end;
   }
 
-  // The Live tab's numbers at time t (ADR-0018): passengers delivered, their mean wait, the longest
-  // wait so far (finished or still going) and how many are waiting now.
+  // The Live tab's numbers at time t (ADR-0018): passengers delivered, how many are waiting now, and
+  // the mean and longest wait of everyone who has called. A passenger who boarded counts the call to
+  // their last boarding (after a bounce or an evacuation, as elevsim.metrics); one still waiting
+  // counts the call to t. Counting only the delivered would favour a method that leaves people
+  // waiting once the building is past its capacity.
   function liveStats(rows, intervals, t) {
-    const done = passengerTimes(rows.filter((r) => r.time_ms <= t));
-    let longest = done.reduce((m, p) => Math.max(m, p.wait_ms), 0);
-    let waiting = 0;
-    for (const w of intervals) {
-      if (w.from <= t && t < w.to) {
-        waiting += 1;
-        longest = Math.max(longest, t - w.call);
-      }
+    const shown = rows.filter((r) => r.time_ms <= t);
+    const waitingSince = new Map();
+    for (const w of intervals) if (w.from <= t && t < w.to) waitingSince.set(w.base, w.call);
+    const calls = new Map();
+    for (const r of shown) {
+      const b = baseId(r.request_id);
+      if (!calls.has(b)) calls.set(b, { call: null, pickup: -1 });
+      const c = calls.get(b);
+      if (r.event === "ASSIGN" && r.request_id === b) c.call = r.time_ms;
+      if (r.event === "PICKUP") c.pickup = Math.max(c.pickup, r.time_ms);
+    }
+    const waits = [];
+    for (const [b, c] of calls) {
+      if (c.call === null) continue;
+      if (waitingSince.has(b)) waits.push(t - c.call);
+      else if (c.pickup >= 0) waits.push(c.pickup - c.call);
     }
     return {
-      delivered: done.length,
-      mean_wait_ms: done.length ? mean(done.map((p) => p.wait_ms)) : 0,
-      longest_wait_ms: longest,
-      waiting,
+      delivered: passengerTimes(shown).length,
+      mean_wait_ms: waits.length ? mean(waits) : 0,
+      longest_wait_ms: waits.reduce((m, w) => Math.max(m, w), 0),
+      waiting: waitingSince.size,
     };
   }
 
