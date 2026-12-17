@@ -8,7 +8,7 @@ Destination-dispatch elevator allocation. The project has three parts:
 Plan and decisions: `docs/PLAN.md`, `docs/ROADMAP.md`, `docs/adr/` (core: ADR-0003).
 
 ## Resume here (status 2026-12-16)
-- **Done:** Step 0 and Step 1 docs (PR #1), C1–C10 (PRs #2–#13), Pages (PR #14), C10b viewer redesign (PRs #15, #16), scenario picker (#18), viewer extras (#19), method names (#21), C11 results pipeline, scripts, README and release notes (#23), screenshot script (#24), C12 Timeline tab, journey and `elevsim explain` (#25). The viewer design work is closed. Option B: the core is in C++ (ADR-0003).
+- **Done:** Step 0 and Step 1 docs (PR #1), C1–C10 (PRs #2–#13), Pages (PR #14), C10b viewer redesign (PRs #15, #16), scenario picker (#18), viewer extras (#19), method names (#21), C11 results pipeline, scripts, README and release notes (#23), screenshot script (#24), C12 Timeline tab, journey and `elevsim explain` (#25) with review fixes (#27). The viewer design work is closed. Option B: the core is in C++ (ADR-0003).
 - **GUI hosting:** GitHub Pages, published from `main` by `.github/workflows/pages.yml`: https://giladapel.github.io/I2SE-Ex3-SmartElevator/?run=runs/lunch-office
 - **Wokwi:** 126 of 150 calls matched with 0 mismatches, then the VS Code port forward stopped connecting (docs/FLASHING.md §6). Treat Wokwi as a demo aid, not a parity target.
 - Gilad fills `firmware/include/secrets.h` himself: never ask for WiFi credentials in chat.
@@ -27,7 +27,7 @@ Plan and decisions: `docs/PLAN.md`, `docs/ROADMAP.md`, `docs/adr/` (core: ADR-00
     - Each has a one-line rule.
   - The page fits one screen from 1280×665.
   - ROADMAP C10b and the ADR-0014 revisions have the details.
-- **Next:** tag `v0.1.0` right before Gilad submits, on the exact version he submits, and only on his word (he is not submitting yet, 2026-12-16). Meanwhile: HW when the board arrives; C12 is done (#25, live on Pages). Next, on Gilad's word after his review of the live site: the live in-browser simulation, then C13. The real-board test waits for the hardware. Live in-browser simulation is the v0.2.0 headline (see ROADMAP).
+- **Next:** tag `v0.1.0` right before Gilad submits, on the exact version he submits, and only on his word (he is not submitting yet, 2026-12-16). Meanwhile: HW when the board arrives; C12 is done (#25, #27, live on Pages). Next, on Gilad's word after his review of the live site: the live in-browser simulation, then C13. The real-board test waits for the hardware. Live in-browser simulation is the v0.2.0 headline (see ROADMAP).
 - **Results are generated.** README results/hardware/conclusion, `docs/img/results-phase1.svg` and `gui/evidence.json` come from `elevsim report`; `tests/unit/test_report.py` fails if they are stale or if `results/experiments/*` carry an older core hash. After a core change: rerun `elevsim compare` for `phase1` and `outage` (about 2 minutes), the `elevsim parity` reports, `elevsim report --scenarios`, then `elevsim report`.
 - **GUI PRs:**
   - Before merging, send Gilad rendered screenshots at 1280×665 and 1366×768, in Hebrew and English, and wait for his OK. This replaces the auto-merge rule for GUI PRs only.
