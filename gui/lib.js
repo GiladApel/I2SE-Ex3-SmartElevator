@@ -450,6 +450,13 @@
     };
   }
 
+  // The stops a car will make next: its plan without the stop it is serving where it stands. A floor
+  // can come back later in the plan (up to 6 for one caller, back to 5 for another), so only the head
+  // is dropped.
+  function nextStops(queue, floor, moving) {
+    return !moving && queue.length && queue[0] === floor ? queue.slice(1) : queue;
+  }
+
   // A time-axis step of 1, 2, 5, 10, 15 or 30 minutes, or whole hours: the smallest that puts at
   // most `most` marks on 0..endMs.
   function tickStepMs(endMs, most) {
@@ -482,7 +489,7 @@
   }
 
   return {
-    tickStepMs, boardSummary, liveStats, parseCsv, parseTrace, travelS, travelMs, positionAt, buildCars, carStateAt,
+    nextStops, tickStepMs, boardSummary, liveStats, parseCsv, parseTrace, travelS, travelMs, positionAt, buildCars, carStateAt,
     passengerIntervals, waitingAt, runEndMs, passengerTimes, mean, nonStopMs, decisionIndex,
     explainDecision, callsPerBin, waitingSeries, outages, waitTone, dropoffs, queueOrder, p95,
     carStatusAt, nextEventMs, journey, carTrack, trackFloorAt, baseId,

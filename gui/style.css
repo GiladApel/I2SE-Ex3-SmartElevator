@@ -405,7 +405,7 @@ details[open] summary::before { transform: rotate(90deg); }
 .winline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 10px; color: var(--ink-2); font-size: 13px; }
 .chip { padding: 1px 8px; font-size: 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); white-space: nowrap; }
 .chip b { color: var(--accent); font-variant-numeric: tabular-nums; }
-.tbl.targets td { padding: 4px 6px; font-size: 13px; }
+.tbl.targets td { padding: 3px 6px; font-size: 13px; }
 .tbl.targets small { color: var(--muted); }
 .tbl.targets .n { color: var(--ink-2); white-space: nowrap; }
 .tbl.targets .ok { color: var(--good); }
