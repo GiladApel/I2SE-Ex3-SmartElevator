@@ -20,5 +20,4 @@ Each file records one real decision: its context, the options, the decision and 
 | [0014](0014-gui-static-replay-viewer.md) | GUI as a static HTML/canvas replay viewer |
 | [0015](0015-tooling-quality-gates-ci.md) | Tooling, quality gates and CI |
 | [0016](0016-experiment-design.md) | Experiment design: paired runs, win counts, ablations |
-
-ADR-0017 (capacity divergence criterion) is written in card C15.
+| [0017](0017-capacity-divergence-criterion.md) | Capacity: the divergence criterion and the search |

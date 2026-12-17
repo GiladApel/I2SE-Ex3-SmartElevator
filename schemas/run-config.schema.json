@@ -96,6 +96,33 @@
       "required": ["experiment_version", "name", "building", "profiles", "loads", "replicates", "strategies", "proposed"],
       "additionalProperties": false
     },
+    "Capacity": {
+      "type": "object",
+      "properties": {
+        "capacity_version": { "const": 1 },
+        "name": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+$" },
+        "building": { "type": "string", "minLength": 1 },
+        "profiles": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "strategies": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/Strategy" },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "seeds": { "type": "integer", "minimum": 1 },
+        "threshold": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1 },
+        "tolerance": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1 },
+        "duration_s": { "type": "number", "exclusiveMinimum": 0 },
+        "passenger_kg": { "type": "number", "exclusiveMinimum": 0, "default": 75 }
+      },
+      "required": ["capacity_version", "name", "building", "profiles", "strategies", "seeds", "threshold", "tolerance"],
+      "additionalProperties": false
+    },
     "TrafficProfile": {
       "type": "object",
       "properties": {

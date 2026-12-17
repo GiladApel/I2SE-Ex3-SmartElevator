@@ -15,6 +15,9 @@ from typing import Any
 
 from elevsim import REPO_ROOT
 from elevsim.alloc import CORE_STRATEGIES, STRATEGIES, LinkConfig, RemoteAllocator, make_allocator
+from elevsim.capacity import format_table as format_capacity
+from elevsim.capacity import load_capacity
+from elevsim.capacity import run as capacity_run
 from elevsim.carmodel import CarStatic
 from elevsim.check import check_run
 from elevsim.contract import (
@@ -293,6 +296,27 @@ def _cmd_compare(args: argparse.Namespace) -> int:
     return EXIT_CHECK_FAILED if comparison["check_violations"] else EXIT_OK
 
 
+def _cmd_capacity(args: argparse.Namespace) -> int:
+    started = time.perf_counter()
+    spec = load_capacity(args.spec)
+    jobs = args.jobs or os.cpu_count() or 1
+    data = capacity_run(spec, jobs)
+    data["env"] = {
+        "wall_time_s": round(time.perf_counter() - started, 3),
+        "jobs": jobs,
+        "python": platform.python_version(),
+        "platform": platform.platform(),
+    }
+    out_dir: Path = args.out or Path("results") / "capacity" / spec.name
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "capacity.json").write_text(
+        json.dumps(data, indent=1) + "\n", encoding="utf-8", newline="\n"
+    )
+    print(format_capacity(data))
+    print(f"{data['env']['wall_time_s']:.1f} s with {jobs} jobs -> {out_dir}")
+    return EXIT_OK
+
+
 def _cmd_check(args: argparse.Namespace) -> int:
     config = load_config(args.config)
     reqs = read_requests(args.requests, config)
@@ -319,7 +343,7 @@ def _cmd_report(args: argparse.Namespace) -> int:
             print(line)
     current = core_hash()
     for rel in stale(root, current):
-        print(f"warning: {rel} was computed with an older core; rerun elevsim compare")
+        print(f"warning: {rel} was computed with an older core; rerun elevsim compare or capacity")
     changed = write_report(root, current, args.check)
     for rel in changed:
         print(f"{'out of date' if args.check else 'wrote'}: {rel}")
@@ -390,6 +414,12 @@ def build_parser() -> argparse.ArgumentParser:
     e.add_argument("--jobs", type=int, help="worker processes (default: CPU count)")
     e.add_argument("--out", type=Path, help="default: results/experiments/<name>")
     e.set_defaults(func=_cmd_compare)
+
+    k = sub.add_parser("capacity", help="the highest sustainable arrival rate (ADR-0017)")
+    k.add_argument("--spec", type=Path, required=True, help="capacity spec, configs/capacity/")
+    k.add_argument("--jobs", type=int, help="worker processes (default: CPU count)")
+    k.add_argument("--out", type=Path, help="default results/capacity/<name>")
+    k.set_defaults(func=_cmd_capacity)
 
     x = sub.add_parser("explain", help="a passenger's journey and the table behind each choice")
     x.add_argument("run", type=Path, help="run folder with output.csv and trace.jsonl")

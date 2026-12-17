@@ -19,7 +19,7 @@ Averages alone hide variance. The evaluation must show where the gain comes from
 - **Failure scenarios** are added as extra cells: a 10-minute outage of one car (`configs/experiments/outage.json`), and the 200% overload level.
 - **Configuration:** `run-config.schema.json#/$defs/Experiment`; `elevsim compare --experiment E` writes `cells.csv` and `comparison.json` (`summary.schema.json#/$defs/Comparison`) to `results/experiments/<name>/`.
 - **Runtime:** runs go in parallel processes. Each run stays single-threaded and deterministic.
-- **Phase 3:** the same engine drives the capacity search (ADR-0017, to be written).
+- **Phase 3:** the same engine drives the capacity search (ADR-0017).
 
 ## Results (2026-12-15, `phase1` and `outage`)
 - `phase1` (80 cells, 21 floors, 6 cars): `marginal_cost` won 79 of 80 against `look_eta` and `selfish`, and 80 of 80 against `nearest_car` and `round_robin`, on mean total time. It won 80 of 80 against all four on p95.

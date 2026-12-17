@@ -1,0 +1,2481 @@
+{
+ "capacity_version": 1,
+ "name": "office",
+ "inputs": {
+  "building": "configs/buildings/office_21f_6c.json",
+  "core_hash": "79fdc6dc2c5581fcfb7be2961dcdeb9a9e9c86a13596e66f5680694516cbd3ef"
+ },
+ "criterion": {
+  "signal": "people in the system, sampled every 10 s",
+  "window": "second half of the arrival window",
+  "duration_s": 3600.0,
+  "threshold": 0.05,
+  "seeds": 5,
+  "tolerance": 0.02,
+  "step": 1.5
+ },
+ "results": [
+  {
+   "profile": "up_peak",
+   "strategy": "marginal_cost",
+   "lo_load": 1.59375,
+   "hi_load": 1.640625,
+   "load": 1.617188,
+   "calls_per_min": 38.813,
+   "pct_occupants_per_5min": 19.406,
+   "probes": [
+    {
+     "load": 1.0,
+     "calls_per_min": 24.0,
+     "growth": [
+      0.0016,
+      0.0009,
+      0.0175,
+      -0.01,
+      -0.0053
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 65.133
+    },
+    {
+     "load": 1.5,
+     "calls_per_min": 36.0,
+     "growth": [
+      -0.0261,
+      -0.0281,
+      -0.0001,
+      -0.0548,
+      -0.0106
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 108.485
+    },
+    {
+     "load": 1.59375,
+     "calls_per_min": 38.25,
+     "growth": [
+      -0.0337,
+      0.0581,
+      -0.0257,
+      0.0595,
+      -0.0014
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 144.926
+    },
+    {
+     "load": 1.640625,
+     "calls_per_min": 39.375,
+     "growth": [
+      0.1092,
+      0.0909,
+      0.0362,
+      0.0401,
+      0.054
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": false,
+     "total_mean_s": 198.248
+    },
+    {
+     "load": 1.6875,
+     "calls_per_min": 40.5,
+     "growth": [
+      0.0832,
+      0.1157,
+      0.1047,
+      0.1148,
+      0.0985
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": false,
+     "total_mean_s": 218.645
+    },
+    {
+     "load": 1.875,
+     "calls_per_min": 45.0,
+     "growth": [
+      0.1454,
+      0.1345,
+      0.1189,
+      0.1395,
+      0.217
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": false,
+     "total_mean_s": 353.964
+    },
+    {
+     "load": 2.25,
+     "calls_per_min": 54.0,
+     "growth": [
+      0.3339,
+      0.2976,
+      0.2931,
+      0.3203,
+      0.2857
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": false,
+     "total_mean_s": 536.929
+    }
+   ]
+  },
+  {
+   "profile": "up_peak",
+   "strategy": "look_eta",
+   "lo_load": 1.1875,
+   "hi_load": 1.21875,
+   "load": 1.203125,
+   "calls_per_min": 28.875,
+   "pct_occupants_per_5min": 14.438,
+   "probes": [
+    {
+     "load": 1.0,
+     "calls_per_min": 24.0,
+     "growth": [
+      0.0121,
+      -0.0111,
+      0.0316,
+      -0.0195,
+      -0.0332
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 117.889
+    },
+    {
+     "load": 1.125,
+     "calls_per_min": 27.0,
+     "growth": [
+      0.0795,
+      0.0253,
+      -0.0048,
+      0.0175,
+      -0.0326
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 157.479
+    },
+    {
+     "load": 1.1875,
+     "calls_per_min": 28.5,
+     "growth": [
+      0.0204,
+      0.0003,
+      0.0009,
+      0.0227,
+      0.0393
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 193.848
+    },
+    {
+     "load": 1.21875,
+     "calls_per_min": 29.25,
+     "growth": [
+      0.0639,
+      0.0638,
+      0.036,
+      0.0669,
+      0.0864
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": false,
+     "total_mean_s": 224.762
+    },
+    {
+     "load": 1.25,
+     "calls_per_min": 30.0,
+     "growth": [
+      0.1052,
+      0.0879,
+      0.0758,
+      0.1383,
+      0.0421
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": false,
+     "total_mean_s": 217.59
+    },
+    {
+     "load": 1.5,
+     "calls_per_min": 36.0,
+     "growth": [
+      0.2188,
+      0.2353,
+      0.1985,
+      0.1884,
+      0.2007
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": false,
+     "total_mean_s": 358.553
+    }
+   ]
+  },
+  {
+   "profile": "up_peak",
+   "strategy": "nearest_car",
+   "lo_load": 0.895833,
+   "hi_load": 0.916667,
+   "load": 0.90625,
+   "calls_per_min": 21.75,
+   "pct_occupants_per_5min": 10.875,
+   "probes": [
+    {
+     "load": 0.666667,
+     "calls_per_min": 16.0,
+     "growth": [
+      -0.0441,
+      -0.0395,
+      0.0091,
+      -0.0,
+      -0.0205
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 115.17
+    },
+    {
+     "load": 0.833333,
+     "calls_per_min": 20.0,
+     "growth": [
+      0.1115,
+      0.0119,
+      -0.0361,
+      -0.0849,
+      0.0223
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 173.556
+    },
+    {
+     "load": 0.875,
+     "calls_per_min": 21.0,
+     "growth": [
+      0.0277,
+      0.0187,
+      0.0642,
+      0.0462,
+      -0.0449
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 204.07
+    },
+    {
+     "load": 0.895833,
+     "calls_per_min": 21.5,
+     "growth": [
+      0.0358,
+      -0.042,
+      0.0412,
+      -0.0065,
+      0.04
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 187.973
+    },
+    {
+     "load": 0.916667,
+     "calls_per_min": 22.0,
+     "growth": [
+      0.111,
+      0.0757,
+      -0.0052,
+      0.0509,
+      0.056
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": false,
+     "total_mean_s": 206.797
+    },
+    {
+     "load": 1.0,
+     "calls_per_min": 24.0,
+     "growth": [
+      0.1327,
+      0.0505,
+      0.1131,
+      0.02,
+      0.1078
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": false,
+     "total_mean_s": 236.682
+    }
+   ]
+  },
+  {
+   "profile": "up_peak",
+   "strategy": "round_robin",
+   "lo_load": 1.3125,
+   "hi_load": 1.34375,
+   "load": 1.328125,
+   "calls_per_min": 31.875,
+   "pct_occupants_per_5min": 15.937,
+   "probes": [
+    {
+     "load": 1.0,
+     "calls_per_min": 24.0,
+     "growth": [
+      0.0085,
+      -0.0091,
+      0.0185,
+      -0.0096,
+      -0.0119
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 113.857
+    },
+    {
+     "load": 1.25,
+     "calls_per_min": 30.0,
+     "growth": [
+      0.0575,
+      0.0227,
+      -0.0204,
+      0.0371,
+      0.0182
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 177.233
+    },
+    {
+     "load": 1.3125,
+     "calls_per_min": 31.5,
+     "growth": [
+      0.0443,
+      0.133,
+      0.0099,
+      0.0439,
+      0.0505
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 217.043
+    },
+    {
+     "load": 1.34375,
+     "calls_per_min": 32.25,
+     "growth": [
+      0.1538,
+      0.0932,
+      0.0273,
+      0.1005,
+      0.0656
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": false,
+     "total_mean_s": 230.374
+    },
+    {
+     "load": 1.375,
+     "calls_per_min": 33.0,
+     "growth": [
+      null,
+      0.1017,
+      0.1295,
+      0.1192,
+      0.1481
+     ],
+     "ended": [
+      "retry_limit",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": false,
+     "total_mean_s": 271.459
+    },
+    {
+     "load": 1.5,
+     "calls_per_min": 36.0,
+     "growth": [
+      null,
+      null,
+      0.1569,
+      null,
+      0.1467
+     ],
+     "ended": [
+      "retry_limit",
+      "retry_limit",
+      "drain_horizon",
+      "retry_limit",
+      "drain_horizon"
+     ],
+     "sustainable": false,
+     "total_mean_s": 340.091
+    }
+   ]
+  },
+  {
+   "profile": "down_peak",
+   "strategy": "marginal_cost",
+   "lo_load": 1.96875,
+   "hi_load": 2.015625,
+   "load": 1.992188,
+   "calls_per_min": 43.828,
+   "pct_occupants_per_5min": 21.914,
+   "probes": [
+    {
+     "load": 1.0,
+     "calls_per_min": 22.0,
+     "growth": [
+      -0.004,
+      0.0074,
+      -0.0176,
+      -0.0032,
+      0.0039
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 60.764
+    },
+    {
+     "load": 1.5,
+     "calls_per_min": 33.0,
+     "growth": [
+      -0.0198,
+      -0.0038,
+      -0.0056,
+      -0.0084,
+      -0.0109
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 78.755
+    },
+    {
+     "load": 1.875,
+     "calls_per_min": 41.25,
+     "growth": [
+      0.0084,
+      0.005,
+      0.0166,
+      0.0351,
+      -0.0023
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 116.916
+    },
+    {
+     "load": 1.96875,
+     "calls_per_min": 43.312,
+     "growth": [
+      0.0122,
+      0.0471,
+      0.0908,
+      0.0628,
+      0.048
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 157.92
+    },
+    {
+     "load": 2.015625,
+     "calls_per_min": 44.344,
+     "growth": [
+      0.0806,
+      0.0966,
+      0.0873,
+      0.0862,
+      0.0816
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": false,
+     "total_mean_s": 181.327
+    },
+    {
+     "load": 2.0625,
+     "calls_per_min": 45.375,
+     "growth": [
+      0.1012,
+      0.1329,
+      null,
+      0.0895,
+      null
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "retry_limit",
+      "drain_horizon",
+      "retry_limit"
+     ],
+     "sustainable": false,
+     "total_mean_s": 195.12
+    },
+    {
+     "load": 2.25,
+     "calls_per_min": 49.5,
+     "growth": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "ended": [
+      "retry_limit",
+      "retry_limit",
+      "retry_limit",
+      "retry_limit",
+      "retry_limit"
+     ],
+     "sustainable": false,
+     "total_mean_s": 190.53
+    }
+   ]
+  },
+  {
+   "profile": "down_peak",
+   "strategy": "look_eta",
+   "lo_load": 1.375,
+   "hi_load": 1.40625,
+   "load": 1.390625,
+   "calls_per_min": 30.594,
+   "pct_occupants_per_5min": 15.297,
+   "probes": [
+    {
+     "load": 1.0,
+     "calls_per_min": 22.0,
+     "growth": [
+      -0.0074,
+      0.0094,
+      -0.0234,
+      0.0073,
+      0.0093
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 70.148
+    },
+    {
+     "load": 1.25,
+     "calls_per_min": 27.5,
+     "growth": [
+      0.0121,
+      0.0014,
+      0.0222,
+      0.0126,
+      0.0178
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 93.415
+    },
+    {
+     "load": 1.375,
+     "calls_per_min": 30.25,
+     "growth": [
+      0.0649,
+      -0.0547,
+      -0.0015,
+      0.0416,
+      -0.032
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 113.731
+    },
+    {
+     "load": 1.40625,
+     "calls_per_min": 30.938,
+     "growth": [
+      null,
+      null,
+      -0.0764,
+      null,
+      0.0278
+     ],
+     "ended": [
+      "retry_limit",
+      "retry_limit",
+      "drain_horizon",
+      "retry_limit",
+      "drain_horizon"
+     ],
+     "sustainable": false,
+     "total_mean_s": 136.602
+    },
+    {
+     "load": 1.4375,
+     "calls_per_min": 31.625,
+     "growth": [
+      null,
+      0.0183,
+      null,
+      null,
+      null
+     ],
+     "ended": [
+      "retry_limit",
+      "drain_horizon",
+      "retry_limit",
+      "retry_limit",
+      "retry_limit"
+     ],
+     "sustainable": false,
+     "total_mean_s": 151.645
+    },
+    {
+     "load": 1.5,
+     "calls_per_min": 33.0,
+     "growth": [
+      null,
+      null,
+      null,
+      0.0352,
+      null
+     ],
+     "ended": [
+      "retry_limit",
+      "retry_limit",
+      "retry_limit",
+      "drain_horizon",
+      "retry_limit"
+     ],
+     "sustainable": false,
+     "total_mean_s": 138.066
+    }
+   ]
+  },
+  {
+   "profile": "down_peak",
+   "strategy": "nearest_car",
+   "lo_load": 0.729167,
+   "hi_load": 0.75,
+   "load": 0.739583,
+   "calls_per_min": 16.271,
+   "pct_occupants_per_5min": 8.135,
+   "probes": [
+    {
+     "load": 0.666667,
+     "calls_per_min": 14.667,
+     "growth": [
+      -0.0324,
+      -0.0182,
+      -0.0275,
+      0.0476,
+      -0.0064
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 176.58
+    },
+    {
+     "load": 0.708333,
+     "calls_per_min": 15.583,
+     "growth": [
+      0.0091,
+      -0.049,
+      0.0423,
+      0.0445,
+      0.0376
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 166.56
+    },
+    {
+     "load": 0.729167,
+     "calls_per_min": 16.042,
+     "growth": [
+      0.0291,
+      0.0668,
+      0.0508,
+      0.0133,
+      -0.0372
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 187.263
+    },
+    {
+     "load": 0.75,
+     "calls_per_min": 16.5,
+     "growth": [
+      0.0883,
+      -0.0188,
+      0.103,
+      0.1456,
+      -0.0012
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": false,
+     "total_mean_s": 177.324
+    },
+    {
+     "load": 0.833333,
+     "calls_per_min": 18.333,
+     "growth": [
+      0.0513,
+      0.1174,
+      0.0532,
+      0.0186,
+      0.0675
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": false,
+     "total_mean_s": 185.773
+    },
+    {
+     "load": 1.0,
+     "calls_per_min": 22.0,
+     "growth": [
+      -0.0432,
+      0.0902,
+      0.1572,
+      0.1765,
+      0.0802
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": false,
+     "total_mean_s": 199.113
+    }
+   ]
+  },
+  {
+   "profile": "down_peak",
+   "strategy": "round_robin",
+   "lo_load": 1.3125,
+   "hi_load": 1.34375,
+   "load": 1.328125,
+   "calls_per_min": 29.219,
+   "pct_occupants_per_5min": 14.609,
+   "probes": [
+    {
+     "load": 1.0,
+     "calls_per_min": 22.0,
+     "growth": [
+      -0.0003,
+      0.0098,
+      -0.0358,
+      -0.0036,
+      0.0072
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 106.254
+    },
+    {
+     "load": 1.25,
+     "calls_per_min": 27.5,
+     "growth": [
+      0.0188,
+      -0.001,
+      0.0433,
+      0.0112,
+      0.0077
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 140.882
+    },
+    {
+     "load": 1.3125,
+     "calls_per_min": 28.875,
+     "growth": [
+      -0.005,
+      0.012,
+      null,
+      0.0344,
+      0.1174
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "retry_limit",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 165.36
+    },
+    {
+     "load": 1.34375,
+     "calls_per_min": 29.562,
+     "growth": [
+      0.1445,
+      -0.0337,
+      0.051,
+      null,
+      -0.02
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "retry_limit",
+      "drain_horizon"
+     ],
+     "sustainable": false,
+     "total_mean_s": 176.448
+    },
+    {
+     "load": 1.375,
+     "calls_per_min": 30.25,
+     "growth": [
+      0.1072,
+      null,
+      0.0679,
+      0.0562,
+      null
+     ],
+     "ended": [
+      "drain_horizon",
+      "retry_limit",
+      "drain_horizon",
+      "drain_horizon",
+      "retry_limit"
+     ],
+     "sustainable": false,
+     "total_mean_s": 183.07
+    },
+    {
+     "load": 1.5,
+     "calls_per_min": 33.0,
+     "growth": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "ended": [
+      "retry_limit",
+      "retry_limit",
+      "retry_limit",
+      "retry_limit",
+      "retry_limit"
+     ],
+     "sustainable": false,
+     "total_mean_s": 199.494
+    }
+   ]
+  },
+  {
+   "profile": "lunch",
+   "strategy": "marginal_cost",
+   "lo_load": 2.953125,
+   "hi_load": 3.023438,
+   "load": 2.988282,
+   "calls_per_min": 53.789,
+   "pct_occupants_per_5min": 26.895,
+   "probes": [
+    {
+     "load": 1.0,
+     "calls_per_min": 18.0,
+     "growth": [
+      0.0052,
+      -0.0014,
+      0.0116,
+      -0.0003,
+      0.0123
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 50.897
+    },
+    {
+     "load": 1.5,
+     "calls_per_min": 27.0,
+     "growth": [
+      0.0042,
+      0.0146,
+      0.0062,
+      -0.0117,
+      0.0067
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 70.119
+    },
+    {
+     "load": 2.25,
+     "calls_per_min": 40.5,
+     "growth": [
+      0.0072,
+      -0.0077,
+      0.0016,
+      0.007,
+      0.0063
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 96.545
+    },
+    {
+     "load": 2.8125,
+     "calls_per_min": 50.625,
+     "growth": [
+      0.0224,
+      0.0177,
+      0.0142,
+      -0.0034,
+      0.0434
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 135.707
+    },
+    {
+     "load": 2.953125,
+     "calls_per_min": 53.156,
+     "growth": [
+      -0.0017,
+      0.0034,
+      0.0093,
+      0.0079,
+      0.0057
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 158.867
+    },
+    {
+     "load": 3.023438,
+     "calls_per_min": 54.422,
+     "growth": [
+      0.0821,
+      0.0757,
+      0.0691,
+      0.0211,
+      -0.0016
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": false,
+     "total_mean_s": 185.286
+    },
+    {
+     "load": 3.09375,
+     "calls_per_min": 55.688,
+     "growth": [
+      0.085,
+      0.1102,
+      0.0631,
+      -0.0021,
+      0.1162
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": false,
+     "total_mean_s": 221.211
+    },
+    {
+     "load": 3.375,
+     "calls_per_min": 60.75,
+     "growth": [
+      0.1887,
+      0.1564,
+      0.151,
+      0.1555,
+      0.1414
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": false,
+     "total_mean_s": 293.76
+    }
+   ]
+  },
+  {
+   "profile": "lunch",
+   "strategy": "look_eta",
+   "lo_load": 1.828125,
+   "hi_load": 1.875,
+   "load": 1.851562,
+   "calls_per_min": 33.328,
+   "pct_occupants_per_5min": 16.664,
+   "probes": [
+    {
+     "load": 1.0,
+     "calls_per_min": 18.0,
+     "growth": [
+      0.0063,
+      -0.0019,
+      0.0066,
+      -0.0046,
+      0.0181
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 55.171
+    },
+    {
+     "load": 1.5,
+     "calls_per_min": 27.0,
+     "growth": [
+      0.0036,
+      0.0109,
+      0.0104,
+      -0.0217,
+      0.0229
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 95.06
+    },
+    {
+     "load": 1.6875,
+     "calls_per_min": 30.375,
+     "growth": [
+      -0.0163,
+      0.0205,
+      0.0156,
+      0.0181,
+      0.0003
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 117.779
+    },
+    {
+     "load": 1.78125,
+     "calls_per_min": 32.062,
+     "growth": [
+      -0.0041,
+      0.0164,
+      0.0112,
+      0.0349,
+      -0.0362
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 141.982
+    },
+    {
+     "load": 1.828125,
+     "calls_per_min": 32.906,
+     "growth": [
+      0.004,
+      0.0946,
+      0.0206,
+      0.0186,
+      0.0123
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 160.351
+    },
+    {
+     "load": 1.875,
+     "calls_per_min": 33.75,
+     "growth": [
+      0.0505,
+      0.0597,
+      0.0325,
+      0.0643,
+      0.0654
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": false,
+     "total_mean_s": 154.263
+    },
+    {
+     "load": 2.25,
+     "calls_per_min": 40.5,
+     "growth": [
+      0.1528,
+      0.0584,
+      0.1712,
+      0.0581,
+      0.1341
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": false,
+     "total_mean_s": 258.764
+    }
+   ]
+  },
+  {
+   "profile": "lunch",
+   "strategy": "nearest_car",
+   "lo_load": 1.734375,
+   "hi_load": 1.78125,
+   "load": 1.757812,
+   "calls_per_min": 31.641,
+   "pct_occupants_per_5min": 15.82,
+   "probes": [
+    {
+     "load": 1.0,
+     "calls_per_min": 18.0,
+     "growth": [
+      0.0059,
+      -0.0007,
+      0.0065,
+      -0.007,
+      0.0163
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 97.462
+    },
+    {
+     "load": 1.5,
+     "calls_per_min": 27.0,
+     "growth": [
+      -0.008,
+      0.0131,
+      0.0251,
+      -0.0362,
+      0.0154
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 157.55
+    },
+    {
+     "load": 1.6875,
+     "calls_per_min": 30.375,
+     "growth": [
+      0.0476,
+      0.0015,
+      0.0391,
+      0.0109,
+      -0.0131
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 202.893
+    },
+    {
+     "load": 1.734375,
+     "calls_per_min": 31.219,
+     "growth": [
+      0.0113,
+      0.0207,
+      0.052,
+      0.0292,
+      0.0229
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 213.044
+    },
+    {
+     "load": 1.78125,
+     "calls_per_min": 32.062,
+     "growth": [
+      0.0508,
+      0.0344,
+      0.0772,
+      0.0636,
+      0.0035
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": false,
+     "total_mean_s": 232.824
+    },
+    {
+     "load": 1.875,
+     "calls_per_min": 33.75,
+     "growth": [
+      0.0505,
+      0.1119,
+      0.0118,
+      0.0936,
+      0.0533
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": false,
+     "total_mean_s": 235.9
+    },
+    {
+     "load": 2.25,
+     "calls_per_min": 40.5,
+     "growth": [
+      0.1724,
+      0.1591,
+      0.2557,
+      0.0988,
+      0.1975
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": false,
+     "total_mean_s": 320.615
+    }
+   ]
+  },
+  {
+   "profile": "lunch",
+   "strategy": "round_robin",
+   "lo_load": 2.0625,
+   "hi_load": 2.109375,
+   "load": 2.085938,
+   "calls_per_min": 37.547,
+   "pct_occupants_per_5min": 18.773,
+   "probes": [
+    {
+     "load": 1.0,
+     "calls_per_min": 18.0,
+     "growth": [
+      0.0005,
+      -0.0035,
+      0.0141,
+      -0.0084,
+      0.0242
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 87.379
+    },
+    {
+     "load": 1.5,
+     "calls_per_min": 27.0,
+     "growth": [
+      -0.0049,
+      0.0123,
+      0.0137,
+      -0.0169,
+      0.0115
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 136.493
+    },
+    {
+     "load": 1.875,
+     "calls_per_min": 33.75,
+     "growth": [
+      -0.0022,
+      -0.0017,
+      0.0182,
+      0.0336,
+      0.0212
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 184.632
+    },
+    {
+     "load": 2.0625,
+     "calls_per_min": 37.125,
+     "growth": [
+      0.0697,
+      0.0146,
+      -0.0211,
+      0.064,
+      0.025
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 236.829
+    },
+    {
+     "load": 2.109375,
+     "calls_per_min": 37.969,
+     "growth": [
+      0.0999,
+      0.066,
+      0.0398,
+      0.0148,
+      0.0643
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": false,
+     "total_mean_s": 247.679
+    },
+    {
+     "load": 2.15625,
+     "calls_per_min": 38.812,
+     "growth": [
+      0.0727,
+      0.0768,
+      0.0239,
+      0.0765,
+      0.087
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": false,
+     "total_mean_s": 281.01
+    },
+    {
+     "load": 2.25,
+     "calls_per_min": 40.5,
+     "growth": [
+      0.1422,
+      0.1009,
+      0.2115,
+      0.073,
+      0.1821
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": false,
+     "total_mean_s": 302.139
+    }
+   ]
+  },
+  {
+   "profile": "inter_floor",
+   "strategy": "marginal_cost",
+   "lo_load": 4.746094,
+   "hi_load": 4.851562,
+   "load": 4.798828,
+   "calls_per_min": 57.586,
+   "pct_occupants_per_5min": 28.793,
+   "probes": [
+    {
+     "load": 1.0,
+     "calls_per_min": 12.0,
+     "growth": [
+      0.0032,
+      -0.0131,
+      -0.0089,
+      -0.0062,
+      0.0012
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 39.141
+    },
+    {
+     "load": 1.5,
+     "calls_per_min": 18.0,
+     "growth": [
+      -0.0183,
+      0.0094,
+      -0.0041,
+      0.0023,
+      0.0236
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 57.253
+    },
+    {
+     "load": 2.25,
+     "calls_per_min": 27.0,
+     "growth": [
+      -0.0051,
+      -0.0035,
+      -0.0093,
+      0.016,
+      -0.002
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 84.243
+    },
+    {
+     "load": 3.375,
+     "calls_per_min": 40.5,
+     "growth": [
+      0.0009,
+      -0.0046,
+      -0.0036,
+      0.0031,
+      0.0068
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 118.918
+    },
+    {
+     "load": 4.21875,
+     "calls_per_min": 50.625,
+     "growth": [
+      -0.0192,
+      0.0336,
+      -0.0072,
+      -0.0109,
+      0.0223
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 156.792
+    },
+    {
+     "load": 4.640625,
+     "calls_per_min": 55.688,
+     "growth": [
+      -0.0113,
+      0.0632,
+      -0.0078,
+      0.0688,
+      0.0316
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 200.327
+    },
+    {
+     "load": 4.746094,
+     "calls_per_min": 56.953,
+     "growth": [
+      0.0081,
+      0.0046,
+      0.0055,
+      0.03,
+      0.0282
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 220.684
+    },
+    {
+     "load": 4.851562,
+     "calls_per_min": 58.219,
+     "growth": [
+      0.0566,
+      0.0678,
+      0.0654,
+      0.0824,
+      0.0561
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": false,
+     "total_mean_s": 247.948
+    },
+    {
+     "load": 5.0625,
+     "calls_per_min": 60.75,
+     "growth": [
+      0.0998,
+      0.1053,
+      0.0671,
+      0.0761,
+      0.0405
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": false,
+     "total_mean_s": 266.691
+    }
+   ]
+  },
+  {
+   "profile": "inter_floor",
+   "strategy": "look_eta",
+   "lo_load": 3.585938,
+   "hi_load": 3.691407,
+   "load": 3.638673,
+   "calls_per_min": 43.664,
+   "pct_occupants_per_5min": 21.832,
+   "probes": [
+    {
+     "load": 1.0,
+     "calls_per_min": 12.0,
+     "growth": [
+      0.0028,
+      -0.0086,
+      -0.0104,
+      -0.0018,
+      -0.0032
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 42.054
+    },
+    {
+     "load": 1.5,
+     "calls_per_min": 18.0,
+     "growth": [
+      -0.0243,
+      0.015,
+      -0.0092,
+      0.0021,
+      0.0217
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 63.775
+    },
+    {
+     "load": 2.25,
+     "calls_per_min": 27.0,
+     "growth": [
+      -0.0212,
+      -0.0107,
+      -0.0151,
+      0.0285,
+      0.0079
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 120.506
+    },
+    {
+     "load": 3.375,
+     "calls_per_min": 40.5,
+     "growth": [
+      -0.0377,
+      0.0117,
+      0.0333,
+      0.0354,
+      0.0144
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 240.948
+    },
+    {
+     "load": 3.585938,
+     "calls_per_min": 43.031,
+     "growth": [
+      0.0441,
+      0.0336,
+      0.0223,
+      0.0378,
+      0.0359
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 275.194
+    },
+    {
+     "load": 3.691407,
+     "calls_per_min": 44.297,
+     "growth": [
+      0.0219,
+      0.0566,
+      0.0327,
+      0.1256,
+      0.0882
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": false,
+     "total_mean_s": 288.583
+    },
+    {
+     "load": 3.796875,
+     "calls_per_min": 45.562,
+     "growth": [
+      0.1129,
+      0.0173,
+      0.1376,
+      0.1117,
+      0.1137
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": false,
+     "total_mean_s": 298.885
+    },
+    {
+     "load": 4.21875,
+     "calls_per_min": 50.625,
+     "growth": [
+      0.1227,
+      0.1707,
+      0.148,
+      0.13,
+      0.2078
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": false,
+     "total_mean_s": 339.02
+    },
+    {
+     "load": 5.0625,
+     "calls_per_min": 60.75,
+     "growth": [
+      0.276,
+      0.2921,
+      0.2538,
+      0.256,
+      0.2342
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": false,
+     "total_mean_s": 412.832
+    }
+   ]
+  },
+  {
+   "profile": "inter_floor",
+   "strategy": "nearest_car",
+   "lo_load": 3.023438,
+   "hi_load": 3.09375,
+   "load": 3.058594,
+   "calls_per_min": 36.703,
+   "pct_occupants_per_5min": 18.352,
+   "probes": [
+    {
+     "load": 1.0,
+     "calls_per_min": 12.0,
+     "growth": [
+      0.0108,
+      -0.0233,
+      -0.0301,
+      0.0042,
+      -0.0052
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 79.418
+    },
+    {
+     "load": 1.5,
+     "calls_per_min": 18.0,
+     "growth": [
+      -0.0193,
+      0.0239,
+      -0.0045,
+      0.0188,
+      0.033
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 119.15
+    },
+    {
+     "load": 2.25,
+     "calls_per_min": 27.0,
+     "growth": [
+      -0.0345,
+      0.0013,
+      -0.0271,
+      0.0361,
+      0.0072
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 181.566
+    },
+    {
+     "load": 2.8125,
+     "calls_per_min": 33.75,
+     "growth": [
+      0.0443,
+      0.0263,
+      0.0125,
+      0.006,
+      0.0369
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 249.023
+    },
+    {
+     "load": 2.953125,
+     "calls_per_min": 35.438,
+     "growth": [
+      0.0002,
+      0.0236,
+      0.0351,
+      0.0297,
+      0.0018
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 285.395
+    },
+    {
+     "load": 3.023438,
+     "calls_per_min": 36.281,
+     "growth": [
+      0.0218,
+      0.0462,
+      0.0079,
+      0.0295,
+      0.0512
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 273.313
+    },
+    {
+     "load": 3.09375,
+     "calls_per_min": 37.125,
+     "growth": [
+      -0.0284,
+      0.063,
+      0.0704,
+      0.0864,
+      0.002
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": false,
+     "total_mean_s": 280.802
+    },
+    {
+     "load": 3.375,
+     "calls_per_min": 40.5,
+     "growth": [
+      0.0727,
+      0.0995,
+      0.0704,
+      0.1309,
+      0.1301
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": false,
+     "total_mean_s": 323.078
+    }
+   ]
+  },
+  {
+   "profile": "inter_floor",
+   "strategy": "round_robin",
+   "lo_load": 3.585938,
+   "hi_load": 3.691407,
+   "load": 3.638673,
+   "calls_per_min": 43.664,
+   "pct_occupants_per_5min": 21.832,
+   "probes": [
+    {
+     "load": 1.0,
+     "calls_per_min": 12.0,
+     "growth": [
+      0.0066,
+      -0.0163,
+      -0.0258,
+      -0.0029,
+      -0.0032
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 65.313
+    },
+    {
+     "load": 1.5,
+     "calls_per_min": 18.0,
+     "growth": [
+      -0.0359,
+      0.0221,
+      -0.0091,
+      -0.0022,
+      0.0458
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 109.147
+    },
+    {
+     "load": 2.25,
+     "calls_per_min": 27.0,
+     "growth": [
+      -0.0257,
+      -0.0201,
+      -0.0162,
+      0.0316,
+      0.003
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 180.369
+    },
+    {
+     "load": 3.375,
+     "calls_per_min": 40.5,
+     "growth": [
+      -0.0169,
+      0.0065,
+      0.0263,
+      0.0404,
+      0.0099
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 283.576
+    },
+    {
+     "load": 3.585938,
+     "calls_per_min": 43.031,
+     "growth": [
+      0.0576,
+      0.0436,
+      0.0225,
+      0.0206,
+      0.0683
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": true,
+     "total_mean_s": 320.246
+    },
+    {
+     "load": 3.691407,
+     "calls_per_min": 44.297,
+     "growth": [
+      0.0215,
+      0.0503,
+      0.0377,
+      0.1033,
+      0.0765
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": false,
+     "total_mean_s": 329.612
+    },
+    {
+     "load": 3.796875,
+     "calls_per_min": 45.562,
+     "growth": [
+      0.1253,
+      0.008,
+      0.1435,
+      0.1065,
+      0.1243
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": false,
+     "total_mean_s": 343.581
+    },
+    {
+     "load": 4.21875,
+     "calls_per_min": 50.625,
+     "growth": [
+      0.1191,
+      0.1706,
+      0.1519,
+      0.1515,
+      0.2182
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": false,
+     "total_mean_s": 389.799
+    },
+    {
+     "load": 5.0625,
+     "calls_per_min": 60.75,
+     "growth": [
+      0.2887,
+      0.2771,
+      0.2607,
+      0.2633,
+      0.2481
+     ],
+     "ended": [
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon",
+      "drain_horizon"
+     ],
+     "sustainable": false,
+     "total_mean_s": 470.58
+    }
+   ]
+  }
+ ],
+ "env": {
+  "wall_time_s": 564.114,
+  "jobs": 16,
+  "python": "3.14.3",
+  "platform": "Windows-11-10.0.26300-SP0"
+ }
+}

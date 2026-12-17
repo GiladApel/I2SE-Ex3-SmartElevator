@@ -12,7 +12,7 @@ from pathlib import Path
 
 from elevsim.report import sections
 from elevsim.report.chart import grouped_bars
-from elevsim.report.data import EVAL, EVAL_OUTAGE, OUTAGE, PHASE1
+from elevsim.report.data import CAPACITY, EVAL, EVAL_OUTAGE, OUTAGE, PHASE1
 from elevsim.report.evidence import build_evidence
 from elevsim.report.markers import replace_section
 
@@ -51,7 +51,7 @@ def render(root: Path, current_core: str) -> dict[str, str]:
 def stale(root: Path, current_core: str) -> list[str]:
     """Experiment results that were computed with another core than the one in `core/`."""
     out = []
-    for rel in (PHASE1, OUTAGE, EVAL, EVAL_OUTAGE):
+    for rel in (PHASE1, OUTAGE, EVAL, EVAL_OUTAGE, CAPACITY):
         data = json.loads((root / rel).read_text(encoding="utf-8"))
         if data["inputs"]["core_hash"] != current_core:
             out.append(rel)
