@@ -2081,8 +2081,9 @@
     lv.runB = lv.opts.compare ? blankRun() : null;
     play.t = 0;
     lv.session.advance(0);
-    if (lv.start) {
-      const { at, out } = lv.start;
+    {
+      // Open five minutes into the traffic, as the replay opens mid-run: never an empty building.
+      const { at, out } = lv.start || { at: 300000, out: [] };
       lv.start = null;
       for (const [idx, t] of out) {
         lv.session.advance(t);
@@ -2302,6 +2303,11 @@
     });
     field(L2.compare, cmp, pick);
     pane.append(el("p", "note", `${L2.restart}`));
+    const status = el("p", "live-status");
+    status.id = "live-status";
+    status.setAttribute("role", "status");
+    status.textContent = lv.status || lv.shownStatus || "";
+    pane.append(status);
     const actions = el("div", "live-actions");
     const reset = el("button", "ghost", L2.reset);
     reset.type = "button";
@@ -2311,11 +2317,6 @@
     exp.addEventListener("click", exportLive);
     actions.append(reset, exp);
     pane.append(actions, el("p", "note", L2.hint));
-    const status = el("p", "live-status");
-    status.id = "live-status";
-    status.setAttribute("role", "status");
-    status.textContent = lv.status || lv.shownStatus || "";
-    pane.append(status);
   }
 
   async function liveEdit(f) {
@@ -2492,6 +2493,7 @@
   // ---------- events ----------
   async function readFiles(list) {
     const files = await Promise.all([...list].map(async (f) => ({ name: f.name, text: await f.text() })));
+    if (ui.mode === "live") showTab("why"); // a run you load is a replay: show it
     load(files);
   }
 

@@ -570,7 +570,8 @@ details[open] summary::before { transform: rotate(90deg); }
 .live-field .toggle { margin-inline-end: 8px; }
 .live-field:has(.toggle) > :last-child { grid-column: 2; }
 .live-actions { display: flex; gap: 8px; margin: 10px 0 0; }
-.live-status { margin: 8px 0 0; color: var(--wait); font-size: 12px; min-height: 1em; }
+.live-status { margin: 4px 0 0; color: var(--wait); font-size: 12px; }
+.live-status:empty { display: none; }
 /* A canvas keeps its own pixel width under width: auto, so each half gets an explicit one. */
 .stage.split canvas { top: 22px; height: calc(100% - 22px); width: calc(50% - 4px); }
 .stage.split #view { inset-inline: 0 auto; }
