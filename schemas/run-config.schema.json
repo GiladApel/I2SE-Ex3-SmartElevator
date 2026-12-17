@@ -123,6 +123,31 @@
       "required": ["capacity_version", "name", "building", "profiles", "strategies", "seeds", "threshold", "tolerance"],
       "additionalProperties": false
     },
+    "LiveSession": {
+      "type": "object",
+      "properties": {
+        "live_session_version": { "const": 1 },
+        "building": { "type": "string", "minLength": 1 },
+        "until_s": { "type": "number", "minimum": 0 },
+        "requests_csv": { "type": "string" },
+        "outages": { "type": "array", "items": { "$ref": "#/$defs/Outage" } },
+        "runs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "strategy": { "$ref": "#/$defs/Strategy" },
+              "output_csv": { "type": "string" }
+            },
+            "required": ["strategy", "output_csv"],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        }
+      },
+      "required": ["live_session_version", "building", "until_s", "requests_csv", "outages", "runs"],
+      "additionalProperties": false
+    },
     "WhatIf": {
       "type": "object",
       "properties": {

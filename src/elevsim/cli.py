@@ -39,6 +39,7 @@ from elevsim.experiments.paired import (
 )
 from elevsim.explain import format_explain, load_run
 from elevsim.gen import generate_uniform
+from elevsim.live import replay
 from elevsim.metrics import passenger_times, summarize
 from elevsim.parity import capture, open_target, query, report, to_markdown
 from elevsim.provenance import core_hash, sha256_file
@@ -345,6 +346,19 @@ def _cmd_metrics(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _cmd_replay(args: argparse.Namespace) -> int:
+    session: Path = args.session
+    until, results = replay(session, args.out or Path("results") / "runs" / session.stem)
+    ok = True
+    for r in results:
+        if r.first_difference is None:
+            print(f"{r.strategy}: same {r.rows} rows up to {until / 1000:.3f} s")
+        else:
+            ok = False
+            print(f"{r.strategy}: differs at output.csv line {r.first_difference}")
+    return EXIT_OK if ok else EXIT_CHECK_FAILED
+
+
 def _cmd_explain(args: argparse.Namespace) -> int:
     print(format_explain(load_run(args.run), args.request_id))
     return EXIT_OK
@@ -440,6 +454,11 @@ def build_parser() -> argparse.ArgumentParser:
     w.add_argument("--jobs", type=int, help="worker processes (default: CPU count)")
     w.add_argument("--out", type=Path, help="default results/capacity/<name>")
     w.set_defaults(func=_cmd_whatif)
+
+    y = sub.add_parser("replay", help="check a session exported from the live viewer (ADR-0018)")
+    y.add_argument("session", type=Path, help="live-session.json from the viewer's Live tab")
+    y.add_argument("--out", type=Path, help="folder for its requests.csv")
+    y.set_defaults(func=_cmd_replay)
 
     x = sub.add_parser("explain", help="a passenger's journey and the table behind each choice")
     x.add_argument("run", type=Path, help="run folder with output.csv and trace.jsonl")

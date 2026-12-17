@@ -211,6 +211,14 @@
       }
       throw new Error(`no elevator serves both ${req.src} and ${req.dst}`);
     }
+
+    save() {
+      return this.last;
+    }
+
+    restore(s) {
+      this.last = s;
+    }
   }
 
   class LocalAllocator {
@@ -235,6 +243,14 @@
       const chosen = reply.response.elevator_id;
       const idx = this.cars.findIndex((c) => c.eid === chosen);
       return { car_idx: idx, candidates: reply.candidates, capacity_relaxed: reply.capacity_relaxed };
+    }
+
+    save() {
+      return this.seq;
+    }
+
+    restore(s) {
+      this.seq = s;
     }
 
     close() {
@@ -499,6 +515,39 @@
         events: this.events, stops: this.stops, delivered: this.delivered, bounces: this.bounces,
         retries: this.calls.length - this.originals, passengers: this.originals, evacuations: this.evacuations,
       };
+    }
+
+    // A checkpoint for the live session (ADR-0018): everything that changes, in one structured
+    // clone so passengers stay shared between the call list and the cars. Rows and trace records
+    // are only ever appended, so their lengths are enough.
+    save() {
+      const dyn = this.cars.map((c) => {
+        const { static: _s, spec: _p, planner: _l, ...rest } = c;
+        return rest;
+      });
+      return {
+        state: structuredClone({ cars: dyn, heap: this.heap.a, calls: this.calls, outages: this.outages }),
+        n: {
+          seq: this.seq, stops: this.stops, delivered: this.delivered, bounces: this.bounces,
+          evacuations: this.evacuations, events: this.events, t: this.t, sameT: this.sameT,
+          lastCall: this.lastCall, originals: this.originals, reason: this.reason,
+        },
+        rows: this.rows.length,
+        trace: this.trace.length,
+        alloc: this.allocator.save(),
+      };
+    }
+
+    restore(cp) {
+      const s = structuredClone(cp.state);
+      this.cars.forEach((c, i) => Object.assign(c, s.cars[i]));
+      this.heap.a = s.heap;
+      this.calls = s.calls;
+      this.outages = s.outages;
+      Object.assign(this, cp.n);
+      this.rows.length = cp.rows;
+      this.trace.length = cp.trace;
+      this.allocator.restore(cp.alloc);
     }
 
     // --- planning ---
