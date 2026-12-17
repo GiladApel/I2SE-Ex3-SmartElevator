@@ -2374,10 +2374,12 @@
       pane.append(el("p", "note", lv.status || L2.loading));
       return;
     }
-    field(L2.building, seg(lv.data.buildings.map((b, i) => [i, L2.buildingOpt(b.floors, b.cars)]), lv.opts.building, (i) => {
+    const buildings = seg(lv.data.buildings.map((b, i) => [i, L2.buildingOpt(b.floors, b.cars)]), lv.opts.building, (i) => {
       lv.opts.building = i;
       startLive();
-    }));
+    });
+    buildings.classList.add("words"); // words, not figures: the text face keeps both on one row
+    field(L2.building, buildings);
     field(L2.traffic, seg(Object.keys(lv.data.profiles).map((p) => [p, L2.profiles[p]]), lv.opts.profile, (p) => {
       lv.opts.profile = p;
       liveTraffic({ profile: p });
