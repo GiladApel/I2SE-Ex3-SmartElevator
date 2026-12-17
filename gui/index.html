@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Rubik:wght@400;500;700&display=swap">
   <link rel="stylesheet" href="style.css">
+  <link id="wasm" rel="preload" href="elevcore.wasm" as="fetch" type="application/wasm" crossorigin>
 </head>
 <body>
   <header class="top">
@@ -67,6 +68,9 @@
       </div>
       <div class="stage" id="stage">
         <canvas id="view" aria-label="Building"></canvas>
+        <canvas id="view2" aria-label="Building, baseline" hidden></canvas>
+        <div id="split-tags" class="split-tags" hidden><span id="tag-a"></span><span id="tag-b"></span></div>
+        <div id="floor-pick" class="floor-pick" hidden></div>
         <p id="message" role="status"></p>
       </div>
       <div class="carbar" id="carbar"></div>
@@ -75,12 +79,14 @@
 
     <aside class="card side" style="--i:5">
       <div class="tabs" role="tablist">
+        <button role="tab" data-tab="live" aria-selected="false" data-t="tabs.live"></button>
         <button role="tab" data-tab="why" aria-selected="true" data-t="tabs.why"></button>
         <button role="tab" data-tab="timeline" aria-selected="false" data-t="tabs.timeline"></button>
         <button role="tab" data-tab="compare" aria-selected="false" data-t="tabs.compare"></button>
         <button role="tab" data-tab="board" aria-selected="false" data-t="tabs.board"></button>
       </div>
       <div class="panes">
+        <div class="pane" id="pane-live" role="tabpanel" hidden></div>
         <div class="pane" id="pane-why" role="tabpanel"></div>
         <div class="pane" id="pane-timeline" role="tabpanel" hidden>
           <p class="kicker" data-t="tlHead"></p>
@@ -134,6 +140,11 @@
 
   <script src="i18n.js"></script>
   <script src="lib.js"></script>
+  <script src="rng.js"></script>
+  <script src="engine.js"></script>
+  <script src="gen.js"></script>
+  <script src="core.js"></script>
+  <script src="live.js"></script>
   <script src="viewer.js"></script>
 </body>
 </html>

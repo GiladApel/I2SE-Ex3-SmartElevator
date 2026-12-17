@@ -99,3 +99,30 @@ test("the committed session export is what the browser produces (elevsim replay 
   if (process.env.UPDATE_FIXTURES === "1") fs.writeFileSync(FIXTURE, text);
   assert.equal(text, fs.readFileSync(FIXTURE, "utf8"), "UPDATE_FIXTURES=1 node --test gui/tests/live.test.js");
 });
+
+test("smooth on the 6-car office with a comparison: an hour at 60x, frame by frame", async () => {
+  const core = await ElevCore.load(fs.readFileSync(path.join(REPO, "gui", "elevcore.wasm")));
+  const live = JSON.parse(read("gui/live.json"));
+  const L = require("../lib.js");
+  const s = await Session.create(core, live.buildings[0], live.profiles, { profile: "lunch", load: 1.5, k: 0, strategies: ["marginal_cost", "look_eta"] });
+  const costs = [];
+  for (let t = 0; t <= 3600000; t += 1000) {
+    const t0 = performance.now();
+    if (s.advance(t)) {
+      for (const l of s.lanes) {
+        const iv = L.passengerIntervals(l.rows);
+        const times = L.passengerTimes(l.rows);
+        const end = L.runEndMs(l.rows, l.trace);
+        L.buildCars(l.header, l.trace);
+        L.decisionIndex(l.trace);
+        L.callsPerBin(times, end, 60000);
+        L.waitingSeries(iv, end, 5000);
+      }
+    }
+    costs.push(performance.now() - t0);
+  }
+  costs.sort((a, b) => a - b);
+  const p95 = costs[Math.floor(costs.length * 0.95)];
+  console.log(`per frame: p95 ${p95.toFixed(1)} ms, max ${costs[costs.length - 1].toFixed(1)} ms`);
+  assert.ok(p95 < 16, `p95 ${p95} ms`);
+});

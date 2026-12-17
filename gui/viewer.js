@@ -5,13 +5,16 @@
   const L = window.ElevLib;
   const TEXT = window.ElevText;
   const $ = (id) => document.getElementById(id);
-  const canvas = $("view");
-  const ctx = canvas.getContext("2d");
+  // The live comparison draws a second building on view2 by swapping these (drawOn).
+  let canvas = $("view");
+  let ctx = canvas.getContext("2d");
+  const canvas2 = $("view2");
+  const ctx2 = canvas2.getContext("2d");
   const chart = $("chart");
   const cctx = chart.getContext("2d");
   const tl = $("tl");
   const tctx = tl.getContext("2d");
-  const TABS = ["why", "timeline", "compare", "board"];
+  const TABS = ["live", "why", "timeline", "compare", "board"];
   const params = new URLSearchParams(location.search);
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -24,6 +27,11 @@
   // Timeline: up to three cars get their own hue (validated for colour-blind readers on the panel
   // surface); more cars stay neutral and rely on the direct labels.
   const CAR_HUES = ["#338ced", "#e24d8b", "#d28e05"];
+  // Live: every car its own hue (ADR-0018); up to three cars keep the hues above. Six hues cannot
+  // all pass the colour-blind pair checks, so identity also comes from the landing each person
+  // stands at and the car label; this order passes them for neighbouring cars on this surface.
+  const LIVE_HUES = ["#338ced", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#e76624"];
+  const GREY = ["#7D8B93", "#B4BFC5"];
 
   let lang = params.get("lang") || localStorage.getItem("liftwise.lang") || "he";
   if (!TEXT[lang]) lang = "he";
@@ -36,7 +44,13 @@
   };
   const data = { base: null, compare: null, evidence: null, scenarios: null, scenario: null, twin: null, csvUrl: null };
   const play = { t: 0, playing: false, speed: 5, last: 0 };
-  const ui = { sel: null, tab: "why", layers: false, hits: [], dirty: true, whyKey: "", logKey: "", hover: null, tlHover: null };
+  const ui = { sel: null, tab: "why", mode: "replay", layers: false, hits: [], dirty: true, whyKey: "", logKey: "", hover: null, tlHover: null };
+  // Live tab (ADR-0018): the session, the replay put aside while it runs, and the second run drawn
+  // beside ours in comparison mode.
+  const lv = {
+    data: null, core: null, session: null, replay: null, replayT: 0, runB: null, hitsB: [], busy: false,
+    status: "", note: "", opts: { building: 0, profile: "lunch", load: 1.5, k: 0, compare: false, baseline: "look_eta" },
+  };
 
   // ---------- text ----------
   function lookup(key) {
@@ -101,33 +115,55 @@
     const csvFile = files.find((f) => f.text.startsWith("request_id,"));
     if (data.csvUrl) URL.revokeObjectURL(data.csvUrl);
     data.csvUrl = csvFile ? URL.createObjectURL(new Blob([csvFile.text], { type: "text/csv" })) : null;
-    $("download").hidden = !data.csvUrl;
+    $("download").hidden = !data.csvUrl || ui.mode === "live";
     if (data.csvUrl) {
       $("download").href = data.csvUrl;
       $("download").download = `${data.scenario ? data.scenario.id : "run"}-${trace.header.strategy}-output.csv`;
     }
-    run.header = trace.header;
-    run.strategy = trace.header.strategy;
-    run.cars = L.buildCars(trace.header, trace.records);
-    run.rows = csv || [];
-    run.times = L.passengerTimes(run.rows);
-    run.intervals = L.passengerIntervals(run.rows);
-    run.drops = L.dropoffs(run.rows);
-    run.decisions = L.decisionIndex(trace.records);
-    run.records = trace.records;
-    run.endMs = L.runEndMs(run.rows, trace.records);
-    const all = run.cars.flatMap((c) => c.floors);
+    if (ui.mode === "live") {
+      // A replay that arrives while the Live tab runs waits for the tab to close.
+      lv.replay = useRun(blankRun(), trace.header, csv || [], trace.records, true);
+      lv.replay.example = null;
+      message("");
+      return;
+    }
+    useRun(run, trace.header, csv || [], trace.records, true);
+    renderTlLegend();
+    run.example = pickExample();
+    afterLoad();
+  }
+
+  function blankRun() {
+    return { ...run, rows: [], records: [], cars: [], header: null };
+  }
+
+  // The derived views of one run; the live session rebuilds them as it grows (tracks only for the
+  // Timeline tab, which a live run does not show).
+  function useRun(r, header, rows, records, tracks) {
+    r.header = header;
+    r.strategy = header.strategy;
+    r.cars = L.buildCars(header, records);
+    r.rows = rows;
+    r.times = L.passengerTimes(rows);
+    r.intervals = L.passengerIntervals(rows);
+    r.drops = L.dropoffs(rows);
+    r.decisions = L.decisionIndex(records);
+    r.records = records;
+    r.endMs = L.runEndMs(rows, records);
+    const all = r.cars.flatMap((c) => c.floors);
     const lo = Math.min(...all);
     const hi = Math.max(...all);
-    run.floors = Array.from({ length: hi - lo + 1 }, (_, i) => lo + i);
-    run.bins = L.callsPerBin(run.times, run.endMs, 60000);
-    run.series = L.waitingSeries(run.intervals, run.endMs, 5000);
-    run.outages = L.outages(run.cars);
-    run.tracks = run.cars.map((c) => L.carTrack(c, run.endMs, 500));
-    renderTlLegend();
-    run.callsByFloor = {};
-    for (const p of run.times) run.callsByFloor[p.src] = (run.callsByFloor[p.src] || 0) + 1;
-    run.example = pickExample();
+    r.floors = Array.from({ length: hi - lo + 1 }, (_, i) => lo + i);
+    r.bins = L.callsPerBin(r.times, r.endMs, 60000);
+    r.series = L.waitingSeries(r.intervals, r.endMs, 5000);
+    r.outages = L.outages(r.cars);
+    r.tracks = tracks ? r.cars.map((c) => L.carTrack(c, r.endMs, 500)) : [];
+    r.callsByFloor = {};
+    for (const p of r.times) r.callsByFloor[p.src] = (r.callsByFloor[p.src] || 0) + 1;
+    return r;
+  }
+
+  function afterLoad() {
     $("slider").max = String(run.endMs);
     $("slider").disabled = false;
     $("play").disabled = false;
@@ -237,7 +273,7 @@
 
   function renderScenarioButton() {
     const b = $("scenario-btn");
-    b.hidden = !data.scenarios;
+    b.hidden = !data.scenarios || ui.mode === "live";
     if (!data.scenarios) return;
     $("scenario-name").textContent = data.scenario ? data.scenario.title[lang] : T.scenOwn;
   }
@@ -285,18 +321,20 @@
     play.playing = on && run.cars.length > 0;
     $("play-icon").setAttribute("d", play.playing ? "M7 5h4v14H7zM13 5h4v14h-4z" : "M8 5v14l11-7z");
     $("play").setAttribute("aria-label", play.playing ? T.pause : T.play);
-    if (play.playing && play.t >= run.endMs) seek(0);
+    if (play.playing && play.t >= run.endMs && ui.mode !== "live") seek(0);
     play.last = performance.now();
   }
 
   function frame(now) {
-    if (play.playing) {
+    if (play.playing && !(ui.mode === "live" && lv.busy)) {
       seek(play.t + Math.max(0, now - play.last) * play.speed);
-      if (play.t >= run.endMs) setPlaying(false);
+      if (play.t >= run.endMs && ui.mode !== "live") setPlaying(false);
     }
     play.last = now;
+    if (ui.mode === "live") liveTick();
     if (run.cars.length && (ui.dirty || play.playing || (ui.sel && !reduced))) {
       drawScene(now);
+      if (ui.mode === "live" && lv.runB && lv.runB.cars.length && !canvas2.hidden) drawOn(lv.runB, canvas2, ctx2, now);
       drawChart();
       if (ui.tab === "timeline") drawTimeline();
       live();
@@ -354,10 +392,10 @@
   }
 
   function renderLegends() {
-    const items = [
-      ["dot", C.accent, T.legend.fresh], ["dot", C.wait, T.legend.long], ["dot", C.bad, T.legend.late],
-      ["pill", C.accent, T.legend.moving], ["pill", C.good, T.legend.open], ["pill out", null, T.legend.out],
-    ];
+    const people = ui.mode === "live"
+      ? [["dot", GREY[0], T.live.calling], ["dot", `linear-gradient(90deg, ${LIVE_HUES.join(", ")})`, T.live.assigned]]
+      : [["dot", C.accent, T.legend.fresh], ["dot", C.wait, T.legend.long], ["dot", C.bad, T.legend.late]];
+    const items = [...people, ["pill", C.accent, T.legend.moving], ["pill", C.good, T.legend.open], ["pill out", null, T.legend.out]];
     const ul = $("legend");
     ul.innerHTML = "";
     for (const [cls, color, label] of items) {
@@ -404,6 +442,10 @@
   }
 
   function renderStatic() {
+    if (ui.mode === "live") {
+      renderLivePane();
+      return;
+    }
     if (!run.header) return;
     const total = L.mean(run.times.map((p) => p.total_ms)) / 1000;
     const wait = L.mean(run.times.map((p) => p.wait_ms)) / 1000;
@@ -448,6 +490,12 @@
   }
 
   function live() {
+    if (ui.mode === "live") {
+      liveNumbers();
+      renderLog();
+      renderCarBar();
+      return;
+    }
     const waiting = run.intervals.filter((w) => w.from <= play.t && play.t < w.to).length;
     const arrived = run.times.filter((p) => p.dropoff_ms <= play.t).length;
     const node = $("m-now");
@@ -490,6 +538,18 @@
   // The current view as a link: scenario, method, time, selection, tab and language.
   function shareUrl() {
     const url = new URL(location.origin + location.pathname);
+    if (ui.mode === "live") {
+      const o = lv.opts;
+      url.searchParams.set("tab", "live");
+      url.searchParams.set("lb", String(o.building));
+      url.searchParams.set("lp", o.profile);
+      url.searchParams.set("lr", String(o.load));
+      url.searchParams.set("lk", String(o.k));
+      if (o.compare) url.searchParams.set("lc", o.baseline);
+      if (lang !== "he") url.searchParams.set("lang", lang);
+      url.searchParams.set("tour", "0");
+      return url.toString();
+    }
     if (data.base) url.searchParams.set("run", data.base);
     if (data.compare && run.strategy !== data.compare.proposed) url.searchParams.set("m", run.strategy);
     url.searchParams.set("t", (Math.round(play.t / 100) / 10).toString());
@@ -991,6 +1051,7 @@
     const [W, H] = sizeCanvas(canvas, ctx);
     const g = layout(W, H);
     const { X, rowH, top, yTop, sw, s } = g;
+    ui.layout = g;
     ui.hits = [];
     ui.pos = new Map();
     const sel = ui.sel;
@@ -1050,7 +1111,7 @@
     for (const f of run.floors) {
       const cy = yTop(f) + rowH / 2;
       const cx = X(8 + g.numW / 2);
-      const r = Math.min(10, rowH / 2 - 1);
+      const r = Math.max(0, Math.min(10, rowH / 2 - 1)); // the stage is tiny for a frame on load
       ctx.strokeStyle = "rgba(148,197,214,0.25)";
       ctx.beginPath();
       ctx.arc(cx, cy, r, 0, Math.PI * 2);
@@ -1061,7 +1122,7 @@
     }
     ctx.font = "500 10px 'JetBrains Mono', monospace";
     run.cars.forEach((car, i) => {
-      ctx.fillStyle = focusCar === car.id ? C.accent : C.muted;
+      ctx.fillStyle = focusCar === car.id ? C.accent : ui.mode === "live" ? liveHue(i) : C.muted;
       ctx.fillText(car.id, X(g.shaftU(i) + sw / 2), ground + 12);
     });
   }
@@ -1233,7 +1294,8 @@
     }
     // interior: warm light when the doors are open
     const inner = { x: x + 2, y: y + 2, w: w - 4, h: h - 4 };
-    ctx.fillStyle = out ? "#2A3338" : "#16222A";
+    const hue = ui.mode === "live" ? liveHue(i) : null;
+    ctx.fillStyle = out ? (hue ? "#3A1D22" : "#2A3338") : "#16222A";
     rr(ctx, x, y, w, h, 4);
     ctx.fill();
     if (st.door > 0 && !out) {
@@ -1257,11 +1319,11 @@
     // occupancy bar
     const fill = Math.min(1, st.persons / car.capacity);
     if (fill > 0) {
-      ctx.fillStyle = fill > 0.8 ? C.wait : C.accent;
+      ctx.fillStyle = hue || (fill > 0.8 ? C.wait : C.accent);
       ctx.fillRect(inner.x + 1, y + h - 3.5, (inner.w - 2) * fill, 1.6);
     }
     // metal frame with a top highlight; arrow in the top strip while moving
-    ctx.strokeStyle = out ? "#6B7780" : METAL;
+    ctx.strokeStyle = out ? (hue ? C.bad : "#6B7780") : hue || METAL;
     ctx.lineWidth = 2;
     rr(ctx, x, y, w, h, 4);
     ctx.stroke();
@@ -1371,6 +1433,7 @@
       let moving = false;
       let alpha = 1;
       let slot = -1;
+      let walkingIn = false;
       if (t >= w.to) {
         if (!w.picked || t >= w.to + board) continue;
         const k = board ? (t - w.to) / board : 1;
@@ -1393,6 +1456,7 @@
           const start = entranceX(w.floor);
           x = start + (target - start) * e;
           moving = true;
+          walkingIn = true;
         } else {
           x = target + (reduced ? 0 : Math.sin(now / 318 + idNum(w.base)) * 0.5);
         }
@@ -1402,7 +1466,9 @@
       const chosen = ui.sel && ui.sel.kind === "p" && ui.sel.id === w.base;
       const mine = focusCar && w.car === focusCar;
       ctx.globalAlpha = alpha * (ui.sel && !chosen && !mine ? 0.35 : 1);
-      drawPerson(x, feet, h, SKIN[tone], idNum(w.base) % 3, moving ? legs : -1, g.dir, chosen);
+      // Live: grey while walking up to the landing, then the colour of the car they were given.
+      const skin = ui.mode === "live" ? (walkingIn ? GREY : liveSkin(i)) : SKIN[tone];
+      drawPerson(x, feet, h, skin, idNum(w.base) % 3, moving ? legs : -1, g.dir, chosen);
       if (waited > 90000 && t < w.to) bang(x, feet - h - 4 * g.s);
       else if (slot >= 0 && !moving && labels !== "none" && (labels !== "head" || slot === 0)) {
         const dst = w.dst === run.floors[0] ? T.lobby[0] : String(w.dst);
@@ -1414,7 +1480,7 @@
         ctx.lineWidth = 3;
         ctx.strokeStyle = "#061014";
         ctx.strokeText(text, x, feet - h - 2);
-        ctx.fillStyle = SKIN[tone][1];
+        ctx.fillStyle = skin[1];
         ctx.fillText(text, x, feet - h - 2);
         ctx.lineWidth = 1;
         ctx.direction = "inherit";
@@ -1670,6 +1736,8 @@
       cctx.fill();
     }
     const hx = X(play.t);
+    // Live: the engine runs a little ahead (ADR-0018); show nothing after now.
+    if (ui.mode === "live") cctx.clearRect(rtl ? 0 : hx + 1, 0, rtl ? Math.max(0, hx - 1) : W, H);
     $("handle").style.left = `${hx}px`;
     $("handle").style.bottom = `${axis}px`;
     $("handle-label").textContent = clock(play.t);
@@ -1936,28 +2004,436 @@
     ui.sel = sel;
     ui.whyKey = "";
     ui.dirty = true;
-    if (sel && ui.tab !== "timeline") showTab("why");
+    if (sel && ui.tab !== "timeline" && ui.mode !== "live") showTab("why");
   }
 
   function hitAt(ev) {
-    const r = canvas.getBoundingClientRect();
+    const second = ev.currentTarget === canvas2;
+    const r = (second ? canvas2 : canvas).getBoundingClientRect();
     const x = ev.clientX - r.left;
     const y = ev.clientY - r.top;
-    const hits = ui.hits.filter((h) => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h);
+    const hits = (second ? lv.hitsB : ui.hits).filter((h) => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h);
     return hits.find((h) => h.kind === "p") || hits[0] || null;
   }
 
   function showTab(name) {
+    if (name === "live" && ui.mode !== "live") enterLive();
+    else if (name !== "live" && ui.mode === "live") exitLive();
     ui.tab = name;
     for (const b of document.querySelectorAll("[data-tab]")) b.setAttribute("aria-selected", String(b.dataset.tab === name));
     for (const p of TABS) $(`pane-${p}`).hidden = p !== name;
     ui.dirty = true;
   }
 
+  // ---------- live (ADR-0018) ----------
+  // The Live tab simulates in the page: elevcore.wasm allocates and plans, engine.js runs the
+  // events, and the run it writes is drawn exactly like a recorded one.
+  const LIVE_CARDS = [
+    ["m-total", "live.wait", "live.waitInfo"],
+    ["m-wait", "live.longest", "live.longestInfo"],
+    ["m-now", "live.waiting", "live.waitingInfo"],
+    ["m-wins", "live.delivered", "live.deliveredInfo"],
+  ];
+
+  function liveHue(i) {
+    return run.cars.length <= CAR_HUES.length ? CAR_HUES[i] : LIVE_HUES[i % LIVE_HUES.length];
+  }
+
+  const skins = new Map();
+  function liveSkin(i) {
+    const hue = liveHue(i);
+    if (!skins.has(hue)) {
+      const n = parseInt(hue.slice(1), 16);
+      const mix = (c) => Math.round(c + (255 - c) * 0.45);
+      const light = `rgb(${mix(n >> 16)},${mix((n >> 8) & 255)},${mix(n & 255)})`;
+      skins.set(hue, [hue, light]);
+    }
+    return skins.get(hue);
+  }
+
+  async function liveReady() {
+    if (lv.core) return true;
+    try {
+      lv.data = await fetchJson("live.json");
+      lv.core = await window.ElevCore.load($("wasm").href);
+      return true;
+    } catch (err) {
+      lv.status = T.live.noWasm;
+      renderLivePane();
+      return false;
+    }
+  }
+
+  async function startLive() {
+    lv.busy = true;
+    lv.status = T.live.loading;
+    renderLivePane();
+    if (!(await liveReady())) {
+      lv.busy = false;
+      return;
+    }
+    const b = lv.data.buildings[lv.opts.building];
+    const strategies = lv.opts.compare ? [lv.data.proposed, lv.opts.baseline] : [lv.data.proposed];
+    lv.session = await window.ElevLive.Session.create(lv.core, b, lv.data.profiles, {
+      profile: lv.opts.profile, load: lv.opts.load, k: lv.opts.k, strategies,
+    });
+    lv.status = "";
+    lv.runB = lv.opts.compare ? blankRun() : null;
+    play.t = 0;
+    lv.session.advance(0);
+    if (lv.start) {
+      const { at, out } = lv.start;
+      lv.start = null;
+      for (const [idx, t] of out) {
+        lv.session.advance(t);
+        await lv.session.toggleCar(t, idx);
+      }
+      play.t = at;
+      lv.session.advance(at);
+    }
+    rebuildLive();
+    layoutLive();
+    lv.busy = false;
+    renderLivePane();
+    if (ui.mode === "live") setPlaying(true);
+  }
+
+  function enterLive() {
+    ui.mode = "live";
+    lv.replay = { ...run };
+    lv.replayT = play.t;
+    setPlaying(false);
+    select(null);
+    for (const [id, key, info] of LIVE_CARDS) {
+      const card = $(id).closest(".card");
+      const title = card.querySelector("h2 [data-t]");
+      title.dataset.replay = title.dataset.replay || title.dataset.t;
+      title.dataset.t = key;
+      const b = card.querySelector("[data-info]");
+      b.dataset.replay = b.dataset.replay || b.dataset.info;
+      b.dataset.info = info;
+      $(`${id}-sub`).textContent = "";
+    }
+    document.querySelector(".mini-stats").hidden = true;
+    $("scene-title").dataset.t = "live.title";
+    message("");
+    for (const id of ["methods", "scenario-btn", "download"]) $(id).hidden = true;
+    $("slider").disabled = true;
+    applyText();
+    if (lv.session) {
+      play.t = lv.t || 0;
+      rebuildLive();
+      layoutLive();
+      setPlaying(true);
+    } else {
+      startLive();
+    }
+  }
+
+  function exitLive() {
+    lv.t = play.t;
+    setPlaying(false);
+    ui.mode = "replay";
+    for (const [id] of LIVE_CARDS) {
+      const card = $(id).closest(".card");
+      const title = card.querySelector("h2 [data-t]");
+      title.dataset.t = title.dataset.replay;
+      const b = card.querySelector("[data-info]");
+      b.dataset.info = b.dataset.replay;
+      $(id)._v = undefined;
+    }
+    document.querySelector(".mini-stats").hidden = false;
+    $("scene-title").dataset.t = "sceneTitle";
+    $("floor-pick").hidden = true;
+    $("download").hidden = !data.csvUrl;
+    layoutLive();
+    Object.assign(run, lv.replay);
+    play.t = lv.replayT;
+    applyText();
+    if (run.header) {
+      run.example = pickExample();
+      renderTlLegend();
+      afterLoad();
+    }
+  }
+
+  // Comparison: two buildings side by side, ours first in reading order.
+  function layoutLive() {
+    const split = ui.mode === "live" && Boolean(lv.runB);
+    $("stage").classList.toggle("split", split);
+    canvas2.hidden = !split;
+    $("split-tags").hidden = !split;
+    if (split) {
+      $("tag-a").textContent = methodName(lv.data.proposed);
+      $("tag-b").textContent = methodName(lv.opts.baseline);
+    }
+    ui.dirty = true;
+  }
+
+  function liveTick() {
+    if (!lv.session || lv.busy) return;
+    if (lv.session.advance(play.t)) rebuildLive();
+  }
+
+  function rebuildLive() {
+    const lanes = lv.session.lanes;
+    const [a, b] = lanes;
+    useRun(run, a.header, a.rows, a.trace, false);
+    run.endMs = Math.max(run.endMs, a.horizon);
+    run.example = null;
+    if (lv.runB) {
+      useRun(lv.runB, b.header, b.rows, b.trace, false);
+      lv.runB.endMs = Math.max(lv.runB.endMs, b.horizon);
+    }
+    $("slider").max = String(run.endMs);
+    const ended = lanes.find((l) => l.reason !== null);
+    lv.note = ended ? T.live.ended(methodName(ended.strategy)) : "";
+    ui.dirty = true;
+    ui.logKey = "";
+  }
+
+  function liveNumbers() {
+    const t = play.t;
+    const a = L.liveStats(run.rows, run.intervals, t);
+    const b = lv.runB ? L.liveStats(lv.runB.rows, lv.runB.intervals, t) : null;
+    const sec = (ms) => (ms / 1000).toFixed(1);
+    const set = (id, text, sub) => {
+      $(id).textContent = text;
+      $(`${id}-sub`).textContent = sub === null ? "" : T.live.vs(methodName(lv.opts.baseline), sub);
+    };
+    set("m-total", sec(a.mean_wait_ms), b && `${sec(b.mean_wait_ms)} ${T.s}`);
+    set("m-wait", sec(a.longest_wait_ms), b && `${sec(b.longest_wait_ms)} ${T.s}`);
+    set("m-now", String(a.waiting), b && String(b.waiting));
+    set("m-wins", String(a.delivered), b && String(b.delivered));
+    const calls = run.rows.filter((r) => r.event === "ASSIGN" && r.time_ms <= t && !r.request_id.includes("-retry")).length;
+    $("scene-sub").textContent = T.live.sceneSub(run.floors.length, run.cars.length, calls);
+    $("clock").textContent = clock(t);
+    const outs = lv.session ? lv.session.outages.filter((o) => o.end_ms === null).map((o) => run.cars[o.car_idx].id) : [];
+    const status = lv.note || (outs.length ? T.live.out(outs.join(", ")) : "");
+    if (status !== lv.shownStatus) {
+      lv.shownStatus = status;
+      const node = $("live-status");
+      if (node) node.textContent = status;
+    }
+  }
+
+  function renderLivePane() {
+    const pane = $("pane-live");
+    pane.innerHTML = "";
+    const L2 = T.live;
+    const field = (label, ...nodes) => {
+      const f = el("div", "live-field");
+      f.append(el("span", "live-label", label), ...nodes);
+      pane.append(f);
+    };
+    const seg = (items, current, onPick) => {
+      const s = el("div", "seg small");
+      for (const [value, text] of items) {
+        const b = el("button", "", text);
+        b.type = "button";
+        b.setAttribute("aria-pressed", String(value === current));
+        b.addEventListener("click", () => onPick(value));
+        s.append(b);
+      }
+      return s;
+    };
+    if (!lv.data) {
+      pane.append(el("p", "note", lv.status || L2.loading));
+      return;
+    }
+    field(L2.building, seg(lv.data.buildings.map((b, i) => [i, L2.buildingOpt(b.floors, b.cars)]), lv.opts.building, (i) => {
+      lv.opts.building = i;
+      startLive();
+    }));
+    field(L2.traffic, seg(Object.keys(lv.data.profiles).map((p) => [p, L2.profiles[p]]), lv.opts.profile, (p) => {
+      lv.opts.profile = p;
+      liveTraffic({ profile: p });
+    }));
+    const rate = el("input");
+    rate.type = "range";
+    rate.min = "0.25";
+    rate.max = "3";
+    rate.step = "0.25";
+    rate.value = String(lv.opts.load);
+    const out = el("output", "mono");
+    const showRate = () => {
+      const x = Number(rate.value);
+      const cfg = lv.session ? lv.session.config : null;
+      const prof = window.ElevGen.parseProfile(lv.data.profiles[lv.opts.profile]);
+      const cpm = cfg ? (window.ElevGen.arrivalsPerS({ ...prof, load_factor: x }, cfg) * 60).toFixed(1) : "–";
+      out.textContent = L2.rateVal(x.toFixed(2).replace(/0$/, ""), cpm);
+    };
+    rate.addEventListener("input", showRate);
+    rate.addEventListener("change", () => {
+      lv.opts.load = Number(rate.value);
+      liveTraffic({ load: lv.opts.load });
+    });
+    showRate();
+    field(L2.rate, rate, out);
+    const seed = el("input", "mono");
+    seed.type = "number";
+    seed.min = "0";
+    seed.max = "9999";
+    seed.value = String(lv.opts.k);
+    seed.addEventListener("change", () => {
+      lv.opts.k = Math.max(0, Math.floor(Number(seed.value) || 0));
+      liveTraffic({ k: lv.opts.k });
+    });
+    field(L2.seed, seed);
+    const cmp = el("label", "toggle");
+    const box = el("input");
+    box.type = "checkbox";
+    box.checked = lv.opts.compare;
+    box.addEventListener("change", () => {
+      lv.opts.compare = box.checked;
+      startLive();
+    });
+    cmp.append(box, el("i"));
+    const pick = el("select");
+    for (const s of lv.data.baselines) {
+      const o = el("option", "", methodName(s));
+      o.value = s;
+      o.selected = s === lv.opts.baseline;
+      pick.append(o);
+    }
+    pick.addEventListener("change", () => {
+      lv.opts.baseline = pick.value;
+      if (lv.opts.compare) startLive();
+    });
+    field(L2.compare, cmp, pick);
+    pane.append(el("p", "note", `${L2.restart}`));
+    const actions = el("div", "live-actions");
+    const reset = el("button", "ghost", L2.reset);
+    reset.type = "button";
+    reset.addEventListener("click", startLive);
+    const exp = el("button", "ghost", L2.export);
+    exp.type = "button";
+    exp.addEventListener("click", exportLive);
+    actions.append(reset, exp);
+    pane.append(actions, el("p", "note", L2.hint));
+    const status = el("p", "live-status");
+    status.id = "live-status";
+    status.setAttribute("role", "status");
+    status.textContent = lv.status || lv.shownStatus || "";
+    pane.append(status);
+  }
+
+  async function liveEdit(f) {
+    if (!lv.session || lv.busy) return false;
+    lv.busy = true;
+    try {
+      return await f(lv.session);
+    } finally {
+      rebuildLive();
+      lv.busy = false;
+    }
+  }
+
+  function liveTraffic(change) {
+    renderLivePane();
+    liveEdit((s) => s.setTraffic(play.t, change));
+  }
+
+  // Click a car to take it out of service or back; click a floor to add a passenger there.
+  function liveClick(e, h) {
+    $("floor-pick").hidden = true;
+    if (h && h.kind === "p") return false;
+    if (h && h.kind === "car") {
+      const idx = run.cars.findIndex((c) => c.id === h.id);
+      liveEdit(async (s) => {
+        const ok = await s.toggleCar(play.t, idx);
+        if (!ok) lv.note = T.live.lastCar;
+        return ok;
+      });
+      return true;
+    }
+    const second = e.currentTarget === canvas2;
+    const g = second ? lv.layoutB : ui.layout;
+    if (!g) return false;
+    const r = e.currentTarget.getBoundingClientRect();
+    const y = e.clientY - r.top;
+    const f = g.hi - Math.floor((y - g.top) / g.rowH);
+    if (!run.floors.includes(f)) return false;
+    openPick(f, e);
+    return true;
+  }
+
+  function openPick(src, e) {
+    const box = $("floor-pick");
+    box.innerHTML = "";
+    box.append(el("p", "", T.live.pick(src)));
+    const grid = el("div", "floor-grid");
+    for (const f of [...run.floors].reverse()) {
+      if (f === src) continue;
+      const b = el("button", "ghost mono", f === run.floors[0] ? T.lobby[0] : String(f));
+      b.type = "button";
+      b.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        box.hidden = true;
+        liveEdit((s) => s.addPassenger(play.t, src, f));
+      });
+      grid.append(b);
+    }
+    box.append(grid);
+    box.hidden = false;
+    const st = $("stage").getBoundingClientRect();
+    const x = Math.min(st.width - box.offsetWidth - 6, Math.max(6, e.clientX - st.left - box.offsetWidth / 2));
+    const y = Math.min(st.height - box.offsetHeight - 6, Math.max(6, e.clientY - st.top + 10));
+    box.style.left = `${x}px`;
+    box.style.top = `${y}px`;
+  }
+
+  function exportLive() {
+    if (!lv.session) return;
+    const text = JSON.stringify(lv.session.exportSession(Math.floor(play.t)), null, 1) + "\n";
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+    a.download = "live-session.json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    lv.note = T.live.exported;
+  }
+
+  // A live link: lb building, lp profile, lr rate, lk seed, lc baseline to compare with, lt start
+  // time (s), lx cars out of service as idx@seconds (comma separated).
+  function readLiveParams() {
+    const o = lv.opts;
+    if (params.has("lb")) o.building = Math.max(0, Math.floor(Number(params.get("lb")) || 0));
+    if (params.has("lp")) o.profile = params.get("lp");
+    if (params.has("lr")) o.load = Math.min(3, Math.max(0.25, Number(params.get("lr")) || 1.5));
+    if (params.has("lk")) o.k = Math.max(0, Math.floor(Number(params.get("lk")) || 0));
+    if (params.has("lc")) {
+      o.compare = true;
+      o.baseline = params.get("lc");
+    }
+    const out = (params.get("lx") || "").split(",").filter(Boolean).map((s) => {
+      const [i, at] = s.split("@");
+      return [Math.floor(Number(i)), Math.round(Number(at) * 1000)];
+    }).sort((a, b) => a[1] - b[1]);
+    if (params.has("lt") || out.length) lv.start = { at: Math.round(Number(params.get("lt") || 0) * 1000), out };
+  }
+
+  // Draw run `r` on another canvas with the same code as the main scene.
+  function drawOn(r, cv, c2, now) {
+    const keep = { ...run };
+    const saved = [canvas, ctx, ui.hits, ui.pos, ui.layout];
+    Object.assign(run, r);
+    canvas = cv;
+    ctx = c2;
+    try {
+      drawScene(now);
+      lv.hitsB = ui.hits;
+      lv.layoutB = ui.layout;
+    } finally {
+      Object.assign(run, keep);
+      [canvas, ctx, ui.hits, ui.pos, ui.layout] = saved;
+    }
+  }
+
   // ---------- tour and tips ----------
   const tour = { i: 0 };
   function maybeTour() {
-    if (params.get("tour") === "0" || localStorage.getItem("liftwise.tour") === "done" || !$("tour").hidden) return;
+    if (ui.mode === "live" || params.get("tour") === "0" || localStorage.getItem("liftwise.tour") === "done" || !$("tour").hidden) return;
     startTour();
   }
 
@@ -2040,13 +2516,15 @@
     b.addEventListener("mouseleave", () => ($("tip").hidden = true));
     b.addEventListener("blur", () => ($("tip").hidden = true));
   }
-  canvas.addEventListener("click", (e) => {
+  for (const cv of [canvas, canvas2]) {
+  cv.addEventListener("click", (e) => {
     const h = hitAt(e);
+    if (ui.mode === "live" && liveClick(e, h)) return;
     select(h ? { kind: h.kind, id: h.id } : null);
   });
-  canvas.addEventListener("mousemove", (e) => {
+  cv.addEventListener("mousemove", (e) => {
     const h = hitAt(e);
-    canvas.classList.toggle("hot", Boolean(h));
+    cv.classList.toggle("hot", Boolean(h) || ui.mode === "live");
     const tip = $("tip");
     if (!h) {
       if (tip.dataset.scene) tip.hidden = true;
@@ -2058,9 +2536,10 @@
     tip.style.left = `${Math.min(window.innerWidth - tip.offsetWidth - 8, e.clientX + 14)}px`;
     tip.style.top = `${e.clientY + 16}px`;
   });
-  canvas.addEventListener("mouseleave", () => {
+  cv.addEventListener("mouseleave", () => {
     if ($("tip").dataset.scene) $("tip").hidden = true;
   });
+  }
   $("modal-close").addEventListener("click", () => ($("modal").hidden = true));
   $("modal").addEventListener("click", (e) => {
     if (e.target === $("modal")) $("modal").hidden = true;
@@ -2084,6 +2563,7 @@
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
       $("modal").hidden = true;
+      $("floor-pick").hidden = true;
       if (ui.sel) select(null);
     } else if (e.key === " " && e.target === document.body) {
       e.preventDefault();
@@ -2117,7 +2597,9 @@
     renderSpeed();
   }
   if (window.innerHeight < 800) document.querySelector(".log").open = false;
+  readLiveParams();
   if (TABS.includes(params.get("tab"))) showTab(params.get("tab"));
+  else if (!["run", "t", "req", "car"].some((k) => params.has(k))) showTab("live");
   const req = params.get("req");
   if (req) ui.sel = { kind: "p", id: req };
   else if (params.get("car")) ui.sel = { kind: "car", id: params.get("car") };

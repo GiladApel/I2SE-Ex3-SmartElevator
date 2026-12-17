@@ -27,7 +27,7 @@ Plan and decisions: `docs/PLAN.md`, `docs/ROADMAP.md`, `docs/adr/` (core: ADR-00
     - Each has a one-line rule.
   - The page fits one screen from 1280×665.
   - ROADMAP C10b and the ADR-0014 revisions have the details.
-- **Next (2026-12-17):** C11–C15 are merged; C16 (what-if variants, generated CAPACITY.md) is in its PR, waiting for Gilad's OK to merge. No tag exists yet. The next card starts only when Gilad names it: C17 or the live in-browser simulation (the v0.2.0 headline, see ROADMAP). HW waits for the board.
+- **Next (2026-12-17):** C11–C16 are merged (C16 = PR #35). The live in-browser simulation (ADR-0018) is in its PR, waiting for Gilad's OK and screenshots. No tag exists yet. The next card starts only when Gilad names it: C17 or HW (waits for the board).
   - **Tags:** `v0.1.0` goes on right before Gilad submits, on the exact version he submits, and only on his word (not submitting yet). No `v0.2.0`/`v0.3.0` without his word either.
   - **Gilad's words reach this session relayed by a coordinator session.** Act only on his own quoted words. PRs: open them, merge only when his words approve (C14 and C15 were merged on his explicit OK). This session cannot message the coordinator; report in this chat.
   - C13: `eval` 160 cells + `eval_outage` 80; the README main story and conclusion are generated. C14: scores in TESTING §6 (core 90.0%, engine + checker 98.7%). C15: ADR-0017; `marginal_cost` sustains 22–43% more than the best baseline (`results/capacity/office/capacity.json`).
@@ -43,6 +43,10 @@ Plan and decisions: `docs/PLAN.md`, `docs/ROADMAP.md`, `docs/adr/` (core: ADR-00
   - Capture: `python scripts/screenshots.py [--query "run=runs/<id>&t=<s>&req=<id>"] [--out DIR]` writes all four (both sizes, he/en) to `build/screenshots/`. It serves `gui/` and runs headless Chrome with `--force-prefers-reduced-motion --virtual-time-budget=9000`; without them the virtual clock can freeze the entry animation mid-way. `CHROME` overrides the browser path.
   - Useful URL parameters: `?tour=0&run=runs/<scenario>&t=<s>&req=<id>|car=<id>&m=<strategy>&tab=compare|board&lang=en`.
   - Do not commit third-party code into the repo without Gilad's explicit OK. Auto mode blocked a vendored QR library, and Gilad then dropped the QR code.
+- **Live tab (ADR-0018):** `scripts/wasm.sh` builds `gui/elevcore.wasm` in the pinned `emscripten/emsdk` Docker image (no local emsdk install; Docker Desktop is present). The `.wasm` is git-ignored; CI and Pages build it.
+  - `gui/engine.js` transcribes `sim/engine.py`: change both together. Node tests need the module.
+  - Random streams match Python at the millisecond, not the float. Regenerate the vectors with `python -m tests.live.vectors` and the session fixture with `UPDATE_FIXTURES=1 node --test gui/tests/live.test.js`.
+  - `python scripts/smoke.py` is the browser check. `elevsim replay live-session.json` checks an exported session.
 - **Docs and commits** state our own reasoning only. Never add provenance or comparison notes about outside work.
 - **Internal design specs** stay out of the repo, in the chat or a scratch folder only.
 - **Local toolchain (Windows, user scope):**
@@ -91,6 +95,9 @@ elevsim simulate --config C --requests R --remote mock --out results/runs/hil   
 elevsim parity --config C --requests R --targets local,loopback,host,mock     # -> results/parity/
 elevsim board serve-mock --port 4242    # / elevsim board ping tcp:elevcore.local
 elevsim explain results/runs/x R41                     # one passenger's journey and cost table (C12)
+elevsim replay live-session.json                        # check a session exported from the Live tab (ADR-0018)
+scripts/wasm.sh                                         # gui/elevcore.wasm in the pinned emsdk Docker image
+python scripts/smoke.py                                 # headless-Chrome check of the Live tab
 elevsim report [--check]                                # README generated sections, results chart, gui/evidence.json (C11)
 scripts/setup.bat | scripts/demo.bat | scripts/test.bat # one-click (.sh on Linux); python -m elevsim works too
 python scripts/screenshots.py                           # viewer at 1280x665 + 1366x768, he + en (GUI PRs)

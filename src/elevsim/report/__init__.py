@@ -1,8 +1,8 @@
 """`elevsim report`: rebuild every generated file from `results/` and `gui/runs/` (ADR-0016).
 
 Writes the README generated sections, the mutation scores in TESTING §6, docs/CAPACITY.md,
-`gui/evidence.json` and the charts. Nothing is simulated here except with `--scenarios`, which
-rebuilds the viewer's runs first.
+`gui/evidence.json`, `gui/live.json` and the charts. Nothing is simulated here except with
+`--scenarios`, which rebuilds the viewer's runs first.
 """
 
 from __future__ import annotations
@@ -15,10 +15,12 @@ from elevsim.report.chart import grouped_bars
 from elevsim.report.data import CAPACITY, EVAL, EVAL_OUTAGE, OUTAGE, PHASE1, WHATIF, load_json
 from elevsim.report.evidence import build_evidence
 from elevsim.report.markers import replace_section
+from elevsim.report.scenarios import live_data
 
 README = "README.md"
 EVIDENCE = "gui/evidence.json"
 TESTING = "docs/TESTING.md"
+LIVE = "gui/live.json"
 
 
 def render(root: Path, current_core: str) -> dict[str, str]:
@@ -55,6 +57,7 @@ def render(root: Path, current_core: str) -> dict[str, str]:
         capacity.DOC: doc,
         capacity.CURVES: capacity.chart(cap, prop),
         EVIDENCE: json.dumps(build_evidence(root), indent=1) + "\n",
+        LIVE: json.dumps(live_data(root), indent=1) + "\n",
         sections.CHART: grouped_bars(title, groups, series, values, "seconds"),
         sections.EVAL_CHART: grouped_bars(e_title, e_groups, e_series, e_values, "seconds"),
     }

@@ -380,3 +380,28 @@ test("carTrack samples the car's floor and lists its door-open stops", () => {
   assert.equal(L.trackFloorAt(tr, 8000), 2);
   assert.ok(L.trackFloorAt(tr, 1500) > 0 && L.trackFloorAt(tr, 1500) < 2);
 });
+
+test("live numbers count only what happened by t", () => {
+  const rows = L.parseCsv(CSV);
+  const iv = L.passengerIntervals(rows);
+  assert.deepEqual(L.liveStats(rows, iv, 10000), { delivered: 1, mean_wait_ms: 1000, longest_wait_ms: 5000, waiting: 1 });
+  const end = L.liveStats(rows, iv, 20000);
+  assert.equal(end.delivered, 2);
+  assert.equal(end.waiting, 0);
+  assert.equal(end.longest_wait_ms, 7000);
+  assert.equal(L.liveStats(rows, iv, 0).delivered, 0);
+});
+
+test("the waiting series sweep equals counting at every step", () => {
+  let seed = 7;
+  const rnd = (n) => ((seed = (seed * 1103515245 + 12345) % 2147483648) % n);
+  const iv = Array.from({ length: 300 }, () => {
+    const from = rnd(100000);
+    return { from, to: rnd(10) === 0 ? Infinity : from + rnd(40000) };
+  });
+  for (const [end, step] of [[120000, 5000], [99999, 1000], [0, 500], [5000, 5000]]) {
+    const naive = [];
+    for (let t = 0; t <= end; t += step) naive.push(iv.filter((w) => w.from <= t && t < w.to).length);
+    assert.deepEqual(L.waitingSeries(iv, end, step), naive);
+  }
+});

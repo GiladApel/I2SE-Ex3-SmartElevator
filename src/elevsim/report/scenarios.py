@@ -116,3 +116,36 @@ def build_all(root: Path, gui: Path, ids: list[str]) -> list[str]:
             for sc in manifest["scenarios"]
             if not ids or sc["id"] in ids
         ]
+
+
+LIVE_BUILDINGS = ["configs/buildings/office_21f_6c.json", "configs/buildings/office_12f_3c.json"]
+LIVE_PROFILES = ["up_peak", "down_peak", "lunch", "inter_floor"]
+
+
+def live_data(root: Path) -> dict[str, Any]:
+    """gui/live.json: what the Live tab simulates (ADR-0018). Building files are kept as text, so
+    the browser hashes and parses exactly the bytes elevsim does."""
+    buildings = []
+    for rel in LIVE_BUILDINGS:
+        data = (root / rel).read_bytes()
+        b = json.loads(data)["building"]
+        buildings.append(
+            {
+                "path": rel,
+                "sha256": hashlib.sha256(data).hexdigest(),
+                "floors": int(b["floors"]["max"]) - int(b["floors"]["min"]) + 1,
+                "cars": len(b["elevators"]),
+                "text": data.decode("utf-8"),
+            }
+        )
+    profiles = {
+        p: json.loads((root / "configs" / "traffic" / f"{p}.json").read_text(encoding="utf-8"))
+        for p in LIVE_PROFILES
+    }
+    return {
+        "live_version": 1,
+        "proposed": "marginal_cost",
+        "baselines": ["look_eta", "nearest_car", "round_robin"],
+        "buildings": buildings,
+        "profiles": profiles,
+    }

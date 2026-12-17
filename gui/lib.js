@@ -374,11 +374,21 @@
     return bins;
   }
 
+  // People waiting at t = 0, step, 2 step, ... endMs: one sweep, so a live run can redo it often.
   function waitingSeries(intervals, endMs, stepMs) {
-    const out = [];
-    for (let t = 0; t <= endMs; t += stepMs) {
-      out.push(intervals.reduce((n, w) => n + (w.from <= t && t < w.to ? 1 : 0), 0));
+    const n = Math.floor(endMs / stepMs) + 1;
+    const diff = new Array(n + 1).fill(0);
+    for (const w of intervals) {
+      const a = Math.ceil(w.from / stepMs);
+      const b = w.to === Infinity ? n : Math.min(n, Math.ceil(w.to / stepMs));
+      if (a < b) {
+        diff[a] += 1;
+        diff[b] -= 1;
+      }
     }
+    const out = [];
+    let k = 0;
+    for (let i = 0; i < n; i++) out.push((k += diff[i]));
     return out;
   }
 
@@ -420,8 +430,28 @@
     return end;
   }
 
+  // The Live tab's numbers at time t (ADR-0018): passengers delivered, their mean wait, the longest
+  // wait so far (finished or still going) and how many are waiting now.
+  function liveStats(rows, intervals, t) {
+    const done = passengerTimes(rows.filter((r) => r.time_ms <= t));
+    let longest = done.reduce((m, p) => Math.max(m, p.wait_ms), 0);
+    let waiting = 0;
+    for (const w of intervals) {
+      if (w.from <= t && t < w.to) {
+        waiting += 1;
+        longest = Math.max(longest, t - w.call);
+      }
+    }
+    return {
+      delivered: done.length,
+      mean_wait_ms: done.length ? mean(done.map((p) => p.wait_ms)) : 0,
+      longest_wait_ms: longest,
+      waiting,
+    };
+  }
+
   return {
-    parseCsv, parseTrace, travelS, travelMs, positionAt, buildCars, carStateAt,
+    liveStats, parseCsv, parseTrace, travelS, travelMs, positionAt, buildCars, carStateAt,
     passengerIntervals, waitingAt, runEndMs, passengerTimes, mean, nonStopMs, decisionIndex,
     explainDecision, callsPerBin, waitingSeries, outages, waitTone, dropoffs, queueOrder, p95,
     carStatusAt, nextEventMs, journey, carTrack, trackFloorAt, baseId,

@@ -64,6 +64,11 @@ Option 1.
     - The side panel has a fixed width (`clamp(420px, 36vw, 540px)`), so it no longer changes with the tab or text. The building header puts the floors and cars line under the title.
     - Axis labels stay inside the chart. The chart legend fades under the time bubble. An inline favicon removes the only console error (a 404).
 
+- **Revision (2026-12-17): the Live tab ([ADR-0018](0018-live-browser-simulation.md)).**
+  - **Live first.** The page opens on a simulation running in the page. It draws a live run with the same code as a recorded one. The recorded tabs and their numbers are unchanged.
+  - **Still no build step for the page itself.** The only generated asset is `elevcore.wasm`, which CI and the Pages workflow build from `core/`. `gui/live.json` (the buildings and profiles the Live tab offers) is written by `elevsim report`, like `evidence.json`.
+  - **Double-click.** Opening `index.html` as a local file still replays recorded runs. The live simulation needs a web server (`scripts/demo`) to load the module.
+
 ## Consequences
 - The viewer opens with a double-click and can be hosted on Pages unchanged.
 - The GUI is excluded from Python coverage; Node unit tests cover its logic.

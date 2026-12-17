@@ -16,6 +16,8 @@
   "use strict";
 
   const LOOKAHEAD_MS = 30000;
+  const STEP_MS = 2000; // top the lookahead up in small steps, so an overloaded run stays smooth
+  const CHECKPOINT_MS = 10000;
   const KEEP_CHECKPOINTS = 8;
 
   function insertSorted(list, req) {
@@ -83,6 +85,7 @@
     }
 
     checkpoint() {
+      if (this.horizon - this.checkpoints[this.checkpoints.length - 1].t < CHECKPOINT_MS) return;
       this.checkpoints.push(this.save());
       if (this.checkpoints.length > KEEP_CHECKPOINTS) this.checkpoints.splice(1, 1); // keep t = -1
     }
@@ -142,9 +145,9 @@
       }
     }
 
-    // Show time t: every engine is at least LOOKAHEAD/2 ahead. Returns true when rows changed.
+    // Show time t: every engine is about LOOKAHEAD ahead. Returns true when rows changed.
     advance(t) {
-      if (this.lanes.every((l) => l.horizon >= t + LOOKAHEAD_MS / 2)) return false;
+      if (this.lanes.every((l) => l.horizon >= t + LOOKAHEAD_MS - STEP_MS)) return false;
       const until = t + LOOKAHEAD_MS;
       this.generate(until);
       for (const l of this.lanes) {

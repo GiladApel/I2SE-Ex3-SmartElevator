@@ -286,7 +286,7 @@ Each **card** is sized for one Claude Code session and follows the same loop:
 - **Tag `v0.2.0` only on Gilad's word.**
 - **Next.** The live in-browser simulation.
 
-### Live in-browser simulation (decided 2026-12-15; placed after C14 on 2026-12-17)
+### Live in-browser simulation (decided 2026-12-15; placed after C14 on 2026-12-17) ✅
 - **Goal.** Run the simulation live in the viewer, so a visitor can add a passenger or break an elevator mid-run.
   - Adding a passenger is a new call event; breaking an elevator is an outage start with evacuation.
   - An interactive session exports its requests and outages, so `elevsim simulate` reproduces it on the PC.
@@ -296,8 +296,13 @@ Each **card** is sized for one Claude Code session and follows the same loop:
   - An ADR covers the duplicated engine loop.
 - **Parity.** The WASM core must pass the golden vectors in Node CI. The JS engine must write byte-identical `output.csv` to Python on hand_4x2, the contract example, and overload and outage runs.
 - **Estimate.** About 2.5–3 sessions: core about 0.5–1, engine and parity about 1.5 (the risk is float and `gauss` parity), controls about 0.5.
-- **Why here.** C13 and C14 do not touch the viewer. The what-if analysis (C15–C16) is the part most worth showing live, so the live simulation comes just before it.
-- **Next.** C15.
+- **Done (2026-12-17, after C15–C16 on Gilad's order).** [ADR-0018](adr/0018-live-browser-simulation.md).
+  - The core builds unchanged to a 57 KB WebAssembly module in the pinned emsdk image, through Docker locally and in CI and Pages.
+  - `gui/engine.js`, `gen.js` and `rng.js` transcribe the engine, the generator and CPython's random streams.
+  - **Parity.** Byte-identical `output.csv` and `trace.jsonl` on all 29 recorded runs and every golden. The random streams match at the millisecond: 1,000,000 boarding times and about 957,000 requests. The floats differ in the last bit, as they also do between Windows and Linux CPython.
+  - **Live tab.** It opens first: building, profile, rate, seed, click to add a passenger or break a car, and a side-by-side comparison with a baseline.
+  - **Sessions.** Edits roll back to a checkpoint, so a session equals one run of its final inputs. `elevsim replay` checks an exported session on the PC.
+- **Next.** C17, or HW, on Gilad's word.
 
 ## Phase 3
 
