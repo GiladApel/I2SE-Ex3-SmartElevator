@@ -1,6 +1,7 @@
 """`elevsim report`: rebuild every generated file from `results/` and `gui/runs/` (ADR-0016).
 
-Writes the README generated sections, `gui/evidence.json` and the results chart. Nothing is
+Writes the README generated sections, the mutation scores in TESTING §6, `gui/evidence.json` and
+the results charts. Nothing is
 simulated here except with `--scenarios`, which rebuilds the viewer's runs first.
 """
 
@@ -17,6 +18,7 @@ from elevsim.report.markers import replace_section
 
 README = "README.md"
 EVIDENCE = "gui/evidence.json"
+TESTING = "docs/TESTING.md"
 
 
 def render(root: Path, current_core: str) -> dict[str, str]:
@@ -32,8 +34,14 @@ def render(root: Path, current_core: str) -> dict[str, str]:
         readme = replace_section(readme, name, body)
     title, groups, series, values = sections.chart(root, PHASE1)
     e_title, e_groups, e_series, e_values = sections.chart(root, EVAL)
+    testing = replace_section(
+        (root / TESTING).read_text(encoding="utf-8"),
+        "mutation",
+        sections.mutation(root, current_core),
+    )
     return {
         README: readme,
+        TESTING: testing,
         EVIDENCE: json.dumps(build_evidence(root), indent=1) + "\n",
         sections.CHART: grouped_bars(title, groups, series, values, "seconds"),
         sections.EVAL_CHART: grouped_bars(e_title, e_groups, e_series, e_values, "seconds"),

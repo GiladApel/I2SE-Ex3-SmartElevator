@@ -1,0 +1,30 @@
+{
+ "tool": "mutmut 3.10.0",
+ "files": [
+  "src/elevsim/sim/engine.py",
+  "src/elevsim/check.py"
+ ],
+ "mutants": 1268,
+ "killed": 1252,
+ "survived": 16,
+ "equivalent_lines": 11,
+ "score": 0.9874,
+ "survivors": [
+  "elevsim.sim.engine.x\u01c1Car\u01c1snapshot__mutmut_1",
+  "elevsim.sim.engine.x\u01c1Simulator\u01c1_board_late__mutmut_9",
+  "elevsim.sim.engine.x\u01c1Simulator\u01c1_go__mutmut_18",
+  "elevsim.sim.engine.x\u01c1Simulator\u01c1_go__mutmut_23",
+  "elevsim.sim.engine.x\u01c1Simulator\u01c1_on_call__mutmut_104",
+  "elevsim.sim.engine.x\u01c1Simulator\u01c1_on_doors_opened__mutmut_111",
+  "elevsim.sim.engine.x\u01c1Simulator\u01c1_on_doors_opened__mutmut_112",
+  "elevsim.sim.engine.x\u01c1Simulator\u01c1_on_doors_opened__mutmut_113",
+  "elevsim.sim.engine.x\u01c1Simulator\u01c1_on_doors_opened__mutmut_115",
+  "elevsim.sim.engine.x\u01c1Simulator\u01c1_on_outage_end__mutmut_10",
+  "elevsim.sim.engine.x\u01c1Simulator\u01c1_on_outage_start__mutmut_29",
+  "elevsim.sim.engine.x\u01c1Simulator\u01c1_push__mutmut_1",
+  "elevsim.sim.engine.x\u01c1Simulator\u01c1run__mutmut_136",
+  "elevsim.sim.engine.x\u01c1Simulator\u01c1run__mutmut_39",
+  "elevsim.sim.engine.x\u01c1Simulator\u01c1run__mutmut_42",
+  "elevsim.sim.engine.x\u01c1Simulator\u01c1run__mutmut_54"
+ ]
+}

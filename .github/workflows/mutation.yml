@@ -1,0 +1,65 @@
+name: Mutation testing
+
+# TESTING §6. Too slow for every PR: run by hand and weekly. The committed results in
+# results/mutation/ come from a local run; this job fails on a survivor they do not list.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 3 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    name: C++ core (tests/mutation/core.py)
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      CXX: g++
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+      - name: Install
+        run: python -m pip install -e ".[dev]" cmake ninja
+      - name: Build (fetches the pinned dependencies the mutant builds reuse)
+        run: cmake --preset default && cmake --build --preset default
+      - name: Mutants
+        run: python -m tests.mutation.core --jobs 4 --out build/mutation/core.json --baseline results/mutation/core.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mutation-core
+          path: build/mutation/core.json
+
+  python:
+    name: simulator and checker (mutmut)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      CXX: g++
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+      - name: Install
+        run: python -m pip install -e ".[dev]" cmake ninja mutmut==3.10.0
+      - name: Build the core
+        run: cmake --preset default && cmake --build --preset default
+      - name: Mutants
+        env:
+          ELEVCORE_LIB: ${{ github.workspace }}/build/core/libelevcore.so
+          HYPOTHESIS_PROFILE: mutation
+        run: |
+          mutmut run --max-children 4 || true
+          python -m tests.mutation.python --out build/mutation/python.json --baseline results/mutation/python.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mutation-python
+          path: build/mutation/python.json

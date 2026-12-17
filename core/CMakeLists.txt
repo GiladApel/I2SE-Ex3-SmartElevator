@@ -17,15 +17,20 @@ FetchContent_Declare(ArduinoJson
   DOWNLOAD_EXTRACT_TIMESTAMP TRUE SYSTEM)
 FetchContent_MakeAvailable(ArduinoJson)
 
-# Bake the source hash in; reconfigure whenever a core source changes.
-find_package(Python3 REQUIRED COMPONENTS Interpreter)
-file(GLOB_RECURSE ELEVCORE_HASHED CONFIGURE_DEPENDS
-  ${CMAKE_CURRENT_SOURCE_DIR}/include/*.hpp ${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp)
-execute_process(
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/core_hash.py ${CMAKE_CURRENT_SOURCE_DIR}
-  OUTPUT_VARIABLE ELEVCORE_CORE_HASH COMMAND_ERROR_IS_FATAL ANY)
-# Content changes (not only added/removed files) must refresh the baked hash.
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${ELEVCORE_HASHED} tools/core_hash.py)
+# Bake the source hash in; reconfigure whenever a core source changes. Mutation builds
+# (tests/mutation/core.py) pass a fixed hash instead, so a mutant recompiles only its own file.
+if(DEFINED ELEVCORE_CORE_HASH_OVERRIDE)
+  set(ELEVCORE_CORE_HASH ${ELEVCORE_CORE_HASH_OVERRIDE})
+else()
+  find_package(Python3 REQUIRED COMPONENTS Interpreter)
+  file(GLOB_RECURSE ELEVCORE_HASHED CONFIGURE_DEPENDS
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/*.hpp ${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp)
+  execute_process(
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/core_hash.py ${CMAKE_CURRENT_SOURCE_DIR}
+    OUTPUT_VARIABLE ELEVCORE_CORE_HASH COMMAND_ERROR_IS_FATAL ANY)
+  # Content changes (not only added/removed files) must refresh the baked hash.
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${ELEVCORE_HASHED} tools/core_hash.py)
+endif()
 
 if(MSVC)
   set(ELEVCORE_WARNINGS /W4 /WX /permissive- /utf-8)

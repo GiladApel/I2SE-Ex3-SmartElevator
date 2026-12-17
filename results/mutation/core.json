@@ -1,0 +1,270 @@
+{
+ "tool": "tests/mutation/core.py",
+ "core_hash": "79fdc6dc2c5581fcfb7be2961dcdeb9a9e9c86a13596e66f5680694516cbd3ef",
+ "files": [
+  "core/src/codec.cpp",
+  "core/src/model.cpp",
+  "core/src/ndjson.cpp",
+  "core/src/protocol.cpp",
+  "core/src/route.cpp",
+  "core/src/strategies.cpp"
+ ],
+ "mutants": 412,
+ "killed": 311,
+ "timeout": 5,
+ "survived": 35,
+ "invalid": 37,
+ "equivalent": 24,
+ "killed_by": {
+  "doctest": 275,
+  "pytest": 41
+ },
+ "score": 0.9003,
+ "survivors": [
+  {
+   "file": "core/src/route.cpp",
+   "line": 17,
+   "source": "return (x > 0) - (x < 0);",
+   "before": ">",
+   "after": ">="
+  },
+  {
+   "file": "core/src/route.cpp",
+   "line": 17,
+   "source": "return (x > 0) - (x < 0);",
+   "before": "<",
+   "after": "<="
+  },
+  {
+   "file": "core/src/route.cpp",
+   "line": 17,
+   "source": "return (x > 0) - (x < 0);",
+   "before": "0",
+   "after": "1"
+  },
+  {
+   "file": "core/src/route.cpp",
+   "line": 53,
+   "source": "keep = keep || ahead(p.dst, s, dir, false);",
+   "before": "false",
+   "after": "true"
+  },
+  {
+   "file": "core/src/route.cpp",
+   "line": 72,
+   "source": "if (best == kNoStop || dir * (f - best) < 0) {",
+   "before": "<",
+   "after": "<="
+  },
+  {
+   "file": "core/src/route.cpp",
+   "line": 72,
+   "source": "if (best == kNoStop || dir * (f - best) < 0) {",
+   "before": "0",
+   "after": "1"
+  },
+  {
+   "file": "core/src/route.cpp",
+   "line": 77,
+   "source": "if (far == kNoStop || dir * (f - far) > 0) {",
+   "before": ">",
+   "after": ">="
+  },
+  {
+   "file": "core/src/route.cpp",
+   "line": 155,
+   "source": "const int32_t d = sign(p.dst - floor);",
+   "before": "-",
+   "after": "+"
+  },
+  {
+   "file": "core/src/route.cpp",
+   "line": 156,
+   "source": "return d != 0 ? d : kDirUp;",
+   "before": "!=",
+   "after": "=="
+  },
+  {
+   "file": "core/src/route.cpp",
+   "line": 156,
+   "source": "return d != 0 ? d : kDirUp;",
+   "before": "0",
+   "after": "1"
+  },
+  {
+   "file": "core/src/route.cpp",
+   "line": 161,
+   "source": "return d != 0 ? d : kDirUp;",
+   "before": "0",
+   "after": "1"
+  },
+  {
+   "file": "core/src/route.cpp",
+   "line": 170,
+   "source": "const int32_t d = std::min(abs32(target - a), abs32(f - a));",
+   "before": "-",
+   "after": "+"
+  },
+  {
+   "file": "core/src/route.cpp",
+   "line": 171,
+   "source": "if (d <= 0 || static_cast<size_t>(d) >= car.brake_ms.size()) {",
+   "before": ">=",
+   "after": ">"
+  },
+  {
+   "file": "core/src/route.cpp",
+   "line": 191,
+   "source": "out.drop_ms.assign(pax.size(), -1);",
+   "before": "1",
+   "after": "0"
+  },
+  {
+   "file": "core/src/route.cpp",
+   "line": 193,
+   "source": "out.drop_stop.assign(pax.size(), -1);",
+   "before": "1",
+   "after": "0"
+  },
+  {
+   "file": "core/src/route.cpp",
+   "line": 195,
+   "source": "if ((!p.onboard && (p.src == p.dst || !car.serves(p.src))) || !car.serves(p.dst)) {",
+   "before": "||",
+   "after": "&&"
+  },
+  {
+   "file": "core/src/route.cpp",
+   "line": 195,
+   "source": "if ((!p.onboard && (p.src == p.dst || !car.serves(p.src))) || !car.serves(p.dst)) {",
+   "before": "||",
+   "after": "&&"
+  },
+  {
+   "file": "core/src/route.cpp",
+   "line": 223,
+   "source": "dir = dep != 0 ? dep : dir;",
+   "before": "!=",
+   "after": "=="
+  },
+  {
+   "file": "core/src/route.cpp",
+   "line": 223,
+   "source": "dir = dep != 0 ? dep : dir;",
+   "before": "0",
+   "after": "1"
+  },
+  {
+   "file": "core/src/route.cpp",
+   "line": 224,
+   "source": "inclusive = false;",
+   "before": "false",
+   "after": "true"
+  },
+  {
+   "file": "core/src/route.cpp",
+   "line": 233,
+   "source": "dir = dep != 0 ? dep : dir;",
+   "before": "!=",
+   "after": "=="
+  },
+  {
+   "file": "core/src/route.cpp",
+   "line": 233,
+   "source": "dir = dep != 0 ? dep : dir;",
+   "before": "0",
+   "after": "1"
+  },
+  {
+   "file": "core/src/route.cpp",
+   "line": 234,
+   "source": "inclusive = false;",
+   "before": "false",
+   "after": "true"
+  },
+  {
+   "file": "core/src/route.cpp",
+   "line": 246,
+   "source": "int32_t cand = pl.next_stop(a, dir, false);",
+   "before": "false",
+   "after": "true"
+  },
+  {
+   "file": "core/src/route.cpp",
+   "line": 253,
+   "source": "if (ahead(f, a, dir, false) && can_stop(car, a, t0, target, f, now_ms) &&",
+   "before": "false",
+   "after": "true"
+  },
+  {
+   "file": "core/src/route.cpp",
+   "line": 254,
+   "source": "(cand == kNoStop || dir * (f - cand) < 0)) {",
+   "before": "-",
+   "after": "+"
+  },
+  {
+   "file": "core/src/route.cpp",
+   "line": 254,
+   "source": "(cand == kNoStop || dir * (f - cand) < 0)) {",
+   "before": "<",
+   "after": "<="
+  },
+  {
+   "file": "core/src/route.cpp",
+   "line": 254,
+   "source": "(cand == kNoStop || dir * (f - cand) < 0)) {",
+   "before": "0",
+   "after": "1"
+  },
+  {
+   "file": "core/src/strategies.cpp",
+   "line": 46,
+   "source": "for (int32_t k = from; k >= 0 && k < to; ++k) {",
+   "before": "<",
+   "after": "<="
+  },
+  {
+   "file": "core/src/strategies.cpp",
+   "line": 48,
+   "source": "over_capacity || with.stops[static_cast<size_t>(k)].load_after > car.capacity;",
+   "before": ">",
+   "after": ">="
+  },
+  {
+   "file": "core/src/strategies.cpp",
+   "line": 56,
+   "source": "return a.cost_ms < b.cost_ms;",
+   "before": "<",
+   "after": "<="
+  },
+  {
+   "file": "core/src/strategies.cpp",
+   "line": 58,
+   "source": "if (a.pickup_eta_ms != b.pickup_eta_ms) {",
+   "before": "!=",
+   "after": "=="
+  },
+  {
+   "file": "core/src/strategies.cpp",
+   "line": 59,
+   "source": "return a.pickup_eta_ms < b.pickup_eta_ms;",
+   "before": "<",
+   "after": "<="
+  },
+  {
+   "file": "core/src/strategies.cpp",
+   "line": 61,
+   "source": "return ia < ib;",
+   "before": "<",
+   "after": "<="
+  },
+  {
+   "file": "core/src/strategies.cpp",
+   "line": 81,
+   "source": "if (best_out < 0 || snaps[u].t_ms < snaps[static_cast<size_t>(best_out)].t_ms) {",
+   "before": "<",
+   "after": "<="
+  }
+ ]
+}
