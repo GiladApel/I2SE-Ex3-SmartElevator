@@ -12,9 +12,9 @@ import pytest
 
 from elevsim.provenance import core_hash
 from elevsim.transport import LoopbackTransport, SubprocessTransport, host_command
-from tests.parity.golden import SETS, STRATEGIES, build, path
+from tests.parity.golden import PAIRS, build, path
 
-FILES = [path(n, s) for s in STRATEGIES for n in SETS]
+FILES = [path(n, s) for n, s in PAIRS]
 TIMEOUT_MS = 10_000
 
 

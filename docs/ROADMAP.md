@@ -271,13 +271,19 @@ Each **card** is sized for one Claude Code session and follows the same loop:
   - References (ALGORITHM §7) checked against Crossref and publisher listings. Page ranges and DOIs were added, and it notes that CIBSE Guide D 2020 has a 2025 successor.
 - **Next.** C14.
 
-### C14 — Mutation testing (about 1.5 sessions)
-- **Goal.**
-  - **Mull** (LLVM) on the C++ core, run on Linux CI (manual and weekly).
-  - **mutmut** on the Python simulator and checker.
-  - Triage the surviving mutants and add tests. Both scores are written into TESTING §6 by the report.
-  - Fallback if Mull cannot be integrated in one session: a small source-level mutation script for `core/src` (flip comparisons and off-by-one constants, rebuild, run the suite).
-  - Tag **`v0.2.0`**, only on Gilad's word.
+### C14 — Mutation testing ✅
+- **Done.**
+  - The C++ core is mutated by a source-level runner, `tests/mutation/core.py`, instead of Mull. Mull's runner sees only the doctest binary, while the core's strongest tests drive it from Python through the C ABI (TESTING §6, ADR-0015).
+  - mutmut mutates the Python simulator and checker, on Linux (WSL locally).
+  - Both scores and the surviving mutants are written into TESTING §6 by `elevsim report`. `mutation.yml` reruns both by hand and weekly.
+- **What the survivors showed, and the tests added.**
+  - Doctests for malformed configure and allocate fields, a lone `{`, CR before the size limit, `explain`, `seq` 0 in error replies, `handle()`, `eligible()`, and `look_eta` ignoring the capacity filter.
+  - Golden runs (`tests/golden/runs/`) that pin the trace and the run counters, including an outage with evacuations under a non-zero boarding spread (no golden had one) and a full-car crowd that bounces.
+  - Parity vectors for all five strategies and a crowd set with full cars and a car out of service.
+  - Exact checker messages, and tests for evacuation exits in the capacity rule, exact travel bounds, guarded-run edges and broken retry chains.
+  - Engine tests for the guards' boundaries, exact snapshots per mode, the open-door estimate, an outage during an open-door dwell or ending during an evacuation, and two outages.
+  - Dead or redundant code removed (`Passenger.order`, the checker's sort key, a redundant event-name test). Equivalent mutants are listed with reasons.
+- **Tag `v0.2.0` only on Gilad's word.**
 - **Next.** The live in-browser simulation.
 
 ### Live in-browser simulation (decided 2026-12-15; placed after C14 on 2026-12-17)

@@ -9,6 +9,8 @@ from elevsim.report import evaluation as ev
 from elevsim.report.data import (
     EVAL,
     EVAL_OUTAGE,
+    MUTATION_CORE,
+    MUTATION_PYTHON,
     OUTAGE,
     PHASE1,
     cell_rows,
@@ -544,3 +546,36 @@ def conclusion(root: Path) -> str:
         "to be measured.",
     ]
     return "\n".join(lines)
+
+
+def mutation(root: Path, current_core: str) -> str:
+    """TESTING §6: both mutation scores, how the core's mutants died, and what survived."""
+    c, p = load_json(root, MUTATION_CORE), load_json(root, MUTATION_PYTHON)
+    state = "the current core" if c["core_hash"] == current_core else "an older core"
+    py_files = ", ".join(f"`{f.removeprefix('src/elevsim/')}`" for f in p["files"])
+    out = [
+        "| Code | Tool | Mutants | Killed | Survived | Equivalent | Score |",
+        "|---|---|---|---|---|---|---|",
+        f"| C++ core (`core/src`, {len(c['files'])} files) | `tests/mutation/core.py` | "
+        f"{c['mutants']} | {c['killed'] + c['timeout']} | {c['survived']} | "
+        f"{c['equivalent']} | {c['score']:.1%} |",
+        f"| Simulator and checker ({py_files}) "
+        f"| {p['tool']} | {p['mutants']} | {p['killed']} | {p['survived']} | "
+        f"{p['equivalent_lines']} lines | {p['score']:.1%} |",
+        "",
+        f"Core mutants that did not compile are left out ({c['invalid']}). The doctest suite "
+        f"killed {c['killed_by']['doctest']}, the Python suites the other "
+        f"{c['killed_by']['pytest']}. Core `{c['core_hash'][:12]}` ({state}). Equivalent core "
+        "mutants and their reasons: [`tests/mutation/equivalent.json`]"
+        "(../tests/mutation/equivalent.json); equivalent Python lines carry "
+        "`# pragma: no mutate` with the reason beside it.",
+    ]
+    if c["survivors"] or p["survivors"]:
+        out += ["", "Surviving mutants:", ""]
+        out += [
+            f"- `{s['file']}:{s['line']}` `{s['before']}` → `{s['after'] or '(removed)'}`: "
+            f"`{s['source']}`"
+            for s in c["survivors"]
+        ]
+        out += [f"- `{name}`" for name in p["survivors"]]
+    return "\n".join(out)

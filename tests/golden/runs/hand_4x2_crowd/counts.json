@@ -1,0 +1,12 @@
+{
+ "drained": true,
+ "end_reason": "all_delivered",
+ "sim_end_ms": 65000,
+ "events": 57,
+ "stops": 9,
+ "delivered": 12,
+ "bounces": 10,
+ "retries": 10,
+ "passengers": 12,
+ "evacuations": 0
+}

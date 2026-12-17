@@ -24,6 +24,19 @@ TEST_CASE("serve_line ignores noise and strips CR") {
     CHECK(out.find("\"seq\":4") != std::string::npos);
 }
 
+TEST_CASE("serve_line answers a lone brace, and strips CR before the size limit") {
+    Session s;
+    std::string out;
+    REQUIRE(serve_line(s, "{", out, fake_us));
+    CHECK(out.find("\"bad_message\"") != std::string::npos);
+
+    std::string max = "{\"v\":1,\"type\":\"hello\",\"seq\":5,\"pad\":\"\"}";
+    max.insert(max.size() - 2, kMaxLine - max.size(), 'x');
+    REQUIRE(max.size() == kMaxLine);
+    REQUIRE(serve_line(s, max + "\r", out, fake_us));
+    CHECK(out.find("\"hello_ok\"") != std::string::npos);
+}
+
 TEST_CASE("serve_line fills compute_us only on allocation replies") {
     Session s;
     std::string out;

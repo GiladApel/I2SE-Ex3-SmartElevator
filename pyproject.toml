@@ -54,6 +54,28 @@ markers = [
     "slow: long-running benchmark (opt-in: pytest -m slow)",
 ]
 
+[tool.mutmut]
+# Mutation testing of the simulator and checker (TESTING §6); the core has its
+# own runner, tests/mutation/core.py.
+# The whole package is copied (a partial copy would hide the rest); only these two mutate.
+source_paths = ["src/elevsim/"]
+only_mutate = ["src/elevsim/sim/engine.py", "src/elevsim/check.py"]
+tests_dir = [
+    "tests/unit/test_engine.py",
+    "tests/unit/test_check.py",
+    "tests/golden/",
+    "tests/integration/test_failures.py",
+    "tests/integration/test_experiments.py",
+    "tests/integration/test_remote_link.py",
+    "tests/e2e/",
+]
+# Waits on real timeouts (about 40 s) and checks the link breaker, not the engine.
+pytest_add_cli_args = [
+    "--deselect",
+    "tests/integration/test_remote_link.py::test_killed_board_opens_the_breaker_and_the_run_completes",
+]
+also_copy = ["configs", "schemas", "data", "core", "tests"]
+
 [tool.coverage.run]
 source = ["src"]
 branch = true

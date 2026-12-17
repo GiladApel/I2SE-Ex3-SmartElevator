@@ -137,7 +137,7 @@ def test_scenario_runs_are_byte_reproducible(tmp_path: Path) -> None:
 
 
 def _copy_tree_for_report(dst: Path) -> None:
-    for rel in [README, EVIDENCE, CHART, "gui/scenarios.json", "results"]:
+    for rel in [README, EVIDENCE, CHART, "docs/TESTING.md", "gui/scenarios.json", "results"]:
         src = REPO / rel
         (dst / rel).parent.mkdir(parents=True, exist_ok=True)
         if src.is_dir():
@@ -276,3 +276,28 @@ def test_results_fold_the_v010_snapshot() -> None:
     text = sections.results(REPO, core_hash())
     assert text.startswith("<details>") and "</details>" in text
     assert text.index("</details>") < text.index("### Viewer scenarios")
+
+
+def test_mutation_section_reads_both_result_files(tmp_path: Path) -> None:
+    from elevsim.report import sections
+
+    core = {
+        "core_hash": "a" * 64, "files": ["core/src/route.cpp"], "mutants": 10, "killed": 6,
+        "timeout": 1, "survived": 1, "invalid": 1, "equivalent": 1,
+        "killed_by": {"doctest": 5, "pytest": 2}, "score": 0.875,
+        "survivors": [{"file": "core/src/route.cpp", "line": 7, "source": "x < y",
+                       "before": "<", "after": "<="}],
+    }  # fmt: skip
+    py = {
+        "tool": "mutmut 3.10.0", "files": ["src/elevsim/check.py"], "mutants": 20, "killed": 19,
+        "survived": 1, "equivalent_lines": 2, "score": 0.95,
+        "survivors": ["elevsim.check.x_f__mutmut_1"],
+    }  # fmt: skip
+    (tmp_path / "results" / "mutation").mkdir(parents=True)
+    (tmp_path / "results/mutation/core.json").write_text(json.dumps(core), "utf-8")
+    (tmp_path / "results/mutation/python.json").write_text(json.dumps(py), "utf-8")
+    text = sections.mutation(tmp_path, "b" * 64)
+    assert "| 10 | 7 | 1 | 1 | 87.5% |" in text
+    assert "| 20 | 19 | 1 | 2 lines | 95.0% |" in text
+    assert "an older core" in text and "`core/src/route.cpp:7` `<` → `<=`: `x < y`" in text
+    assert "elevsim.check.x_f__mutmut_1" in text

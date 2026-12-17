@@ -1,0 +1,196 @@
+[
+ {
+  "file": "core/src/ndjson.cpp",
+  "source": "if (len > 0 && line[len - 1] == '\\r') {",
+  "column": 8,
+  "before": ">",
+  "after": ">=",
+  "reason": "Only an empty line differs, and it is refused either way; the guard keeps line[len - 1] in range."
+ },
+ {
+  "file": "core/src/ndjson.cpp",
+  "source": "if (len > 0 && line[len - 1] == '\\r') {",
+  "column": 10,
+  "before": "0",
+  "after": "1",
+  "reason": "Only a one-character line differs: a lone CR or any other single character is refused either way."
+ },
+ {
+  "file": "core/src/ndjson.cpp",
+  "source": "if (at != std::string::npos && at + marker.size() == out.size() - 1) {",
+  "column": 28,
+  "before": "&&",
+  "after": "||",
+  "reason": "The marker is only ever the last field of an allocation reply; JSON escaping keeps it out of echoed strings, and npos + 14 never equals a reply's length."
+ },
+ {
+  "file": "core/src/protocol.cpp",
+  "source": "int32_t dst = 0;",
+  "column": 14,
+  "before": "0",
+  "after": "1",
+  "reason": "Overwritten by get_i32, or the message is refused before dst is read."
+ },
+ {
+  "file": "core/src/protocol.cpp",
+  "source": "int64_t now_ms = 0;",
+  "column": 17,
+  "before": "0",
+  "after": "1",
+  "reason": "Overwritten by get_i64, or the message is refused before now_ms is read."
+ },
+ {
+  "file": "core/src/protocol.cpp",
+  "source": "int32_t src = 0;",
+  "column": 14,
+  "before": "0",
+  "after": "1",
+  "reason": "Overwritten by get_i32, or the message is refused before src is read."
+ },
+ {
+  "file": "core/src/protocol.cpp",
+  "source": "int64_t seq = 0;",
+  "column": 14,
+  "before": "0",
+  "after": "1",
+  "reason": "Overwritten by get_i64, or reset to 0 when seq is not an integer."
+ },
+ {
+  "file": "core/src/protocol.cpp",
+  "source": "int32_t v = 0;",
+  "column": 12,
+  "before": "0",
+  "after": "1",
+  "reason": "Overwritten by get_i32, or the message is refused before v is compared."
+ },
+ {
+  "file": "core/src/route.cpp",
+  "source": "int32_t src = 0;",
+  "column": 14,
+  "before": "0",
+  "after": "1",
+  "reason": "Every Pax is built with all four fields set (route.cpp, pax.push_back), so the default is never read."
+ },
+ {
+  "file": "core/src/route.cpp",
+  "source": "int32_t dst = 0;",
+  "column": 14,
+  "before": "0",
+  "after": "1",
+  "reason": "Every Pax is built with all four fields set (route.cpp, pax.push_back), so the default is never read."
+ },
+ {
+  "file": "core/src/route.cpp",
+  "source": "bool onboard = false;",
+  "column": 15,
+  "before": "false",
+  "after": "true",
+  "reason": "Every Pax is built with all four fields set (route.cpp, pax.push_back), so the default is never read."
+ },
+ {
+  "file": "core/src/route.cpp",
+  "source": "bool done = false;",
+  "column": 12,
+  "before": "false",
+  "after": "true",
+  "reason": "Every Pax is built with all four fields set (route.cpp, pax.push_back), so the default is never read."
+ },
+ {
+  "file": "core/src/route.cpp",
+  "source": "return x < 0 ? -x : x;",
+  "column": 9,
+  "before": "<",
+  "after": "<=",
+  "reason": "Only x = 0 differs, and -0 == 0."
+ },
+ {
+  "file": "core/src/route.cpp",
+  "source": "return x < 0 ? -x : x;",
+  "column": 11,
+  "before": "0",
+  "after": "1",
+  "reason": "Only x = 0 differs, and -0 == 0."
+ },
+ {
+  "file": "core/src/strategies.cpp",
+  "source": "return x < 0 ? -x : x;",
+  "column": 9,
+  "before": "<",
+  "after": "<=",
+  "reason": "Only x = 0 differs, and -0 == 0."
+ },
+ {
+  "file": "core/src/strategies.cpp",
+  "source": "return x < 0 ? -x : x;",
+  "column": 11,
+  "before": "0",
+  "after": "1",
+  "reason": "Only x = 0 differs, and -0 == 0."
+ },
+ {
+  "file": "core/src/strategies.cpp",
+  "source": "rule.capacity_filter = false;",
+  "occurrence": 2,
+  "column": 23,
+  "before": "false",
+  "after": "true",
+  "reason": "nearest_car does not price routes, so over stays false and the filter never applies."
+ },
+ {
+  "file": "core/src/strategies.cpp",
+  "source": "bool over = false;",
+  "column": 12,
+  "before": "false",
+  "after": "true",
+  "reason": "price() resets it for route-based rules; nearest_car has the filter off."
+ },
+ {
+  "file": "core/src/route.cpp",
+  "source": "int32_t load_ = 0;",
+  "column": 16,
+  "before": "0",
+  "after": "1",
+  "reason": "Set from the snapshot's riders before the plan starts."
+ },
+ {
+  "file": "core/src/route.cpp",
+  "source": "int64_t t = 0;",
+  "column": 12,
+  "before": "0",
+  "after": "1",
+  "reason": "Overwritten by travel(), or the plan is refused."
+ },
+ {
+  "file": "core/src/route.cpp",
+  "source": "int64_t t = 0;",
+  "occurrence": 1,
+  "column": 12,
+  "before": "0",
+  "after": "1",
+  "reason": "Overwritten by travel(), or the plan is refused."
+ },
+ {
+  "file": "core/src/route.cpp",
+  "source": "const size_t guard = 4 * pax.size() + 8;",
+  "column": 21,
+  "before": "4",
+  "after": "5",
+  "reason": "A runaway-loop bound: a valid plan stops at most about twice per passenger, far below it."
+ },
+ {
+  "file": "core/src/route.cpp",
+  "source": "const size_t guard = 4 * pax.size() + 8;",
+  "column": 38,
+  "before": "8",
+  "after": "9",
+  "reason": "A runaway-loop bound: a valid plan stops at most about twice per passenger, far below it."
+ },
+ {
+  "file": "core/src/route.cpp",
+  "source": "if (out.stops.size() > guard) {",
+  "column": 21,
+  "before": ">",
+  "after": ">=",
+  "reason": "A runaway-loop bound: a valid plan stops at most about twice per passenger, far below it."
+ }
+]

@@ -68,6 +68,27 @@ TEST_CASE("capacity filter: A full for R2's ride is skipped, B is chosen") {
     CHECK(pick("no_capacity_filter", cars) == 1);  // B is cheaper anyway
 }
 
+TEST_CASE("look_eta and nearest_car ignore the capacity filter") {
+    std::vector<CarStatic> cars = kCars;
+    cars[0].capacity = 1;  // A would overflow for R2, yet arrives first
+    Decision d;
+    REQUIRE(allocate("look_eta", cars, {a_moving(), idle(3)}, 1, 2, 3000, d) == Status::kOk);
+    CHECK(d.car_idx == 0);
+    CHECK(d.candidates[0].eligible);
+    CHECK_FALSE(d.capacity_relaxed);
+}
+
+TEST_CASE("eligible: serves both floors and is in service") {
+    const CarStatic a = hand_car(0, "A");
+    CarSnapshot s = idle(0);
+    CHECK(eligible(a, s, 1, 2));
+    s.mode = kModeOut;
+    CHECK_FALSE(eligible(a, s, 1, 2));
+    CarStatic low = a;
+    low.floors = {0, 1};
+    CHECK_FALSE(eligible(low, idle(0), 1, 2));
+}
+
 TEST_CASE("capacity filter relaxes when every car is too full") {
     std::vector<CarStatic> cars = {hand_car(0, "A")};
     cars[0].capacity = 1;

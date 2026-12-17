@@ -71,7 +71,8 @@ def test_retarget_executes_exactly_the_predicted_plan() -> None:
         ("R2", "DROPOFF", 11000),
         ("R1", "DROPOFF", 16000),
     ]
-    assert any(r.get("event") == "retarget" for r in result.trace)
+    retarget = next(r for r in result.trace if r.get("event") == "retarget")
+    assert (retarget["from_floor"], retarget["to_floor"]) == (0, 1)
 
 
 def test_passengers_on_the_same_floor_board_together() -> None:
@@ -213,3 +214,122 @@ def test_example_building_runs_drain(example_config: SimulationConfig, n: int) -
     reqs = generate_uniform(example_config, n, 600)
     result = run(example_config, reqs)
     assert result.drained and check_run(example_config, reqs, result.rows) == []
+
+
+def test_snapshots_per_mode_are_exact() -> None:
+    from elevsim.carmodel import MODE_CLOSING, MODE_IDLE, MODE_MOVING, MODE_OUT
+    from elevsim.sim.engine import Passenger
+
+    config = hand(cars=1)
+    car = Simulator(config, build_cars(config), RoundRobin(build_cars(config))).cars[0]
+    car.floor, car.direction = 2, -1
+    assert car.snapshot().to_list() == [MODE_IDLE, 2, -1, 0, 2, 0, [], []]
+    car.mode, car.closed_at_ms = MODE_CLOSING, 5000
+    assert car.snapshot().to_list() == [MODE_CLOSING, 2, -1, 5000, 2, 0, [], []]
+    car.mode, car.t_ms, car.target = MODE_MOVING, 4000, 0
+    assert car.snapshot().to_list() == [MODE_MOVING, 2, -1, 4000, 0, 0, [], []]
+    assert car.snapshot(MODE_IDLE).to_list() == [MODE_IDLE, 2, -1, 0, 2, 0, [], []]
+    car.out_until_ms = 9000
+    car.waiting = [Passenger(Request("R1", 0, 1, 3), 0.0)]
+    car.onboard = [Passenger(Request("R2", 0, 2, 0), 0.0)]
+    assert car.snapshot(public=True).to_list() == [MODE_OUT, 2, 0, 9000, 2, 0, [[1, 3]], [0]]
+
+
+def test_event_cap_counts_events_at_one_instant() -> None:
+    from elevsim.sim.engine import GuardError
+
+    reqs = [Request(f"R{i}", 0, 0, 3) for i in range(3)]  # three calls at t = 0
+    assert run(hand(cars=1), reqs, limits=Limits(max_events_same_time=3)).drained
+    capped = run(hand(cars=1), reqs, limits=Limits(max_events_same_time=2))
+    assert (capped.drained, capped.end_reason) == (False, "event_cap")
+    assert str(GuardError("event_cap")) == "event_cap"
+
+
+def test_drain_horizon_is_inclusive() -> None:
+    reqs = [Request("R1", 500, 0, 3)]
+    end = run(hand(cars=1), reqs).sim_end_ms
+    assert run(hand(cars=1), reqs, limits=Limits(drain_horizon_ms=end - 500)).drained
+    late = run(hand(cars=1), reqs, limits=Limits(drain_horizon_ms=end - 501))
+    assert late.end_reason == "drain_horizon"
+
+
+def test_retry_limit_is_inclusive() -> None:
+    reqs = [Request("R1", 0, 0, 3), Request("R2", 0, 0, 3)]  # R2 bounces once off the full car
+    ok = run(hand(cars=1, persons=1), reqs, limits=Limits(max_retries_per_passenger=1))
+    assert (ok.drained, ok.retries) == (True, 1)
+
+
+def test_default_passenger_mass_is_75_kg() -> None:
+    """300 kg holds four people at 75 kg each (three at 76 kg)."""
+    obj = json.loads((BUILDINGS / "hand_4x2.json").read_text("utf-8"))
+    obj["building"]["elevators"][0]["max_weight_kg"] = 300
+    config = parse_config(json.dumps(obj))
+    assert build_cars(config)[0].capacity == 4
+    assert build_cars(config, 100.0)[0].capacity == 3
+    reqs = [Request(f"R{i}", 0, 0, 3) for i in range(4)]
+    out = [OutputRow(r.request_id, 0, 0, 3, "A", "ASSIGN", 0) for r in reqs]
+    out += [OutputRow(r.request_id, 1000, 0, 3, "A", "PICKUP", 0) for r in reqs]
+    out += [OutputRow(r.request_id, 9000, 0, 3, "A", "DROPOFF", 3) for r in reqs]
+    assert check_run(config, reqs, out) == []
+
+
+class _Spy:
+    """Always picks car 0 and keeps every snapshot it was shown."""
+
+    name = "spy"
+
+    def __init__(self) -> None:
+        self.seen: list[list[Any]] = []
+
+    def allocate(self, request: Request, snapshots: Sequence[CarSnapshot], now_ms: int) -> Decision:
+        self.seen.append(snapshots[0].to_list())
+        return Decision(0)
+
+
+def test_the_open_doors_estimate_counts_everyone_handled_at_the_stop() -> None:
+    """Estimate = doors-open time + (riders handled so far) x mean boarding time."""
+    config = hand(cars=1)
+    spy = _Spy()
+    boarders = [Request(f"R{i}", 0, 0, 3) for i in range(3)]
+    late = [Request("R3", 1500, 0, 3), Request("R4", 1600, 0, 2)]
+    Simulator(config, build_cars(config), spy).run([*boarders, *late])
+    assert [snap[3] for snap in spy.seen[3:]] == [1000 + 3 * 1000, 1000 + 4 * 1000]
+
+    spy = _Spy()
+    riders = [Request("R1", 0, 0, 1), Request("R2", 0, 0, 1), Request("R3", 7500, 1, 3)]
+    Simulator(config, build_cars(config), spy).run(riders)
+    assert spy.seen[2][0] == MODE_OPEN and spy.seen[2][3] == 7000 + 2 * 1000
+
+
+def test_internal_errors_name_the_car() -> None:
+    config = hand(cars=1)
+    sim = Simulator(config, build_cars(config), RoundRobin(build_cars(config)))
+
+    class Broken:
+        def plan(self, snap: list[Any], now_ms: int) -> dict[str, Any]:
+            return {"status": "bad_input"}
+
+    sim.cars[0].planner = Broken()  # type: ignore[assignment]
+    with pytest.raises(RuntimeError, match="core could not plan car A: bad_input"):
+        sim.run([Request("R1", 0, 0, 3)])
+
+
+def test_a_choice_that_breaks_rule_8_is_refused(example_config: SimulationConfig) -> None:
+    class Wrong:
+        name = "wrong"
+
+        def allocate(
+            self, request: Request, snapshots: Sequence[CarSnapshot], now: int
+        ) -> Decision:
+            return Decision(1)  # E2, which does not serve floor 7
+
+    sim = Simulator(example_config, build_cars(example_config), Wrong())
+    with pytest.raises(RuntimeError, match="wrong chose E2 for"):
+        sim.run([Request("R1", 0, 0, 7)])
+
+
+def test_a_run_without_calls_drains() -> None:
+    from elevsim.sim.engine import Outage
+
+    result = run(hand(), [], outages=[Outage(0, 1000, 2000)])
+    assert (result.drained, result.end_reason, result.sim_end_ms) == (True, "all_delivered", 2000)

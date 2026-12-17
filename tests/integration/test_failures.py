@@ -71,6 +71,17 @@ def test_moving_car_finishes_its_segment_and_evacuates() -> None:
     assert ("R1-retry1", "ASSIGN", "B", 1) in events, "R1 calls again from floor 1"
     assert ("R1-retry1", "DROPOFF", "B", 3) in events
     assert result.evacuations == 1
+    # At floor 1 (doors open at 7 s) R2 gets off and R1 is let out: 1 s each.
+    stop = _car_events(result, "A")[6:9]
+    assert stop == [("doors_opened", 7000), ("dwell_done", 9000), ("doors_closed", 10000)]
+
+
+def _car_events(result: RunResult, car: str) -> list[tuple[str, int]]:
+    return [
+        (r["event"], r["t_ms"])
+        for r in result.trace
+        if r["type"] == "car_event" and r["elevator_id"] == car
+    ]
 
 
 def test_closing_car_reopens_to_evacuate() -> None:
@@ -158,3 +169,41 @@ def test_capacity_filter_does_not_collapse_at_double_down_peak() -> None:
         bounces[strategy] = result.bounces
     assert mean["marginal_cost"] <= 1.05 * mean["no_capacity_filter"]
     assert bounces["marginal_cost"] <= 1.25 * bounces["no_capacity_filter"]  # some by design
+
+
+def test_outage_during_an_open_door_dwell_evacuates_after_the_boarding() -> None:
+    """A opens at floor 0 at 1 s; R1 boards until 2 s. A fails at 1.5 s: R1 gets out (1 s more),
+    calls again (R1-retry1, to B), and A's doors close at 3 s."""
+    result = run(hand(), [Request("R1", 0, 0, 3)], "round_robin", [Outage(0, 1500, 60000)])
+    assert [(r.request_id, r.event, r.time_ms, r.elevator_id) for r in result.rows][:3] == [
+        ("R1", "ASSIGN", 0, "A"),
+        ("R1", "PICKUP", 1000, "A"),
+        ("R1-retry1", "ASSIGN", 1500, "B"),
+    ]
+    a = [
+        (r["event"], r["t_ms"])
+        for r in result.trace
+        if r["type"] == "car_event" and r["elevator_id"] == "A"
+    ]
+    assert ("dwell_done", 3000) in a and ("doors_closed", 4000) in a
+    assert result.evacuations == 1
+
+
+def test_two_outages_keep_their_own_windows() -> None:
+    """A is out 1-9 s, B 2-5 s. A call at 3 s finds both out and goes to B, back first."""
+    reqs = [Request("R1", 3000, 0, 1)]
+    result = run(hand(), reqs, "marginal_cost", [Outage(0, 1000, 9000), Outage(1, 2000, 5000)])
+    assert result.rows[0].elevator_id == "B"
+    events = [
+        (r["elevator_id"], r["event"], r["t_ms"]) for r in result.trace if r["type"] == "car_event"
+    ]
+    assert ("A", "in_service", 9000) in events and ("B", "in_service", 5000) in events
+    assert result.drained
+
+
+def test_an_outage_that_ends_during_the_evacuation_returns_the_car_to_service() -> None:
+    """A fails at 1.5 s while R1 boards; the outage ends at 2.5 s, before A's doors close (4 s)."""
+    result = run(hand(), [Request("R1", 0, 0, 3)], "round_robin", [Outage(0, 1500, 2500)])
+    assert result.evacuations == 1
+    assert _car_events(result, "A")[-2:] == [("doors_closed", 4000), ("idle", 4000)]
+    assert result.drained

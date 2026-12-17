@@ -63,7 +63,6 @@ class Outage:
 @dataclass
 class Passenger:
     request: Request  # the current request; replaced by a retry after a bounce
-    order: int  # original file order
     z: float  # boarding draw, inherited by retries (ADR-0009)
     retries: int = 0
 
@@ -154,7 +153,7 @@ def build_cars(config: SimulationConfig, passenger_kg: float = 75.0) -> list[Car
 def boarding_draws(seed: int, n: int) -> list[float]:
     """One standard normal per original request, in file order, drawn up front (ADR-0009)."""
     rng = random.Random(seed)
-    return [rng.gauss(0.0, 1.0) for _ in range(n)]
+    return [rng.gauss(0.0, 1.0) for _ in range(n)]  # pragma: no mutate (1.0 is gauss's default)
 
 
 def retry_id(original: str, k: int) -> str:
@@ -192,7 +191,7 @@ class Simulator:
         for car in self.cars:
             car.planner = self._core.car_planner(car.config)
         self._heap: list[tuple[int, int, int, int, int, int]] = []
-        self._seq = 0
+        self._seq = 0  # pragma: no mutate (see _push)
         self._rows: list[OutputRow] = []
         self._trace: list[dict[str, Any]] = []
         self._calls: list[Passenger] = []
@@ -206,10 +205,11 @@ class Simulator:
 
     def _push(self, t: int, phase: int, order: int, kind: int, gen: int = 0) -> None:
         heapq.heappush(self._heap, (t, phase, order, self._seq, kind, gen))
-        self._seq += 1
+        # Never decides: (t, phase, order) already differ, or gen cancels the older car event.
+        self._seq += 1  # pragma: no mutate
 
     def _schedule(self, car: Car, t: int, kind: int) -> None:
-        car.gen += 1
+        car.gen += 1  # pragma: no mutate (only equality with the newest gen is ever tested)
         self._push(t, PHASE_CAR, car.static.idx, kind, car.gen)
 
     def _call(self, p: Passenger, t: int) -> None:
@@ -219,10 +219,10 @@ class Simulator:
     def run(self, requests: Sequence[Request]) -> RunResult:
         draws = boarding_draws(self.config.seed, len(requests))
         for i, r in enumerate(requests):
-            self._call(Passenger(r, i, draws[i]), r.time_ms)
+            self._call(Passenger(r, draws[i]), r.time_ms)
         for k, o in enumerate(self._outages):
             self._push(o.start_ms, PHASE_OUTAGE_START, o.car_idx, EV_OUTAGE_START, k)
-            self._push(o.end_ms, PHASE_OUTAGE_END, o.car_idx, EV_OUTAGE_END, k)
+            self._push(o.end_ms, PHASE_OUTAGE_END, o.car_idx, EV_OUTAGE_END)
         last_call = max((r.time_ms for r in requests), default=0)
         events, t, same_t, reason = 0, 0, 0, "all_delivered"
         try:
@@ -258,8 +258,9 @@ class Simulator:
                     car.mode = MODE_CLOSING
                     car.closed_at_ms = t + car.spec.door_close_ms
                     self._car_event(car, t, "dwell_done")
-                    self._schedule(car, car.closed_at_ms, EV_DOORS_CLOSED)
-                else:
+                    # The dispatch's else takes any other kind, so the value is not tested.
+                    self._schedule(car, car.closed_at_ms, EV_DOORS_CLOSED)  # pragma: no mutate
+                else:  # EV_DOORS_CLOSED, the only kind left
                     self._car_event(car, t, "doors_closed")
                     self._go(car, t)
         except GuardError as g:
@@ -311,7 +312,7 @@ class Simulator:
             self._open(car, t + car.spec.door_open_ms)
             return
         car.mode, car.t_ms, car.target = MODE_MOVING, t, first
-        car.direction = 1 if first > car.floor else -1
+        car.direction = 1 if first > car.floor else -1  # pragma: no mutate (first != floor here)
         self._car_event(car, t, "depart", to_floor=first)
         self._schedule(car, t + car.static.travel_ms[abs(first - car.floor)], EV_ARRIVE)
 
@@ -452,7 +453,7 @@ class Simulator:
             car.waiting.remove(p)
             self._retry(car, p, t, p.request.src, "outage_waiting")
         if car.mode == MODE_IDLE:
-            self._enter_out(car, t)
+            self._enter_out(car, t)  # pragma: no mutate (t is unused: the car is out)
             return
         car.evacuating = True
         if car.mode == MODE_OPEN and t >= car.aux_ms:
@@ -472,15 +473,15 @@ class Simulator:
         return dwell
 
     def _enter_out(self, car: Car, t: int) -> None:
-        car.evacuating = False
+        car.evacuating = False  # pragma: no mutate (None is as falsy)
         if not car.out_of_service:  # the outage already ended during the evacuation
             self._go(car, t)
             return
         car.mode, car.direction = MODE_OUT, 0
-        car.gen += 1
+        car.gen += 1  # pragma: no mutate (only equality with the newest gen is ever tested)
 
     def _on_outage_end(self, car: Car, t: int) -> None:
-        car.out_until_ms = -1
+        car.out_until_ms = -1  # pragma: no mutate (any negative value means in service)
         self._car_event(car, t, "in_service")
         if car.mode == MODE_OUT:
             car.mode = MODE_IDLE
@@ -508,7 +509,7 @@ class Simulator:
                 "load_kg": persons * self.passenger_kg,
             },
         }
-        if car.mode == MODE_MOVING or event in ("depart", "retarget"):
+        if car.mode == MODE_MOVING:  # set before depart and retarget are recorded
             record["from_floor"] = car.floor
             record["depart_ms"] = car.t_ms
         if to_floor is not None:

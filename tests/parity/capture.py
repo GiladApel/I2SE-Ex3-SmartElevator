@@ -9,7 +9,7 @@ from elevsim.alloc import Decision, RoundRobin
 from elevsim.carmodel import CarSnapshot, CarStatic
 from elevsim.contract import Request, SimulationConfig, format_ms
 from elevsim.gen import generate_uniform
-from elevsim.sim.engine import Simulator, build_cars
+from elevsim.sim.engine import Outage, Simulator, build_cars
 
 CONFIG_ID = "parity"
 
@@ -37,7 +37,12 @@ def configure_msg(cars: Sequence[CarStatic], seq: int = 1) -> dict[str, Any]:
 
 
 def allocate_msgs(
-    config: SimulationConfig, n: int, strategy: str = "nearest_car", first_seq: int = 10
+    config: SimulationConfig,
+    n: int,
+    strategy: str = "nearest_car",
+    first_seq: int = 10,
+    horizon_s: int | None = None,
+    outages: Sequence[Outage] = (),
 ) -> tuple[list[CarStatic], list[dict[str, Any]]]:
     """Run a simulation and capture the snapshot seen at every call as an allocate message."""
     cars = build_cars(config)
@@ -69,5 +74,6 @@ def allocate_msgs(
             )
             return rr.allocate(request, snapshots, now_ms)
 
-    Simulator(config, cars, Capture()).run(generate_uniform(config, n, max(60, n)))
+    reqs = generate_uniform(config, n, horizon_s or max(60, n))
+    Simulator(config, cars, Capture(), outages=outages).run(reqs)
     return cars, captured

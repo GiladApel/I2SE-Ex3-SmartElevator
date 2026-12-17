@@ -77,7 +77,7 @@ def check_run(
                 v.append(
                     Violation("triple", f"{rid}: events {events}, expected ASSIGN,PICKUP,DROPOFF")
                 )
-                continue
+                continue  # pragma: no mutate (the last leg: break ends the loop the same way)
             v += _check_legs(req, rid, n, mine, prev_assign, elevators)
             prev_assign = mine[0].time_ms
     v += _check_capacity(config, rows, rows_by_req, passenger_kg)
@@ -94,14 +94,14 @@ def _check_capacity(
     """Occupancy rebuilt from the rows never exceeds min(persons, kg / passenger_kg).
 
     An evacuated rider (PICKUP, then a retry) leaves at the retry's ASSIGN time. At equal times,
-    exits are applied before boardings."""
+    exits (-1) sort before boardings (+1)."""
     cap = {e.id: effective_capacity(e, passenger_kg) for e in config.building.elevators}
-    changes: list[tuple[int, int, str, int]] = []  # (time, +1/-1 order key, car, delta)
+    changes: list[tuple[int, str, int]] = []  # (time, car, delta)
     for row in rows:
         if row.event == "PICKUP":
-            changes.append((row.time_ms, 1, row.elevator_id, +1))
+            changes.append((row.time_ms, row.elevator_id, +1))
         elif row.event == "DROPOFF":
-            changes.append((row.time_ms, 0, row.elevator_id, -1))
+            changes.append((row.time_ms, row.elevator_id, -1))
     for rid, mine in rows_by_req.items():
         if [r.event for r in mine] == ["ASSIGN", "PICKUP"]:
             m = RETRY.match(rid)
@@ -109,9 +109,9 @@ def _check_capacity(
             base = m.group("base") if m else rid
             nxt = rows_by_req.get(f"{base}-retry{k}")
             if nxt:
-                changes.append((nxt[0].time_ms, 0, mine[1].elevator_id, -1))
+                changes.append((nxt[0].time_ms, mine[1].elevator_id, -1))
     load: dict[str, int] = defaultdict(int)
-    for t, _, car, delta in sorted(changes):
+    for t, car, delta in sorted(changes):
         load[car] += delta
         if car in cap and load[car] > cap[car]:
             return [
@@ -132,14 +132,14 @@ def _check_travel(config: SimulationConfig, rows: list[OutputRow]) -> list[Viola
         e = specs[row.elevator_id]
         travel = tables[e.id]
         prev = last.get(e.id)
+        dist = abs(row.floor - (e.initial_floor if prev is None else prev[1]))
+        if dist >= len(travel):
+            continue  # not a floor of this building: the floors rule reports it
         if prev is None:
-            dist = abs(row.floor - e.initial_floor)
-            need = travel[dist] + e.door_open_ms if dist < len(travel) else 0
-            if dist and row.time_ms < need:
+            if dist and row.time_ms < travel[dist] + e.door_open_ms:
                 return [Violation("physics", f"{e.id} reached {row.floor} too early")]
         elif prev[1] != row.floor:
-            dist = abs(row.floor - prev[1])
-            need = e.door_close_ms + travel[dist] + e.door_open_ms if dist < len(travel) else 0
+            need = e.door_close_ms + travel[dist] + e.door_open_ms
             if row.time_ms - prev[0] < need:
                 return [
                     Violation(

@@ -22,7 +22,7 @@ The course toolchain is Python with pytest, ruff, mypy and `pyproject.toml`, plu
 - **CI workflows:**
   - `ci.yml` runs on push and PR, on Ubuntu (Python 3.12 and 3.14) and Windows (3.14). It runs lint, types and tests; an end-to-end demo (generate, simulate, check); a byte-for-byte golden-file comparison; and `node --test gui/tests`.
   - `core.yml` builds the C++ core with CMake (MSVC on Windows; GCC and Clang with sanitizers on Linux), runs CTest, the golden-vector and differential tests against the Python reference, and `pio run -e esp32dev` (PlatformIO cache).
-  - `mutation.yml` runs Mull on the C++ core and mutmut on the Python simulator and checker, on manual trigger and weekly (Linux).
+  - `mutation.yml` runs the source-level mutation runner `tests/mutation/core.py` on the C++ core and mutmut on the Python simulator and checker, on manual trigger and weekly (Linux). Revised in C14: not Mull, whose runner sees only the doctest binary and would leave out the Python-driven differential tests (TESTING §6).
   - `pages.yml` is optional, for Phase 3.
 - **Git:**
   - Conventional Commits.
