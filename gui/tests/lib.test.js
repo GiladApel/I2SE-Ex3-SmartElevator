@@ -464,3 +464,12 @@ test("next stops leave out the stop a standing car is serving, and keep a floor 
   assert.deepEqual(L.nextStops([5, 6], 5, true), [5, 6]);
   assert.deepEqual(L.nextStops([], 3, false), []);
 });
+
+test("live link settings the page does not offer fall back to the defaults", () => {
+  const data = { buildings: [{}, {}], profiles: { lunch: {}, down_peak: {} }, baselines: ["look_eta", "nearest_car"] };
+  const defaults = { building: 0, profile: "lunch", load: 1.5, k: 0, baseline: "look_eta", compare: false };
+  const good = { building: 1, profile: "down_peak", load: 3, k: 7, baseline: "nearest_car", compare: true };
+  assert.deepEqual(L.liveOptions(good, data, defaults), good);
+  const bad = { building: 5, profile: "evening", load: Number.NaN, k: -1, baseline: "magic", compare: true };
+  assert.deepEqual(L.liveOptions(bad, data, defaults), { ...defaults, compare: true });
+});
