@@ -962,7 +962,7 @@
         line.append(num);
         det.append(line);
       }
-      body.append(wins, el("p", "note", T.cmpWinsNote), det);
+      body.append(el("h3", "wins-head", T.cmpWinsHead(ev.cells)), wins, el("p", "note", T.cmpWinsNote), det);
     }
     $("modal").hidden = false;
     $("modal-close").focus();
@@ -1215,11 +1215,13 @@
           ctx.fillStyle = "rgba(245,181,68,0.55)";
           rr(ctx, X(g.uRooms + 4, w), y + rowH * 0.3, w, rowH * 0.4, 2);
           ctx.fill();
-          ctx.fillStyle = C.ink;
+          // The busiest floor's bar fills the rooms: its count goes inside the bar's end.
+          const inside = w + 20 > g.roomsW - 4;
+          ctx.fillStyle = inside ? "#04161a" : C.ink;
           ctx.font = "500 10px 'JetBrains Mono', monospace";
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          ctx.fillText(String(k), X(g.uRooms + 4 + w + 10), y + rowH / 2);
+          ctx.fillText(String(k), X(g.uRooms + 4 + (inside ? w - 10 : w + 10)), y + rowH / 2);
         }
       }
     }
@@ -2651,9 +2653,8 @@
       showTab(tour.from || "why");
       return;
     }
-    const target = [document.querySelector(".scene"), document.querySelector(".side"), document.querySelector(".side")][tour.i];
-    if (tour.i === 2) showTab("compare");
-    else showTab("why");
+    const target = [document.querySelector(".scene"), document.querySelector(".side"), document.querySelector(".side"), document.querySelector(".side")][tour.i];
+    showTab(["why", "why", "compare", "live"][tour.i]);
     target.classList.add("spot");
     $("tour-step").textContent = `${tour.i + 1} / ${steps.length}`;
     $("tour-title").textContent = steps[tour.i][0];
@@ -2675,7 +2676,9 @@
     const r = btn.getBoundingClientRect();
     const w = tip.offsetWidth;
     tip.style.left = `${Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2))}px`;
-    tip.style.top = `${r.bottom + 8}px`;
+    // Below the whole card, so the tip never covers the number it explains.
+    const card = btn.closest(".card");
+    tip.style.top = `${(card ? card.getBoundingClientRect().bottom : r.bottom) + 8}px`;
   }
 
   const GHOST = `<svg width="96" height="96" viewBox="0 0 96 96" aria-hidden="true">

@@ -3,7 +3,10 @@
 Serves gui/ on a local port and captures it with headless Chrome. Reduced motion and a virtual
 time budget let the entry animation finish before the capture (CLAUDE.md, GUI PRs).
 
-    python scripts/screenshots.py [--query "run=runs/office-lunch&t=305&req=R41"] [--out DIR]
+    python scripts/screenshots.py [--query "run=runs/office-lunch&t=305"] [--out DIR] [--phone]
+
+--phone adds a 500 px phone width. Its window is tall, so one capture shows the whole page. Chrome
+does not open a window narrower than about 500 px (narrower phones need device emulation).
 
 Chrome is found on PATH or in its usual install folders; set CHROME to override.
 """
@@ -23,6 +26,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SIZES = [(1280, 665), (1366, 768)]
+PHONE_SIZES = [(500, 2200)]
 LANGS = ["he", "en"]
 DEFAULT_QUERY = "run=runs/office-lunch&t=305&req=R41"
 CHROME_PATHS = [
@@ -45,10 +49,12 @@ def find_chrome() -> str:
     raise SystemExit("Chrome not found: set CHROME to its path")
 
 
-def plan(base_url: str, query: str, out: Path) -> list[tuple[str, Path, tuple[int, int]]]:
+def plan(
+    base_url: str, query: str, out: Path, phone: bool = False
+) -> list[tuple[str, Path, tuple[int, int]]]:
     """(url, png path, window size) for every size and language."""
     jobs = []
-    for w, h in SIZES:
+    for w, h in SIZES + (PHONE_SIZES if phone else []):
         for lang in LANGS:
             url = (
                 f"{base_url}/?tour=0&{query}&lang={lang}"
@@ -84,6 +90,7 @@ def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--query", default=DEFAULT_QUERY, help="viewer URL parameters (no lang)")
     ap.add_argument("--out", type=Path, default=ROOT / "build" / "screenshots")
+    ap.add_argument("--phone", action="store_true", help="also capture phone widths")
     args = ap.parse_args(argv)
     chrome = find_chrome()
     args.out.mkdir(parents=True, exist_ok=True)
@@ -93,7 +100,7 @@ def main(argv: list[str]) -> int:
     base = f"http://127.0.0.1:{server.server_address[1]}"
     try:
         with tempfile.TemporaryDirectory() as profile:
-            for url, png, size in plan(base, args.query, args.out):
+            for url, png, size in plan(base, args.query, args.out, args.phone):
                 cmd = chrome_args(chrome, url, png, size, Path(profile))
                 subprocess.run(cmd, check=True, capture_output=True, timeout=120)
                 print(png)
