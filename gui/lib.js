@@ -468,6 +468,18 @@
     };
   }
 
+  // Live settings from a link, checked against what the page offers (live.json): a value it does not
+  // offer (a typed lp=evening, an lb past the last building) falls back to the default.
+  function liveOptions(opts, data, defaults) {
+    const o = { ...opts };
+    if (!Number.isInteger(o.building) || !data.buildings[o.building]) o.building = defaults.building;
+    if (!(o.profile in data.profiles)) o.profile = defaults.profile;
+    if (!data.baselines.includes(o.baseline)) o.baseline = defaults.baseline;
+    if (!(o.load >= 0.25 && o.load <= 3)) o.load = defaults.load;
+    if (!Number.isInteger(o.k) || o.k < 0) o.k = defaults.k;
+    return o;
+  }
+
   // The stops a car will make next: its plan without the stop it is serving where it stands. A floor
   // can come back later in the plan (up to 6 for one caller, back to 5 for another), so only the head
   // is dropped.
@@ -507,7 +519,7 @@
   }
 
   return {
-    nextStops, tickStepMs, boardSummary, liveStats, parseCsv, parseTrace, travelS, travelMs, positionAt, buildCars, carStateAt,
+    liveOptions, nextStops, tickStepMs, boardSummary, liveStats, parseCsv, parseTrace, travelS, travelMs, positionAt, buildCars, carStateAt,
     passengerIntervals, waitingAt, runEndMs, passengerTimes, mean, nonStopMs, decisionIndex,
     explainDecision, callsPerBin, waitingSeries, outages, waitTone, dropoffs, queueOrder, p95,
     carStatusAt, nextEventMs, journey, carTrack, trackFloorAt, baseId,

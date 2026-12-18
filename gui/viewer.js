@@ -50,8 +50,11 @@
   // beside ours in comparison mode.
   const lv = {
     data: null, core: null, session: null, replay: null, replayT: 0, runB: null, hitsB: [], busy: false,
-    status: "", note: "", stops: [], failed: false, halted: null, opts: { building: 0, profile: "lunch", load: 1.5, k: 0, compare: false, baseline: "look_eta" },
+    status: "", note: "", stops: [], failed: false, halted: null, opts: null,
   };
+
+  const LIVE_DEFAULTS = { building: 0, profile: "lunch", load: 1.5, k: 0, compare: false, baseline: "look_eta" };
+  lv.opts = { ...LIVE_DEFAULTS };
 
   // ---------- text ----------
   function lookup(key) {
@@ -1213,6 +1216,9 @@
     const ww = (g.roomsW - 8) / cols - 4;
     const epoch = Math.floor(play.t / 45000);
     const maxCalls = Math.max(1, ...Object.values(run.callsByFloor));
+    // Load bars end before the lobby's glass doors, on every floor alike so they compare.
+    const doorW = 2 * (Math.max(6, Math.min(12, rowH * 0.45)) + 1) + 6;
+    const barMax = g.roomsW - 8 - doorW;
     for (const f of run.floors) {
       const y = yTop(f);
       if (f === lowest) {
@@ -1230,12 +1236,12 @@
       if (ui.layers) {
         const k = run.callsByFloor[f] || 0;
         if (k) {
-          const w = ((g.roomsW - 8) * k) / maxCalls;
+          const w = (barMax * k) / maxCalls;
           ctx.fillStyle = "rgba(245,181,68,0.55)";
           rr(ctx, X(g.uRooms + 4, w), y + rowH * 0.3, w, rowH * 0.4, 2);
           ctx.fill();
           // The busiest floor's bar fills the rooms: its count goes inside the bar's end.
-          const inside = w + 20 > g.roomsW - 4;
+          const inside = w + 20 > barMax + 4;
           ctx.fillStyle = inside ? "#04161a" : C.ink;
           ctx.font = "500 10px 'JetBrains Mono', monospace";
           ctx.textAlign = "center";
@@ -1961,6 +1967,10 @@
       .map((car, i) => ({ id: car.id, i, y: g.Y(L.trackFloorAt(run.tracks[i], play.t)), hot: focus.car === car.id }))
       .sort((a, b) => a.y - b.y);
     for (let i = 1; i < labels.length; i++) labels[i].y = Math.max(labels[i].y, labels[i - 1].y + 12);
+    // Cars together at the lobby would push the last labels past the bottom: stack those upward.
+    const last = labels.length - 1;
+    if (last >= 0) labels[last].y = Math.min(labels[last].y, g.bottom - 4);
+    for (let i = last - 1; i >= 0; i--) labels[i].y = Math.min(labels[i].y, labels[i + 1].y - 12);
     tctx.font = "600 11px 'JetBrains Mono', ui-monospace, monospace";
     tctx.textBaseline = "middle";
     tctx.textAlign = g.rtl ? "right" : "left";
@@ -2148,11 +2158,19 @@
       lv.busy = false;
       return;
     }
+    lv.opts = L.liveOptions(lv.opts, lv.data, LIVE_DEFAULTS);
     const b = lv.data.buildings[lv.opts.building];
     const strategies = lv.opts.compare ? [lv.data.proposed, lv.opts.baseline] : [lv.data.proposed];
-    lv.session = await window.ElevLive.Session.create(lv.core, b, lv.data.profiles, {
-      profile: lv.opts.profile, load: lv.opts.load, k: lv.opts.k, strategies,
-    });
+    try {
+      lv.session = await window.ElevLive.Session.create(lv.core, b, lv.data.profiles, {
+        profile: lv.opts.profile, load: lv.opts.load, k: lv.opts.k, strategies,
+      });
+    } catch (err) {
+      lv.busy = false;
+      lv.status = "";
+      liveFailed(err);
+      return;
+    }
     lv.status = "";
     lv.runB = lv.opts.compare ? blankRun() : null;
     play.t = 0;
@@ -2206,7 +2224,7 @@
       play.t = lv.t || 0;
       rebuildLive();
       layoutLive();
-      setPlaying(true);
+      setPlaying(lv.wasPlaying !== false); // as it was when the tab was left
     } else {
       startLive();
     }
@@ -2214,6 +2232,7 @@
 
   function exitLive() {
     lv.t = play.t;
+    lv.wasPlaying = play.playing;
     setPlaying(false);
     ui.mode = "replay";
     renderStops();
@@ -2224,6 +2243,9 @@
       const b = card.querySelector("[data-info]");
       b.dataset.info = b.dataset.replay;
       $(id)._v = undefined;
+      $(id).classList.remove("frozen");
+      const who = card.querySelector(".who");
+      if (who) who.hidden = true;
     }
     $("m-p95").nextElementSibling.dataset.t = "p95Label";
     $("m-stops").parentElement.hidden = false;
@@ -2365,6 +2387,15 @@
     const set = (id, text, sub) => {
       $(id).textContent = text;
       $(id).classList.toggle("frozen", stopped(0));
+      // In a comparison the big number is ours and the line under it the baseline's: name both.
+      const num = $(id).parentElement;
+      let who = num.querySelector(".who");
+      if (!who) {
+        who = el("small", "who");
+        num.append(who);
+      }
+      who.hidden = !b;
+      who.textContent = methodName(lv.data.proposed);
       $(`${id}-sub`).textContent = sub === null ? "" : T.live.vs(methodName(lv.opts.baseline), sub) + note;
     };
     set("m-total", sec(a.mean_total_ms), b && `${sec(b.mean_total_ms)} ${T.s}`);
@@ -2392,7 +2423,14 @@
     const L2 = T.live;
     const field = (label, ...nodes) => {
       const f = el("div", "live-field");
-      f.append(el("span", "live-label", label), ...nodes);
+      const name = el("label", "live-label", label);
+      // A click on the name works the control, as on the switch itself.
+      const control = nodes.map((n) => (n.matches("input, select") ? n : n.querySelector("input"))).find(Boolean);
+      if (control) {
+        control.id = control.id || `live-${label.length}-${pane.children.length}`;
+        name.htmlFor = control.id;
+      }
+      f.append(name, ...nodes);
       pane.append(f);
     };
     const seg = (items, current, onPick) => {
@@ -2697,8 +2735,14 @@
     $("tour-title").textContent = steps[tour.i][0];
     $("tour-text").textContent = steps[tour.i][1];
     $("tour-next").textContent = tour.i === steps.length - 1 ? T.done : T.next;
-    const r = target.getBoundingClientRect();
     const card = document.querySelector(".tour-card");
+    if (window.innerWidth <= 640) {
+      target.scrollIntoView({ block: "start" });
+      card.style.left = `${Math.max(8, (window.innerWidth - card.offsetWidth) / 2)}px`;
+      card.style.top = `${window.innerHeight - card.offsetHeight - 12}px`;
+      return;
+    }
+    const r = target.getBoundingClientRect();
     const rtl = T.dir === "rtl";
     const left = tour.i === 0 ? (rtl ? r.left + 24 : r.right - 344) : rtl ? r.right + 16 : r.left - 336;
     card.style.left = `${Math.max(12, Math.min(window.innerWidth - 332, left))}px`;
