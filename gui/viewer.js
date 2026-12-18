@@ -1312,7 +1312,13 @@
       ctx.font = "500 10px 'JetBrains Mono', monospace";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(`${f === run.floors[0] ? T.lobby[0] : f}${arrow ? " " + arrow : ""}`, cx, ly + 8);
+      // Narrow shafts (six cars on a phone, or a comparison) get a shorter text, then a smaller one,
+      // so neighbouring displays never run into each other.
+      const label = String(f === run.floors[0] ? T.lobby[0] : f);
+      const fits = (s) => ctx.measureText(s).width <= lw - 4;
+      const text = [arrow ? `${label} ${arrow}` : label, `${label}${arrow}`, label].find(fits) || label;
+      if (!fits(text)) ctx.font = "500 8px 'JetBrains Mono', monospace";
+      ctx.fillText(text, cx, ly + 8);
     });
   }
 
@@ -2200,6 +2206,11 @@
     ui.mode = "live";
     lv.replay = { ...run };
     lv.replayT = play.t;
+    lv.replaySpeed = play.speed;
+    if (lv.speed) {
+      play.speed = lv.speed;
+      renderSpeed();
+    }
     setPlaying(false);
     select(null);
     for (const [id, key, info] of LIVE_CARDS) {
@@ -2233,6 +2244,9 @@
   function exitLive() {
     lv.t = play.t;
     lv.wasPlaying = play.playing;
+    lv.speed = play.speed;
+    play.speed = lv.replaySpeed || play.speed;
+    renderSpeed();
     setPlaying(false);
     ui.mode = "replay";
     renderStops();
