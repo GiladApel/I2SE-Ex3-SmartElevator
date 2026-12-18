@@ -471,5 +471,6 @@ test("live link settings the page does not offer fall back to the defaults", () 
   const good = { building: 1, profile: "down_peak", load: 3, k: 7, baseline: "nearest_car", compare: true };
   assert.deepEqual(L.liveOptions(good, data, defaults), good);
   const bad = { building: 5, profile: "evening", load: Number.NaN, k: -1, baseline: "magic", compare: true };
-  assert.deepEqual(L.liveOptions(bad, data, defaults), { ...defaults, compare: true });
+  assert.deepEqual(L.liveOptions(bad, data, defaults), defaults);
+  assert.equal(L.liveOptions({ ...good, baseline: "magic" }, data, defaults).compare, false);
 });

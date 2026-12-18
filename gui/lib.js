@@ -474,7 +474,10 @@
     const o = { ...opts };
     if (!Number.isInteger(o.building) || !data.buildings[o.building]) o.building = defaults.building;
     if (!(o.profile in data.profiles)) o.profile = defaults.profile;
-    if (!data.baselines.includes(o.baseline)) o.baseline = defaults.baseline;
+    if (!data.baselines.includes(o.baseline)) {
+      o.baseline = defaults.baseline;
+      o.compare = false; // a comparison with an unknown method is not one the link asked for
+    }
     if (!(o.load >= 0.25 && o.load <= 3)) o.load = defaults.load;
     if (!Number.isInteger(o.k) || o.k < 0) o.k = defaults.k;
     return o;

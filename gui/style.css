@@ -633,7 +633,7 @@ details[open] summary::before { transform: rotate(90deg); }
 }
 .floor-pick p { margin: 0 0 6px; font-size: 12px; color: var(--ink-2); }
 .floor-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
-.floor-grid button { height: 24px; padding: 0; font-size: 11px; }
+.floor-grid button { height: 24px; padding: 0; font-size: 11px; justify-content: center; }
 
 /* Our method's name on each card in a comparison, and on our building's tag, in one colour. */
 .metric .num .who {
@@ -644,7 +644,7 @@ details[open] summary::before { transform: rotate(90deg); }
 
 /* Phone overrides of rules above that come after the phone block. */
 @media (max-width: 640px) {
-  .floor-pick { max-width: calc(100% - 12px); }
-  .floor-grid { grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .floor-pick { width: min(300px, calc(100% - 12px)); max-width: none; }
+  .floor-grid { grid-template-columns: repeat(6, minmax(34px, 1fr)); gap: 6px; }
   .floor-grid button { height: 34px; font-size: 13px; }
 }
