@@ -5,7 +5,8 @@ time budget let the entry animation finish before the capture (CLAUDE.md, GUI PR
 
     python scripts/screenshots.py [--query "run=runs/office-lunch&t=305"] [--out DIR] [--phone]
 
---phone adds two phone widths. Their windows are tall, so one capture shows the whole page.
+--phone adds a 500 px phone width. Its window is tall, so one capture shows the whole page. Chrome
+does not open a window narrower than about 500 px (narrower phones need device emulation).
 
 Chrome is found on PATH or in its usual install folders; set CHROME to override.
 """
@@ -25,7 +26,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SIZES = [(1280, 665), (1366, 768)]
-PHONE_SIZES = [(390, 2200), (500, 2200)]
+PHONE_SIZES = [(500, 2200)]
 LANGS = ["he", "en"]
 DEFAULT_QUERY = "run=runs/office-lunch&t=305&req=R41"
 CHROME_PATHS = [

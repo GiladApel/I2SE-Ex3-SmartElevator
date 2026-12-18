@@ -25,15 +25,9 @@ def test_plan_covers_both_sizes_in_both_languages(tmp_path: Path) -> None:
     assert SCRIPT["plan"]("http://h", "", tmp_path)[0][0] == "http://h/?tour=0&lang=he"
 
 
-def test_phone_adds_two_phone_widths_in_both_languages(tmp_path: Path) -> None:
+def test_phone_adds_a_phone_width_in_both_languages(tmp_path: Path) -> None:
     jobs = SCRIPT["plan"]("http://h", "", tmp_path, phone=True)
-    assert len(jobs) == 8
-    assert [p.name for _, p, _ in jobs[4:]] == [
-        "viewer-390x2200-he.png",
-        "viewer-390x2200-en.png",
-        "viewer-500x2200-he.png",
-        "viewer-500x2200-en.png",
-    ]
+    assert [p.name for _, p, _ in jobs[4:]] == ["viewer-500x2200-he.png", "viewer-500x2200-en.png"]
 
 
 def test_chrome_args_use_reduced_motion_and_a_time_budget(tmp_path: Path) -> None:
