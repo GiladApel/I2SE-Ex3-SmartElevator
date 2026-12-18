@@ -161,6 +161,7 @@ h2, h3 { margin: 0; font-weight: 500; }
 }
 .metric.hero .sub { color: var(--ink-2); }
 .metric.warm .num b { color: var(--wait); }
+.metric .num b.frozen { opacity: 0.55; }
 .theirs .metric.hero { border-color: var(--line); }
 .theirs .metric.hero .num b { color: var(--ink); text-shadow: none; }
 .info {
