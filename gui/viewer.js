@@ -176,10 +176,6 @@
     renderMethods();
     renderStatic();
     seek(Math.min(play.t, run.endMs));
-    if (ui.autoplay) {
-      ui.autoplay = false;
-      setPlaying(true);
-    }
     maybeTour();
   }
 
@@ -488,11 +484,12 @@
     } else if (comparable()) {
       const proposed = data.compare.proposed;
       if (run.strategy === proposed) {
-        const worst = data.compare.runs.filter((r) => r.strategy !== proposed)
-          .reduce((a, b) => (!a || b.total_s.mean > a.total_s.mean ? b : a), null);
-        if (worst) {
-          $("m-total-sub").textContent = T.heroVs(worst.total_s.mean.toFixed(1), methodName(worst.strategy));
-          $("m-wait-sub").textContent = T.heroVs(worst.wait_s.mean.toFixed(1), methodName(worst.strategy));
+        // Against the strongest other method: the comparison a reader should check.
+        const best = data.compare.runs.filter((r) => r.strategy !== proposed)
+          .reduce((a, b) => (!a || b.total_s.mean < a.total_s.mean ? b : a), null);
+        if (best) {
+          $("m-total-sub").textContent = T.heroVs(best.total_s.mean.toFixed(1), methodName(best.strategy));
+          $("m-wait-sub").textContent = T.heroVs(best.wait_s.mean.toFixed(1), methodName(best.strategy));
         }
       } else {
         const ours = compareRow(proposed);
@@ -1006,6 +1003,7 @@
       rows.append(r);
     }
     pane.append(rows);
+    if (kinds.tcp && kinds.tcp.answered < kinds.tcp.compared && !kinds.tcp.mismatches) pane.append(el("p", "note", T.boardTimeoutNote));
   }
 
   // ---------- scene ----------
@@ -2793,12 +2791,11 @@
   });
 
   applyText();
-  // Open mid-run, quietly playing, so the building is never empty on arrival.
-  play.t = (params.has("t") ? Number(params.get("t")) : 300) * 1000;
-  const autoplay = !params.has("t") && !params.has("req") && !reduced;
-  if (autoplay) {
+  // A replay opens paused at its start (or at t), so nothing is missed; Live opens five minutes in
+  // and plays (startLive). Both run at 1x unless a link asks for a moment.
+  play.t = (params.has("t") ? Number(params.get("t")) : 0) * 1000;
+  if (!params.has("t") && !params.has("req") && !reduced) {
     play.speed = 1;
-    ui.autoplay = true;
     renderSpeed();
   }
   if (window.innerHeight < 800) document.querySelector(".log").open = false;
