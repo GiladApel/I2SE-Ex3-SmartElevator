@@ -265,7 +265,7 @@
     select(null);
     play.t = 0;
     await openDemo(`runs/${id}`);
-    seek(Math.round(run.endMs * 0.3));
+    seek(0); // every replay opens at its start
     if (keep) setPlaying(true);
   }
 
@@ -1475,7 +1475,9 @@
     // Labels ("↑12·E2") need room: full ones on wide landings, destination only on narrower
     // ones, the queue head only on narrow ones, and none on short floors (hover still works).
     const landW = g.cw - sw - 4;
-    const labels = rowH < 18 ? "none" : landW >= 4 * 40 + 4 ? "full" : landW >= 4 * 24 + 4 ? "dest" : "head";
+    // Tags by room on the landing: all with the car, all with the floor, the first in line only, or
+    // none at all when even one tag would cover the next shaft (six cars on a phone).
+    const labels = rowH < 18 ? "none" : landW >= 4 * 40 + 4 ? "full" : landW >= 4 * 24 + 4 ? "dest" : landW >= 26 ? "head" : "none";
     const pitch = labels === "full" ? 40 : labels === "dest" ? 24 : pw + 3;
     const slotX = (i, k) => X(g.landU(i) + 2 + k * pitch + pw / 2);
     const entranceX = (f) => X(f === lowest ? g.uEnd - 2 : g.uRooms + 4);
@@ -1534,7 +1536,7 @@
       if (waited > 90000 && t < w.to) bang(x, feet - h - 4 * g.s);
       else if (slot >= 0 && !moving && labels !== "none" && (labels !== "head" || slot === 0)) {
         const dst = w.dst === run.floors[0] ? T.lobby[0] : String(w.dst);
-        const text = `${w.dst > w.floor ? "↑" : "↓"}${dst}${labels === "dest" ? "" : `·${w.car}`}`;
+        const text = `${w.dst > w.floor ? "↑" : "↓"}${dst}${labels === "full" ? `·${w.car}` : ""}`;
         ctx.font = "600 9px 'JetBrains Mono', monospace";
         ctx.textAlign = "center";
         ctx.textBaseline = "bottom";
@@ -2352,8 +2354,9 @@
     else if (ui.mode === "live" && lv.session) {
       lv.stops.forEach((at, i) => {
         if (at === null || play.t < at) return;
-        const m = methodName(lv.session.lanes[i].strategy);
-        items.push([i ? "stop-b" : "stop-a", T.live.stopped(m, clock(at)), T.live.ended]);
+        const lane = lv.session.lanes[i];
+        const why = lane.stopKind === "overload" ? T.live.overloaded(lane.cap) : T.live.ended;
+        items.push([i ? "stop-b" : "stop-a", T.live.stopped(methodName(lane.strategy), clock(at)), why]);
       });
     }
     const half = Boolean(lv.runB) && !lv.failed;
@@ -2505,6 +2508,12 @@
       liveTraffic({ k: lv.opts.k });
     });
     field(L2.seed, seed);
+    const tipBtn = el("button", "info", "i");
+    tipBtn.type = "button";
+    tipBtn.dataset.info = "live.seedInfo";
+    tipBtn.setAttribute("aria-label", L2.seedInfo);
+    for (const [type, f] of [["mouseenter", () => showTip(tipBtn)], ["focus", () => showTip(tipBtn)], ["mouseleave", () => ($("tip").hidden = true)], ["blur", () => ($("tip").hidden = true)]]) tipBtn.addEventListener(type, f);
+    pane.lastChild.querySelector(".live-label").append(" ", tipBtn);
     const cmp = el("label", "toggle");
     const box = el("input");
     box.type = "checkbox";

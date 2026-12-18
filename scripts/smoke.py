@@ -1,7 +1,9 @@
 """Browser smoke test of the Live tab (ADR-0018), in headless Chrome, without a script error:
 - the 6-car office with a comparison and a car out of service shows a running simulation;
 - the 12-floor office at three times the evening rate, where the retry guard ends the run, stops
-  the clock there, disables play and offers Start over.
+  the clock there, disables play and offers Start over;
+- the 21-floor office at three times the morning rate, where the queue only grows, stops at the
+  page's overload cap with its own banner.
 Needs gui/elevcore.wasm (scripts/wasm.sh).
 
     python scripts/smoke.py
@@ -24,6 +26,8 @@ from screenshots import ROOT, QuietHandler, find_chrome
 RUNNING = "tab=live&tour=0&lt=240&lc=look_eta&lx=2@120&lang=en"
 # The guard stops our method at 35:43 on this traffic (seed 0): open just after it.
 STOPPED = "tab=live&tour=0&lb=1&lp=down_peak&lr=3&lk=0&lt=2150&lang=en"
+# Nobody is turned away here; the queue passes the cap before 20:00.
+OVERLOAD = "tab=live&tour=0&lp=up_peak&lr=3&lk=0&lt=1200&lang=en"
 
 
 def text_of(dom: str, element_id: str) -> str:
@@ -61,10 +65,11 @@ def main() -> int:
     try:
         dom, errors = render(port, RUNNING)
         stop_dom, stop_errors = render(port, STOPPED)
+        over_dom, over_errors = render(port, OVERLOAD)
     finally:
         server.shutdown()
     checks = {
-        "no script errors": not errors and not stop_errors,
+        "no script errors": not errors and not stop_errors and not over_errors,
         "the Live tab is open": 'data-tab="live" aria-selected="true"' in dom,
         "two buildings side by side": 'class="stage split"' in dom,
         "passengers delivered": int(text_of(dom, "m-wins") or 0) > 0,
@@ -77,10 +82,12 @@ def main() -> int:
         and "Start over" in stop_dom,
         "its clock stops where it stopped": text_of(stop_dom, "clock") == "35:43",
         "play is disabled": "disabled" in tag_of(stop_dom, "play"),
+        "an overloaded run stops at the cap": "hidden" not in tag_of(over_dom, "stop-a")
+        and "people are waiting" in over_dom,
     }
     for name, ok in checks.items():
         print(f"{'ok  ' if ok else 'FAIL'} {name}")
-    for line in errors + stop_errors:
+    for line in errors + stop_errors + over_errors:
         print(line)
     return 0 if all(checks.values()) else 1
 

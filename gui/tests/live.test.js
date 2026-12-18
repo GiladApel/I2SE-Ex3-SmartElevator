@@ -144,7 +144,8 @@ test("edits at a fractional clock land on whole milliseconds (the page's clock i
 
 test("a lane the retry guard stopped says when; the other lane runs on", async () => {
   // Evening traffic at three times the rate: LOOK gives up on a passenger first (ADR-0018).
-  const { s } = await session(["marginal_cost", "look_eta"], { profile: "down_peak", load: 3, k: 0 });
+  // A cap out of reach: this is the engine's own guard, not the page's overload stop.
+  const { s } = await session(["marginal_cost", "look_eta"], { profile: "down_peak", load: 3, k: 0, overloadWaiting: 1e9 });
   let t = 0;
   while (s.lanes[1].stoppedAt === null && t < 3600000) s.advance((t += 2000));
   const [ours, look] = s.lanes;
@@ -156,4 +157,26 @@ test("a lane the retry guard stopped says when; the other lane runs on", async (
   s.advance(t + 60000);
   assert.equal(look.stoppedAt, at);
   assert.ok(ours.horizon >= t + 60000);
+});
+
+test("past capacity the page stops a building at the waiting cap; the export still replays", async () => {
+  // Morning traffic at three times the rate: nobody is turned away, the queue just grows.
+  const { core, s } = await session(["marginal_cost", "look_eta"], { profile: "up_peak", load: 3, k: 0, overloadWaiting: 60 });
+  let t = 0;
+  while (s.lanes.some((l) => l.stoppedAt === null) && t < 1800000) s.advance((t += 2000));
+  for (const l of s.lanes) {
+    assert.equal(l.stopKind, "overload");
+    assert.equal(l.stoppedAt, l.overloadAt);
+    assert.ok(l.waiting() > 60);
+    assert.ok(l.rows.every((r) => r.time_ms <= l.overloadAt));
+  }
+  // Stops are found in the lookahead; the clock reaches them later.
+  const first = Math.min(...s.lanes.map((l) => l.overloadAt));
+  t = Math.max(...s.lanes.map((l) => l.overloadAt)) + 1000;
+  s.advance(t);
+  const exp = s.exportSession(t);
+  assert.equal(exp.until_s * 1000, first);
+  for (const [i, strategy] of ["marginal_cost", "look_eta"].entries()) {
+    assert.equal(exp.runs[i].output_csv, batch(core, s, strategy, first), strategy);
+  }
 });
