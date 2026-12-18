@@ -42,7 +42,7 @@ Prerequisites: Python 3.12+, and a C++17 compiler for the shared core. On Window
   - **Setup:** pick the building, the traffic profile, the rate and the seed.
   - **Edits:** click a floor to add a passenger; click a car to take it out of service (it turns red and its riders are reassigned), and again to bring it back.
   - **Compare:** "Compare with" puts a baseline beside ours on the same arrivals.
-  - **What you see:** each car has its own colour, and a waiting person turns that colour once assigned. The numbers are the average and the longest wait of everyone who has called (someone still waiting counts their wait so far), how many wait now and how many have arrived.
+  - **What you see:** each car has its own colour, and a waiting person turns that colour once assigned. The numbers lead with the average time from button to destination, what our method minimises, then the average and the longest wait, how many wait now and how many have arrived. All of them count everyone who has called; someone still on the way counts the time so far.
   - **Export:** "Export session" saves what happened; `elevsim replay live-session.json` runs it on the PC engine and checks every row.
   - **Parity:** the browser writes the same `output.csv` bytes as the PC on every recorded scenario.
 - **The building:** cars, doors, occupancy, and waiting people coloured by how long they have waited.

@@ -386,13 +386,17 @@ test("live numbers count only what happened by t", () => {
   const iv = L.passengerIntervals(rows);
   // At 10 s: R1 boarded after 1 s and arrived, R2 boarded after 1.5 s and rides, R3 has waited 5 s
   // (bounced at 9.25 s, waiting again): the average counts all three, not only the delivered R1.
-  assert.deepEqual(L.liveStats(rows, iv, 10000), { delivered: 1, mean_wait_ms: 2500, longest_wait_ms: 5000, waiting: 1 });
+  // Time to destination: R1 arrived after 8 s; R2 (riding) and R3 (waiting) count 7 s and 5 s so far.
+  assert.deepEqual(L.liveStats(rows, iv, 10000), {
+    delivered: 1, mean_wait_ms: 2500, mean_total_ms: (8000 + 7000 + 5000) / 3, longest_wait_ms: 5000, waiting: 1,
+  });
   const end = L.liveStats(rows, iv, 20000);
   assert.equal(end.delivered, 2);
   assert.equal(end.waiting, 0);
   assert.equal(end.longest_wait_ms, 7000);
   assert.equal(end.mean_wait_ms, (1000 + 1500 + 7000) / 3);
-  assert.deepEqual(L.liveStats(rows, iv, 0), { delivered: 0, mean_wait_ms: 0, longest_wait_ms: 0, waiting: 1 });
+  assert.equal(end.mean_total_ms, (8000 + 17000 + 15000) / 3); // R2 still riding: 17 s so far
+  assert.deepEqual(L.liveStats(rows, iv, 0), { delivered: 0, mean_wait_ms: 0, mean_total_ms: 0, longest_wait_ms: 0, waiting: 1 });
 });
 
 test("past capacity, the live average does not favour leaving people waiting", () => {

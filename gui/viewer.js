@@ -176,6 +176,7 @@
     renderMethods();
     renderStatic();
     seek(Math.min(play.t, run.endMs));
+    syncUrl();
     maybeTour();
   }
 
@@ -248,19 +249,13 @@
     const keep = play.playing;
     setPlaying(false);
     await fetchRun(entry.dir ? `${data.base}/${entry.dir}` : data.base);
-    const url = new URL(location.href);
-    if (strategy === data.compare.proposed) url.searchParams.delete("m");
-    else url.searchParams.set("m", strategy);
-    history.replaceState(null, "", url);
+    syncUrl();
     if (keep) setPlaying(true);
   }
 
   async function switchScenario(id) {
     $("modal").hidden = true;
-    const url = new URL(location.href);
-    url.searchParams.set("run", `runs/${id}`);
-    for (const k of ["m", "req", "t"]) url.searchParams.delete(k);
-    history.replaceState(null, "", url);
+    syncUrl();
     params.delete("m");
     const keep = play.playing;
     setPlaying(false);
@@ -366,7 +361,7 @@
   function renderMethods() {
     const nav = $("methods");
     nav.innerHTML = "";
-    nav.hidden = !comparable() || single();
+    nav.hidden = ui.mode === "live" || !comparable() || single();
     if (nav.hidden) return;
     for (const r of data.compare.runs) {
       const b = el("button", "", methodName(r.strategy));
@@ -544,27 +539,53 @@
     if (key === ui.barKey) return;
     ui.barKey = key;
     const bar = $("carbar");
-    bar.innerHTML = "";
-    bar.style.gridTemplateColumns = `repeat(${run.cars.length}, minmax(0, 1fr))`;
-    for (const p of parts) {
-      const mode = p.info.out ? "out" : p.st.mode === "opening" || p.st.mode === "closing" ? "open" : p.st.mode;
-      const chip = el("button", `cb ${mode}${ui.sel && ui.sel.kind === "car" && ui.sel.id === p.car.id ? " on" : ""}`);
-      chip.type = "button";
-      const next = L.nextStops(p.info.queue, Math.round(p.st.floor), p.st.mode === "moving").slice(0, 3).map((f) => (f === run.floors[0] ? T.lobby[0] : f));
-      chip.append(el("b", "mono", p.car.id), el("span", "mono fl", `${p.label}${p.arrow}`), el("span", "mono", `${p.st.persons}/${p.car.capacity}`));
-      if (next.length) chip.append(el("small", "mono", `${T.dir === "rtl" ? "←" : "→"}${next.join("·")}`));
-      chip.title = T.carTip(p.car.id, Math.round(p.info.load_kg), p.info.stops);
-      // Live: the chip does what clicking the car does. Otherwise it selects, and a second click lets go.
-      const on = ui.sel && ui.sel.kind === "car" && ui.sel.id === p.car.id;
-      chip.addEventListener("click", () => (ui.mode === "live" ? liveToggle(p.idx) : select(on ? null : { kind: "car", id: p.car.id })));
-      bar.append(chip);
-      // Many cars make narrow chips: show fewer next stops rather than a cut one.
-      const small = chip.querySelector("small");
-      while (small && next.length > 1 && small.scrollWidth > small.clientWidth) {
-        next.pop();
-        small.textContent = `${T.dir === "rtl" ? "←" : "→"}${next.join("·")}`;
-      }
+    // The chips are made once per set of cars and then only updated: a chip replaced between the
+    // press and the release of a click loses the click.
+    const shape = run.cars.map((c) => c.id).join(",");
+    if (bar.dataset.shape !== shape) {
+      bar.dataset.shape = shape;
+      bar.innerHTML = "";
+      bar.style.gridTemplateColumns = `repeat(${run.cars.length}, minmax(0, 1fr))`;
+      run.cars.forEach((car, idx) => {
+        const chip = el("button", "cb");
+        chip.type = "button";
+        chip.append(el("b", "mono", car.id), el("span", "mono fl"), el("span", "mono"), el("small", "mono"));
+        // Live: the chip does what clicking the car does. Otherwise it selects, and a second click lets go.
+        chip.addEventListener("click", () => {
+          if (ui.mode === "live") liveToggle(idx);
+          else select(ui.sel && ui.sel.kind === "car" && ui.sel.id === car.id ? null : { kind: "car", id: car.id });
+        });
+        bar.append(chip);
+      });
     }
+    parts.forEach((p, i) => {
+      const chip = bar.children[i];
+      const mode = p.info.out ? "out" : p.st.mode === "opening" || p.st.mode === "closing" ? "open" : p.st.mode;
+      chip.className = `cb ${mode}${ui.sel && ui.sel.kind === "car" && ui.sel.id === p.car.id ? " on" : ""}`;
+      chip.title = T.carTip(p.car.id, Math.round(p.info.load_kg), p.info.stops);
+      const [, fl, load, small] = chip.children;
+      fl.textContent = `${p.label}${p.arrow}`;
+      load.textContent = `${p.st.persons}/${p.car.capacity}`;
+      const next = L.nextStops(p.info.queue, Math.round(p.st.floor), p.st.mode === "moving").slice(0, 3).map((f) => (f === run.floors[0] ? T.lobby[0] : f));
+      const arrow = T.dir === "rtl" ? "←" : "→";
+      small.hidden = !next.length;
+      small.textContent = `${arrow}${next.join("·")}`;
+      // Many cars make narrow chips: show fewer next stops rather than a cut one.
+      while (next.length > 1 && small.scrollWidth > small.clientWidth) {
+        next.pop();
+        small.textContent = `${arrow}${next.join("·")}`;
+      }
+    });
+  }
+
+  // The address bar follows the view, so a refresh opens what is on screen: Live with its settings,
+  // or the replay's scenario, method and tab. The time is left out (it moves every frame).
+  function syncUrl() {
+    const url = new URL(shareUrl());
+    url.searchParams.delete("t");
+    url.searchParams.delete("tour");
+    if (params.get("tour") === "0") url.searchParams.set("tour", "0");
+    history.replaceState(null, "", url);
   }
 
   // The current view as a link: scenario, method, time, selection, tab and language.
@@ -959,7 +980,7 @@
         line.append(num);
         det.append(line);
       }
-      body.append(wins, el("p", "note", T.cmpWinsNote), det);
+      body.append(el("h3", "wins-head", T.cmpWinsHead(ev.cells)), wins, el("p", "note", T.cmpWinsNote), det);
     }
     $("modal").hidden = false;
     $("modal-close").focus();
@@ -1213,11 +1234,13 @@
           ctx.fillStyle = "rgba(245,181,68,0.55)";
           rr(ctx, X(g.uRooms + 4, w), y + rowH * 0.3, w, rowH * 0.4, 2);
           ctx.fill();
-          ctx.fillStyle = C.ink;
+          // The busiest floor's bar fills the rooms: its count goes inside the bar's end.
+          const inside = w + 20 > g.roomsW - 4;
+          ctx.fillStyle = inside ? "#04161a" : C.ink;
           ctx.font = "500 10px 'JetBrains Mono', monospace";
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          ctx.fillText(String(k), X(g.uRooms + 4 + w + 10), y + rowH / 2);
+          ctx.fillText(String(k), X(g.uRooms + 4 + (inside ? w - 10 : w + 10)), y + rowH / 2);
         }
       }
     }
@@ -2065,6 +2088,7 @@
     if (name === "live" && ui.mode !== "live") enterLive();
     else if (name !== "live" && ui.mode === "live") exitLive();
     ui.tab = name;
+    syncUrl();
     for (const b of document.querySelectorAll("[data-tab]")) b.setAttribute("aria-selected", String(b.dataset.tab === name));
     for (const p of TABS) $(`pane-${p}`).hidden = p !== name;
     ui.dirty = true;
@@ -2073,9 +2097,11 @@
   // ---------- live (ADR-0018) ----------
   // The Live tab simulates in the page: elevcore.wasm allocates and plans, engine.js runs the
   // events, and the run it writes is drawn exactly like a recorded one.
+  // Our method minimises the time from call to destination, so that leads, as in the replay; the
+  // wait comes second and the longest wait goes to the small numbers.
   const LIVE_CARDS = [
-    ["m-total", "live.wait", "live.waitInfo"],
-    ["m-wait", "live.longest", "live.longestInfo"],
+    ["m-total", "live.total", "live.totalInfo"],
+    ["m-wait", "live.wait", "live.waitInfo"],
     ["m-now", "live.waiting", "live.waitingInfo"],
     ["m-wins", "live.delivered", "live.deliveredInfo"],
   ];
@@ -2146,7 +2172,10 @@
     layoutLive();
     lv.busy = false;
     renderLivePane();
-    if (ui.mode === "live") setPlaying(true);
+    if (ui.mode === "live") {
+      setPlaying(true);
+      syncUrl();
+    }
   }
 
   function enterLive() {
@@ -2165,7 +2194,9 @@
       b.dataset.info = info;
       $(`${id}-sub`).textContent = "";
     }
-    document.querySelector(".mini-stats").hidden = true;
+    const longest = $("m-p95").nextElementSibling;
+    longest.dataset.t = "live.longestLabel";
+    $("m-stops").parentElement.hidden = true;
     $("scene-title").dataset.t = "live.title";
     message("");
     for (const id of ["methods", "scenario-btn", "download"]) $(id).hidden = true;
@@ -2194,7 +2225,9 @@
       b.dataset.info = b.dataset.replay;
       $(id)._v = undefined;
     }
-    document.querySelector(".mini-stats").hidden = false;
+    $("m-p95").nextElementSibling.dataset.t = "p95Label";
+    $("m-stops").parentElement.hidden = false;
+    $("m-p95")._v = undefined;
     $("scene-title").dataset.t = "sceneTitle";
     $("floor-pick").hidden = true;
     $("download").hidden = !data.csvUrl;
@@ -2326,14 +2359,19 @@
     const a = L.liveStats(run.rows, run.intervals, t);
     const b = lv.runB ? L.liveStats(lv.runB.rows, lv.runB.intervals, laneT(1)) : null;
     const sec = (ms) => (ms / 1000).toFixed(1);
+    // A method the retry guard stopped keeps its numbers from that moment, and says so.
+    const stopped = (i) => lv.stops[i] !== null && lv.stops[i] !== undefined && play.t >= lv.stops[i];
+    const note = b && stopped(1) ? ` · ${T.live.stoppedShort(clock(lv.stops[1]))}` : "";
     const set = (id, text, sub) => {
       $(id).textContent = text;
-      $(`${id}-sub`).textContent = sub === null ? "" : T.live.vs(methodName(lv.opts.baseline), sub);
+      $(id).classList.toggle("frozen", stopped(0));
+      $(`${id}-sub`).textContent = sub === null ? "" : T.live.vs(methodName(lv.opts.baseline), sub) + note;
     };
-    set("m-total", sec(a.mean_wait_ms), b && `${sec(b.mean_wait_ms)} ${T.s}`);
-    set("m-wait", sec(a.longest_wait_ms), b && `${sec(b.longest_wait_ms)} ${T.s}`);
+    set("m-total", sec(a.mean_total_ms), b && `${sec(b.mean_total_ms)} ${T.s}`);
+    set("m-wait", sec(a.mean_wait_ms), b && `${sec(b.mean_wait_ms)} ${T.s}`);
     set("m-now", String(a.waiting), b && String(b.waiting));
     set("m-wins", String(a.delivered), b && String(b.delivered));
+    $("m-p95").textContent = `${sec(a.longest_wait_ms)} ${T.s}`;
     const calls = run.rows.filter((r) => r.event === "ASSIGN" && r.time_ms <= t && !r.request_id.includes("-retry")).length;
     $("scene-sub").textContent = T.live.sceneSub(run.floors.length, run.cars.length, calls);
     $("clock").textContent = clock(play.t);
@@ -2468,6 +2506,9 @@
     try {
       const ok = await f(lv.session);
       rebuildLive();
+      // Edits land 1 ms after the clock (live.js); a paused clock steps there to show them.
+      if (!play.playing) seek(Math.floor(play.t) + 1);
+      syncUrl();
       return ok;
     } catch (err) {
       liveFailed(err);
@@ -2649,9 +2690,8 @@
       showTab(tour.from || "why");
       return;
     }
-    const target = [document.querySelector(".scene"), document.querySelector(".side"), document.querySelector(".side")][tour.i];
-    if (tour.i === 2) showTab("compare");
-    else showTab("why");
+    const target = [document.querySelector(".scene"), document.querySelector(".side"), document.querySelector(".side"), document.querySelector(".side")][tour.i];
+    showTab(["why", "why", "compare", "live"][tour.i]);
     target.classList.add("spot");
     $("tour-step").textContent = `${tour.i + 1} / ${steps.length}`;
     $("tour-title").textContent = steps[tour.i][0];
@@ -2673,7 +2713,9 @@
     const r = btn.getBoundingClientRect();
     const w = tip.offsetWidth;
     tip.style.left = `${Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2))}px`;
-    tip.style.top = `${r.bottom + 8}px`;
+    // Below the whole card, so the tip never covers the number it explains.
+    const card = btn.closest(".card");
+    tip.style.top = `${(card ? card.getBoundingClientRect().bottom : r.bottom) + 8}px`;
   }
 
   const GHOST = `<svg width="96" height="96" viewBox="0 0 96 96" aria-hidden="true">

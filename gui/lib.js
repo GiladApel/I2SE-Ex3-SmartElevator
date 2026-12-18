@@ -430,8 +430,10 @@
     return end;
   }
 
-  // The Live tab's numbers at time t (ADR-0018): passengers delivered, how many are waiting now, and
-  // the mean and longest wait of everyone who has called. A passenger who boarded counts the call to
+  // The Live tab's numbers at time t (ADR-0018): passengers delivered, how many are waiting now, the
+  // mean time from call to destination, and the mean and longest wait, all over everyone who has
+  // called. Time to destination counts the call to the final drop-off, or to t for anyone still on
+  // the way (waiting or riding). A passenger who boarded counts the call to
   // their last boarding (after a bounce or an evacuation, as elevsim.metrics); one still waiting
   // counts the call to t. Counting only the delivered would favour a method that leaves people
   // waiting once the building is past its capacity.
@@ -442,20 +444,25 @@
     const calls = new Map();
     for (const r of shown) {
       const b = baseId(r.request_id);
-      if (!calls.has(b)) calls.set(b, { call: null, pickup: -1 });
+      if (!calls.has(b)) calls.set(b, { call: null, pickup: -1, dropoff: -1 });
       const c = calls.get(b);
       if (r.event === "ASSIGN" && r.request_id === b) c.call = r.time_ms;
       if (r.event === "PICKUP") c.pickup = Math.max(c.pickup, r.time_ms);
+      if (r.event === "DROPOFF") c.dropoff = r.time_ms;
     }
     const waits = [];
+    const totals = [];
     for (const [b, c] of calls) {
       if (c.call === null) continue;
       if (waitingSince.has(b)) waits.push(t - c.call);
       else if (c.pickup >= 0) waits.push(c.pickup - c.call);
+      // DROPOFF is written only at the destination (an evacuation or a bounce writes none).
+      totals.push(c.dropoff >= 0 ? c.dropoff - c.call : t - c.call);
     }
     return {
       delivered: passengerTimes(shown).length,
       mean_wait_ms: waits.length ? mean(waits) : 0,
+      mean_total_ms: totals.length ? mean(totals) : 0,
       longest_wait_ms: waits.reduce((m, w) => Math.max(m, w), 0),
       waiting: waitingSince.size,
     };
