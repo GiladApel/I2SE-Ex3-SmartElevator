@@ -399,7 +399,8 @@ details[open] summary::before { transform: rotate(90deg); }
 .mini i { display: block; height: 100%; background: var(--neutral); border-radius: 999px; }
 .ours .mini i { background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
 .limit .mini i { background: repeating-linear-gradient(90deg, var(--muted) 0 4px, transparent 4px 7px); }
-.wins { display: grid; gap: 6px; margin-top: 14px; }
+.wins-head { margin: 16px 0 0; font-size: 14px; color: var(--ink); }
+.wins { display: grid; gap: 6px; margin-top: 8px; }
 .win { display: flex; align-items: center; gap: 12px; padding: 7px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.05); font-size: 13px; }
 .win b { font-size: 17px; font-variant-numeric: tabular-nums; color: var(--accent); min-width: 54px; }
 
@@ -549,6 +550,38 @@ details[open] summary::before { transform: rotate(90deg); }
   .chart-legend { position: static; }
   .transport { grid-row: auto; margin-bottom: 8px; }
   .chart-legend { grid-column: 1; }
+}
+
+/* Phones: one column, rows that wrap, controls big enough for a finger. Grid and flex children
+   get min-width 0 so a long label cannot widen the page past the screen. */
+@media (max-width: 640px) {
+  body { padding: 0 10px 10px; }
+  .top { gap: 8px; }
+  .brand small { display: none; }
+  #methods { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .actions { flex-wrap: wrap; }
+  .metrics { gap: 8px; }
+  .metrics > *, .body > *, .scene, .side { min-width: 0; }
+  .metric { height: auto; min-height: 84px; padding: 10px 12px; }
+  .metric .num b { font-size: 24px; }
+  .metric.hero { grid-column: 1 / -1; }
+  .metric.hero .num b { font-size: 30px; }
+  .mini-stats { position: static; justify-content: flex-start; margin-top: 6px; }
+  .mini-stats span { justify-items: start; }
+  .scene { height: auto; }
+  .scene .card-head { flex-wrap: wrap; gap: 6px 10px; }
+  .head-actions { flex-wrap: wrap; flex-shrink: 1; min-width: 0; max-width: 100%; }
+  .stage { flex: none; height: clamp(360px, 64vh, 560px); }
+  .carbar { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  .tabs { overflow-x: auto; scrollbar-width: none; }
+  .tabs button { flex: none; }
+  .panes { overflow-x: auto; }
+  .floor-pick { max-width: calc(100% - 12px); }
+  .floor-grid { grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .floor-grid button { height: 34px; font-size: 13px; }
+  .transport { flex-wrap: wrap; }
+  .live-field .seg { border-radius: 14px; }
+  .tabs button { padding: 0 10px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
