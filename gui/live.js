@@ -19,6 +19,9 @@
   const STEP_MS = 2000; // top the lookahead up in small steps, so an overloaded run stays smooth
   const CHECKPOINT_MS = 10000;
   const KEEP_CHECKPOINTS = 8;
+  // Past its capacity a building's queue grows without end, and the core's cost per call grows with
+  // it (seconds per step at a thousand waiting). The page stops a building at this many waiting.
+  const OVERLOAD_WAITING = 500;
 
   function insertSorted(list, req) {
     let i = list.length;
@@ -38,6 +41,8 @@
       this.fed = 0; // requests handed to the engine
       this.started = []; // per outage: "open" (no end yet), "closed" (end handed over) or undefined
       this.horizon = -1; // the engine has processed every event up to here
+      this.overloadAt = null; // the step at which more than `cap` people were waiting
+      this.cap = session.overloadWaiting;
       this.checkpoints = [this.save()];
     }
 
@@ -53,13 +58,23 @@
       return this.sim.reason;
     }
 
-    // Where a guard ended this engine's run (the event it stopped on), or null while it runs.
+    // Where this engine's run ended, or null while it runs: a guard of the engine (the event it
+    // stopped on) or the page's overload stop (the step at which the queue passed the cap).
     get stoppedAt() {
-      return this.sim.reason === null ? null : this.sim.t;
+      if (this.sim.reason !== null) return this.sim.t;
+      return this.overloadAt;
+    }
+
+    get stopKind() {
+      return this.sim.reason !== null ? "guard" : this.overloadAt !== null ? "overload" : null;
+    }
+
+    waiting() {
+      return this.sim.cars.reduce((n, c) => n + c.waiting.length, 0);
     }
 
     save() {
-      return { t: this.horizon, cp: this.sim.save(), fed: this.fed, started: this.started.slice() };
+      return { t: this.horizon, cp: this.sim.save(), fed: this.fed, started: this.started.slice(), over: this.overloadAt };
     }
 
     restore(c) {
@@ -67,6 +82,7 @@
       this.fed = c.fed;
       this.started = c.started.slice();
       this.horizon = c.t;
+      this.overloadAt = c.over;
     }
 
     // Hand over every input up to `until`, in file order, then process every event up to it.
@@ -85,7 +101,17 @@
           this.started[k] = "closed";
         }
       });
-      this.sim.advance(until);
+      // In steps, so the overload stop comes before the queue makes a step slow.
+      if (this.overloadAt === null) {
+        for (let h = Math.min(until, Math.max(this.horizon, 0) + STEP_MS); ; h = Math.min(until, h + STEP_MS)) {
+          this.sim.advance(h);
+          if (this.waiting() > this.cap) {
+            this.overloadAt = h;
+            break;
+          }
+          if (h >= until) break;
+        }
+      }
       this.horizon = until;
     }
 
@@ -114,6 +140,7 @@
       this.draws = [];
       this.rng = Rng.PyRandom.fromInt(this.config.seed);
       this.traffic = { profile: opts.profile, load: opts.load, k: opts.k };
+      this.overloadWaiting = opts.overloadWaiting || OVERLOAD_WAITING;
       this.stream = null;
       this.generatedTo = 0;
       this.lanes = opts.strategies.map((s) => new Lane(this, s));
@@ -209,6 +236,8 @@
 
     // What elevsim needs to replay the session up to t (`elevsim replay`, ADR-0018).
     exportSession(t) {
+      // Up to the earliest overload stop: past it the page did not run that engine, the PC would.
+      t = Math.min(t, ...this.lanes.map((l) => (l.overloadAt === null ? Infinity : l.overloadAt)));
       const reqs = this.requests.filter((r) => r.time_ms <= t);
       const ids = this.config.building.elevators.map((e) => e.id);
       return {
@@ -231,5 +260,5 @@
     }
   }
 
-  return { Session, LOOKAHEAD_MS };
+  return { Session, LOOKAHEAD_MS, OVERLOAD_WAITING };
 });

@@ -39,7 +39,7 @@ Prerequisites: Python 3.12+, and a C++17 compiler for the shared core. On Window
 ## Live simulation and replay viewer
 `gui/index.html` opens on a **live simulation** and also replays recorded runs from their `output.csv` and `trace.jsonl`. The page is in Hebrew by default, with an English toggle.
 - **Live tab** ([ADR-0018](docs/adr/0018-live-browser-simulation.md)): the same C++ core, compiled to WebAssembly, allocates every call in the page.
-  - **Setup:** pick the building, the traffic profile, the rate and the seed.
+  - **Setup:** pick the building, the traffic profile, the rate and the day number (the random seed: each number is another day with the same traffic).
   - **Edits:** click a floor to add a passenger; click a car to take it out of service (it turns red and its riders are reassigned), and again to bring it back.
   - **Compare:** "Compare with" puts a baseline beside ours on the same arrivals.
   - **What you see:** each car has its own colour, and a waiting person turns that colour once assigned. The numbers lead with the average time from button to destination, what our method minimises, then the average and the longest wait, how many wait now and how many have arrived. All of them count everyone who has called; someone still on the way counts the time so far.
