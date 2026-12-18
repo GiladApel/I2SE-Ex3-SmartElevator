@@ -412,7 +412,7 @@ details[open] summary::before { transform: rotate(90deg); }
 .tbl.targets .n { color: var(--ink-2); white-space: nowrap; }
 .tbl.targets .ok { color: var(--good); }
 .tbl.targets .bad { color: var(--bad); }
-.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0; }
 .tile { padding: 8px 10px; border-radius: 14px; background: rgba(255, 255, 255, 0.05); }
 .tile b { display: block; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .tile span { color: var(--ink-2); font-size: 12px; }
